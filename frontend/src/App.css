@@ -382,6 +382,12 @@ button.vouchers-button:focus-visible {
   align-items:end; 
   margin-bottom:28px; 
 } 
+.movie-category-section,
+#movies,
+#classic-movies,
+#home-vouchers {
+  border-top: 1px solid #292929;
+}
 .page small { 
   color:#999; 
   letter-spacing:.15em; 
@@ -400,6 +406,156 @@ button.vouchers-button:focus-visible {
 }
 .movie-heading-actions > span {
   color:#888;
+}
+.genre-category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+  margin-bottom: 28px;
+  overflow-x: auto;
+  padding: 2px 1px 12px;
+}
+.genre-category-card {
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #6b6b6b;
+  border-radius: 8px;
+  background: #141414;
+  color: #f5f5f5;
+  box-shadow: none;
+  cursor: pointer;
+  transition: border-color .2s ease;
+}
+.genre-category-card:hover,
+.genre-category-card.active {
+  border-color: var(--cinema-accent);
+}
+.genre-category-card .p-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-top: 8px;
+}
+.genre-category-card .p-card-title {
+  display: block;
+  min-height: 85px;
+  padding: 0;
+}
+.genre-category-card .p-card-content {
+  display: none;
+}
+.genre-category-open,
+.genre-category-title {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.genre-category-open {
+  height: 350px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 8px 8px 0 0;
+}
+.genre-category-open img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.genre-category-placeholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  background: #dedede;
+  color: #777;
+  font-size: 34px;
+}
+.genre-category-title {
+  display: flex;
+  min-height: 85px;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 14px 12px 4px;
+  font-family: 'Poppins', sans-serif;
+  text-align: center;
+}
+.genre-category-title strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.genre-category-title span {
+  color: #b5b5b5;
+  font-size: 13px;
+  font-weight: 400;
+}
+.genre-go-back {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid var(--cinema-accent);
+  border-radius: 8px;
+  background: var(--cinema-accent);
+  color: #fff;
+  font: 700 14px/1 var(--cinema-font-body);
+  cursor: pointer;
+}
+.genre-go-back:hover {
+  filter: brightness(1.08);
+}
+.home-vouchers {
+  width: 100%;
+  box-sizing: border-box;
+  padding-top: 20px;
+}
+.home-vouchers .vouchers-offers-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.home-vouchers .vouchers-offer-card {
+  max-width: 300px;
+  width: 100%;
+  justify-self: center;
+}
+.home-vouchers .vouchers-offer-image {
+  aspect-ratio: 3 / 2;
+  min-height: 180px;
+}
+.home-vouchers .vouchers-offer-copy {
+  min-height: 210px;
+}
+.home-vouchers .vouchers-offer-image-placeholder {
+  background: #e83a2e;
+}
+.home-vouchers .vouchers-offer-card:nth-child(2) .vouchers-offer-image-placeholder {
+  background: #2873c7;
+}
+.home-vouchers .vouchers-offer-card:nth-child(3) .vouchers-offer-image-placeholder {
+  background: #a43c62;
+}
+@media (max-width: 900px) {
+  .home-vouchers .vouchers-offers-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .genre-category-open {
+    height: 350px;
+  }
 }
 .grid {
   display: grid;
@@ -1433,6 +1589,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: #e9edf5;
 }
 .page .movie-card,
+.page .genre-category-card,
 .page .movie-modal,
 .page .movie-card img,
 .page .modal-poster,

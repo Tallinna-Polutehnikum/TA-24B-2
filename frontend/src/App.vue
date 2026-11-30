@@ -1,5 +1,6 @@
 <script setup>
 import './App.css';
+import './Vouchers.css';
 import { computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Button from 'primevue/button';
@@ -31,6 +32,46 @@ const filteredMovies = computed(() => movies.value.filter(movie => {
   const matchesSearch = !searchQuery.value.trim() || String(movie.title || '').toLocaleLowerCase().includes(searchQuery.value.trim().toLocaleLowerCase());
   return matchesGenre && matchesSearch;
 }));
+const topMovies = computed(() => movies.value
+  .filter(movie => Number(movie.rating?.score ?? 0) >= 7 && Number(movie.rating?.score ?? 0) <= 10)
+  .sort((a, b) => Number(b.rating?.score ?? 0) - Number(a.rating?.score ?? 0) || Number(b.rating?.voteCount ?? 0) - Number(a.rating?.voteCount ?? 0))
+  .slice(0, 5));
+const classicMovies = computed(() => movies.value
+  .filter(movie => [
+    'Rain Man',
+    'Crime Patrol',
+    'Crime Patrol 2',
+    'Pokémon: the First Movie',
+  ].some(title => movie.title === title || movie.title.startsWith(`${title}:`)))
+  .concat(
+    movies.value
+      .filter(movie => ![
+        'Rain Man',
+        'Crime Patrol',
+        'Crime Patrol 2',
+        'Pokémon: the First Movie',
+      ].some(title => movie.title === title || movie.title.startsWith(`${title}:`)))
+      .slice(0, 1),
+  )
+  .slice(0, 5));
+function filterMovieSearch(source) {
+  if (!searchQuery.value.trim()) return source;
+  const query = searchQuery.value.trim().toLocaleLowerCase();
+  return source.filter(movie => String(movie.title || '').toLocaleLowerCase().includes(query));
+}
+const displayedTopMovies = computed(() => filterMovieSearch(topMovies.value));
+const displayedGenreMovies = computed(() => filterMovieSearch(filteredMovies.value));
+const displayedClassicMovies = computed(() => filterMovieSearch(classicMovies.value));
+const genreCards = computed(() => genreOptions.value.map(genre => {
+  const genreMovies = movies.value.filter(movie =>
+    String(movie.genre || '').split(/[,/;|]/).some(value => value.trim().toLocaleLowerCase() === genre.toLocaleLowerCase()),
+  );
+  return {
+    name: genre,
+    count: genreMovies.length,
+    posterMovie: genreMovies[0] ?? null,
+  };
+}));
 
 const router = useRouter();
 const route = useRoute();
@@ -42,6 +83,7 @@ const showHeaderSearch = computed(() => activePageName.value === 'home' || activ
 watch(activePageName, () => {
   searchQuery.value = '';
   searchFocused.value = false;
+  selectedGenre.value = '';
 });
 const selectedMovie = ref(null);
 const selectedMovieIndex = ref(0);
@@ -289,6 +331,7 @@ function startMovieCreate() {
     title: '',
     genre: '',
     duration: 90,
+    releaseYear: new Date().getFullYear(),
     description: '',
     posterUrl: '',
     bannerUrl: '',
@@ -322,6 +365,7 @@ function startMovieEdit(movie) {
     title: movie.title,
     genre: movie.genre,
     duration: movie.duration,
+    releaseYear: movie.releaseYear ?? '',
     description: movie.description ?? '',
     posterUrl: movie.posterUrl ?? '',
     bannerUrl: movie.bannerUrl ?? '',
@@ -379,6 +423,7 @@ async function saveMovieChanges() {
       title: form.title,
       genre: form.genre,
       duration: Number(form.duration),
+      releaseYear: form.releaseYear === '' ? undefined : Number(form.releaseYear),
       description: form.description,
       posterUrl: form.posterUrl,
       bannerUrl: form.bannerUrl,
@@ -548,10 +593,12 @@ function getBannerImage(image) {
 const selectedBookingMovie = ref(null)
 
 function goHome() {
+  selectedGenre.value = '';
   router.push('/');
 }
 
 function goToMovies() {
+  selectedGenre.value = '';
   router.push({ path: '/', hash: '#movies' });
 }
 
@@ -582,9 +629,19 @@ function handleGenreFilterKeydown(event) {
   if (event.key === 'Escape') genreMenuOpen.value = false;
 }
 
-function selectGenre(genre) {
+async function selectGenre(genre) {
   selectedGenre.value = genre;
   genreMenuOpen.value = false;
+  if (genre) {
+    await nextTick();
+    document.getElementById('genres')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+async function goBackToGenres() {
+  selectedGenre.value = '';
+  await nextTick();
+  document.getElementById('genres')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function openSeatPicker(movie = null) {
@@ -822,11 +879,11 @@ onUnmounted(() => {
           <button v-if="canEditBanners" class="banner-edit-button" type="button" @click="startBannerCreate">Add banner</button>
         </div>
       </section>
-      <section id="movies" class="content">
+      <section v-if="!selectedGenre" id="movies" class="content">
         <div class="section-heading">
           <div><h3>Top Movies</h3></div>
           <div class="movie-heading-actions">
-            <span>{{ filteredMovies.length }} of {{ movies.length }} movies</span>
+            <span>{{ displayedTopMovies.length }} of {{ movies.length }} movies</span>
             <button v-if="canEditMovies" class="edit-movie-button add-movie-button" type="button" @click="startMovieCreate">+ Add movie</button>
             <div class="genre-heading-control" @focusout="handleGenreFilterFocusout" @keydown="handleGenreFilterKeydown">
               <button
@@ -860,9 +917,9 @@ onUnmounted(() => {
           </div>
         </div>
         <div v-if="loading" class="state">Loading movies from backend...</div>
-        <div v-else-if="!filteredMovies.length" class="state">{{ searchQuery.trim() ? 'No movies match your search.' : 'No movies found for this genre.' }}</div>
+        <div v-else-if="!displayedTopMovies.length" class="state">{{ searchQuery.trim() ? 'No top movies match your search.' : 'No top movies found.' }}</div>
         <div v-else class="grid">
-          <Card v-for="movie in filteredMovies" :key="movie.id" class="movie-card clickable-card" @click="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
+          <Card v-for="movie in displayedTopMovies" :key="movie.id" class="movie-card clickable-card" @click="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
             <template #header>
               <button class="movie-card-open-button" type="button" :aria-label="`View details for ${movie.title}`" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
                 <img :src="getPoster(movie, movies.findIndex(entry => entry.id === movie.id))" alt="" @error="handlePosterError($event, movies.findIndex(entry => entry.id === movie.id))" />
@@ -928,6 +985,172 @@ onUnmounted(() => {
           </Card>
         </div>
       </section>
+      <section id="genres" class="content movie-category-section">
+        <div class="section-heading">
+          <div>
+            <h3>{{ selectedGenre ? selectedGenre : 'Genres' }}</h3>
+          </div>
+          <button v-if="selectedGenre" type="button" class="genre-go-back" @click="goBackToGenres">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i>
+            Go Back
+          </button>
+        </div>
+        <div v-if="!selectedGenre" class="genre-category-grid">
+          <Card
+            v-for="genre in genreCards"
+            :key="genre.name"
+            class="genre-category-card clickable-card"
+            :class="{ active: selectedGenre === genre.name }"
+            @click="selectGenre(genre.name)"
+          >
+            <template #header>
+              <button type="button" class="genre-category-open" :aria-label="`Show ${genre.name} movies`" @click.stop="selectGenre(genre.name)">
+                <img
+                  v-if="genre.posterMovie"
+                  :src="getPoster(genre.posterMovie, movies.findIndex(entry => entry.id === genre.posterMovie.id))"
+                  alt=""
+                  @error="handlePosterError($event, movies.findIndex(entry => entry.id === genre.posterMovie.id))"
+                />
+                <span v-else class="genre-category-placeholder"><i class="pi pi-images" aria-hidden="true"></i></span>
+              </button>
+            </template>
+            <template #title>
+              <button type="button" class="genre-category-title" @click.stop="selectGenre(genre.name)">
+                <strong>{{ genre.name }}</strong>
+                <span>{{ genre.count }} {{ genre.count === 1 ? 'movie' : 'movies' }}</span>
+              </button>
+            </template>
+          </Card>
+        </div>
+        <div v-if="loading" class="state">Loading movies from backend...</div>
+        <div v-else-if="selectedGenre && !displayedGenreMovies.length" class="state">No movies found for {{ selectedGenre }}.</div>
+        <div v-else-if="selectedGenre" class="grid">
+          <Card v-for="movie in displayedGenreMovies" :key="movie.id" class="movie-card clickable-card" @click="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
+            <template #header>
+              <button class="movie-card-open-button" type="button" :aria-label="`View details for ${movie.title}`" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
+                <img :src="getPoster(movie, movies.findIndex(entry => entry.id === movie.id))" alt="" @error="handlePosterError($event, movies.findIndex(entry => entry.id === movie.id))" />
+              </button>
+            </template>
+            <template #title>
+              <button class="movie-card-open-button movie-card-title-button" type="button" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
+                <div class="movie-title-row">
+                  <div class="movie-title-info">
+                    <span class="movie-title">{{ movie.title }}</span>
+                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} min</span>
+                  </div>
+                  <div v-if="movie.rating" class="movie-title-rating">
+                    <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
+                    <small>{{ movie.rating.voteCount.toLocaleString() }} votes</small>
+                  </div>
+                </div>
+              </button>
+            </template>
+            <template #content>
+              <p class="movie-description">{{ movie.description }}</p>
+              <div class="movie-data">
+                <div class="movie-data-group">
+                  <span class="movie-data-label">Creators</span>
+                  <span v-if="!movie.creators?.length" class="movie-data-empty">Not generated yet</span>
+                </div>
+              </div>
+            </template>
+            <template #footer>
+              <div class="card-actions">
+                <button class="details-button" type="button" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))"><i class="pi pi-info-circle" aria-hidden="true"></i> Movie details</button>
+                <button class="showtime" type="button" @click.stop="openSeatPicker(movie)"><i class="pi pi-ticket" aria-hidden="true"></i> Choose showtime</button>
+              </div>
+            </template>
+          </Card>
+        </div>
+      </section>
+      <section v-if="!selectedGenre" id="classic-movies" class="content movie-category-section">
+        <div class="section-heading">
+          <div><h3>Classic Movies</h3></div>
+        </div>
+        <div v-if="loading" class="state">Loading movies from backend...</div>
+        <div v-else-if="!displayedClassicMovies.length" class="state">No classic movies found.</div>
+        <div v-else class="grid">
+          <Card v-for="movie in displayedClassicMovies" :key="movie.id" class="movie-card clickable-card" @click="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
+            <template #header>
+              <button class="movie-card-open-button" type="button" :aria-label="`View details for ${movie.title}`" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
+                <img :src="getPoster(movie, movies.findIndex(entry => entry.id === movie.id))" alt="" @error="handlePosterError($event, movies.findIndex(entry => entry.id === movie.id))" />
+              </button>
+            </template>
+            <template #title>
+              <button class="movie-card-open-button movie-card-title-button" type="button" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
+                <div class="movie-title-row">
+                  <div class="movie-title-info">
+                    <span class="movie-title">{{ movie.title }}</span>
+                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} min</span>
+                  </div>
+                  <div v-if="movie.rating" class="movie-title-rating">
+                    <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
+                    <small>{{ movie.rating.voteCount.toLocaleString() }} votes</small>
+                  </div>
+                </div>
+              </button>
+            </template>
+            <template #content>
+              <p class="movie-description">{{ movie.description }}</p>
+              <div class="movie-data">
+                <div class="movie-data-group">
+                  <span class="movie-data-label">Creators</span>
+                  <span v-if="!movie.creators?.length" class="movie-data-empty">Not generated yet</span>
+                </div>
+              </div>
+            </template>
+            <template #footer>
+              <div class="card-actions">
+                <button class="details-button" type="button" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))"><i class="pi pi-info-circle" aria-hidden="true"></i> Movie details</button>
+                <button class="showtime" type="button" @click.stop="openSeatPicker(movie)"><i class="pi pi-ticket" aria-hidden="true"></i> Choose showtime</button>
+              </div>
+            </template>
+          </Card>
+        </div>
+      </section>
+      <section v-if="!selectedGenre" id="home-vouchers" class="content home-vouchers" aria-labelledby="home-vouchers-title">
+        <div class="section-heading">
+          <div><h3 id="home-vouchers-title">Gift Vouchers</h3></div>
+        </div>
+        <div class="vouchers-offers-grid">
+          <article class="vouchers-offer-card">
+            <div class="vouchers-offer-image">
+              <div class="vouchers-offer-image-placeholder" aria-hidden="true"><i class="pi pi-ticket"></i><span>Family Voucher</span></div>
+              <span class="vouchers-offer-label">5 vouchers for family</span>
+            </div>
+            <div class="vouchers-offer-copy">
+              <h3>Family Voucher (5 times)</h3>
+              <p>You can watch movies 5 times every time with your family.</p>
+              <h3 class="vouchers-offer-price">€54.30</h3>
+              <button type="button" class="showtime vouchers-offer-checkout" @click="openVouchers">Go to vouchers</button>
+            </div>
+          </article>
+          <article class="vouchers-offer-card">
+            <div class="vouchers-offer-image">
+              <div class="vouchers-offer-image-placeholder" aria-hidden="true"><i class="pi pi-ticket"></i><span>Lone Wanderer</span></div>
+              <span class="vouchers-offer-label">3 vouchers</span>
+            </div>
+            <div class="vouchers-offer-copy">
+              <h3>A lone wanderer Voucher (3 times)</h3>
+              <p>You can watch movies 3 times as a lone wanderer.</p>
+              <h3 class="vouchers-offer-price">€22.00</h3>
+              <button type="button" class="showtime vouchers-offer-checkout" @click="openVouchers">Go to vouchers</button>
+            </div>
+          </article>
+          <article class="vouchers-offer-card">
+            <div class="vouchers-offer-image">
+              <div class="vouchers-offer-image-placeholder" aria-hidden="true"><i class="pi pi-ticket"></i><span>Friends Voucher</span></div>
+              <span class="vouchers-offer-label">3 vouchers for 3 friends</span>
+            </div>
+            <div class="vouchers-offer-copy">
+              <h3>Friends Voucher (3 times)</h3>
+              <p>You can watch movies 3 times with your friends.</p>
+              <h3 class="vouchers-offer-price">€15.00</h3>
+              <button type="button" class="showtime vouchers-offer-checkout" @click="openVouchers">Go to vouchers</button>
+            </div>
+          </article>
+        </div>
+      </section>
       <div v-if="selectedMovie || creatingMovie" class="movie-modal-backdrop" @click.self="closeMovie">
         <article class="movie-modal" role="dialog" aria-modal="true" :aria-label="selectedMovie.title">
           <button class="modal-close" type="button" aria-label="Close movie details" @click="closeMovie">×</button>
@@ -937,6 +1160,7 @@ onUnmounted(() => {
               <label>Title<input v-model="movieForm.title" required maxlength="160" /></label>
               <label>Genre<input v-model="movieForm.genre" required maxlength="80" /></label>
               <label>Duration (minutes)<input v-model.number="movieForm.duration" type="number" min="1" step="1" required /></label>
+              <label>Release year<input v-model.number="movieForm.releaseYear" type="number" min="1888" max="2200" /></label>
               <label>Poster URL<input v-model="movieForm.posterUrl" maxlength="500" /></label>
               <div class="poster-upload edit-full-width">
                 <span>Poster image</span>

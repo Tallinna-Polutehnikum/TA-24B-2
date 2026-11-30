@@ -17,6 +17,9 @@ export class Movie {
   @Property()
   duration!: number;
 
+  @Property({ nullable: true })
+  releaseYear?: number | null;
+
   @Property({ nullable: true, length: 500 })
   posterUrl?: string;
 

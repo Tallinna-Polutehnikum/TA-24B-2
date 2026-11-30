@@ -259,6 +259,7 @@ export class MoviesService {
       title: overrides.title ?? title,
       genre: overrides.genre ?? this.pickDifferent(movieGenres, previous?.genre),
       duration: overrides.duration ?? this.pickDifferent(durations, previous?.duration),
+      releaseYear: overrides.releaseYear ?? faker.number.int({ min: 1980, max: 2026 }),
       description: overrides.description ?? description,
       posterUrl: overrides.posterUrl ?? `https://picsum.photos/seed/${randomUUID()}/600/900`,
       bannerUrl: overrides.bannerUrl ?? `https://picsum.photos/seed/${randomUUID()}/1600/600`,
