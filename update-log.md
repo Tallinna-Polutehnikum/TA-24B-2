@@ -194,3 +194,12 @@
 - Made optimization for pages to have the same font 
 - Fixed a header buttons
 - Added developers avatars in the 'About Us' page  
+
+## 30.11.2026
+- Add categories intro movie page; each category has its own personal content:
+  - Top Movies (shows top 5 best movies by rating)
+  - Genres (shows movie folders by genre)
+  - Classic movies (shows vintage movies since 1980s )
+  - Gift Vouchers (recommends and shows a recommended vouchers)
+- Reinforce main page design and made it much easier to understand
+- Fixed search bar. When you searched movies, it didn't show movies in page. 
