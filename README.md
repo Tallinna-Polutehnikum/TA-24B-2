@@ -40,6 +40,7 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 - Screening schedules
 - Dark and light themes
 - Cross-platform support (Windows, Linux & macOS)
+- Background music and some SFXs on the website
 
 ### Undone or planned
 - Checkout and ticket payments
@@ -48,7 +49,6 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 - Movie lists by genre
 - Different languages
 - User accounts and customization
-- Background music and some SFXs on the website
 
 ------------------------------------------------------------------------
 

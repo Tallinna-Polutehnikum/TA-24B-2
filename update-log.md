@@ -193,3 +193,4 @@
 - Made skip intro button more transparent to merge it with transparent background (not fully 100% transparent, you still can see it properly) 
 - Made optimization for pages to have the same font 
 - Fixed a header buttons
+- Added developers avatars in the 'About Us' page  

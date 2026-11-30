@@ -115,9 +115,23 @@
   border-radius: 8px;
   background: var(--cinema-surface);
 }
-.developer-card i {
+.developer-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+}
+.developer-card-header i {
   color: #3d77f3;
-  font-size: 28px;
+  font-size: 36px;
+}
+.developer-avatar {
+  width: 76px;
+  height: 76px;
+  border: 2px solid var(--cinema-border);
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
 }
 .developer-card span {
   color: var(--cinema-muted);

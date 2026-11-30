@@ -8,10 +8,18 @@
   import cinemaCubedImage from './assets/cinemas/cinemacubed.jpg';
   import apollyonImage from './assets/cinemas/apollyon.jpg';
   import howtocinemaImage from './assets/cinemas/howtocinema.jpg';
+  import kartuzovAvatar from './assets/other/AK avatar.jpg.jpg';
+  import cibisAvatar from './assets/other/SC avatar.jpg.png';
+  import helmrosinAvatar from './assets/other/DH avatar.jpg.jpg';
 
   const cinemas = ref([]);
   const cinemasLoading = ref(true);
   const cinemasError = ref('');
+  const developers = [
+    { name: 'Daniel Helmrosin', avatar: helmrosinAvatar },
+    { name: 'Aleksander Kartuzov', avatar: kartuzovAvatar },
+    { name: 'Samir Cibis', avatar: cibisAvatar },
+  ];
   const cinemaImages = {
     'InterPlex Cinema': interplexImage,
     'Shaffer Cinema': shafferImage,
@@ -26,8 +34,8 @@
     'Shaffer Cinema': { latitude: 59.435304, longitude: 24.745229 },
     'In Cinematico': { latitude: 59.408511, longitude: 24.689503 },
     'Apollyon Cinema': { latitude: 59.421856, longitude: 24.795709 },
-    CinemaCubed: { latitude: 59.433593, longitude: 24.751325 },
-    HowToCinema: { latitude: 59.433126, longitude: 24.752033 },
+    'CinemaCubed': { latitude: 59.433593, longitude: 24.751325 },
+    'HowToCinema': { latitude: 59.433126, longitude: 24.752033 },
   };
 
   async function loadCinemas() {
@@ -63,8 +71,13 @@
     <section class="developers-section" aria-labelledby="developers-heading">
       <h2 id="developers-heading">Our developers</h2>
       <div class="developer-grid">
-        <article v-for="developer in ['Daniel Helmrosin', 'Aleksander Kartuzov', 'Samir Cibis']" :key="developer" class="developer-card">
-          <i class="pi pi-user" aria-hidden="true"></i><strong>{{ developer }}</strong><span>Developer · Techno TLN Kesklinn</span>
+        <article v-for="developer in developers" :key="developer.name" class="developer-card">
+          <div class="developer-card-header">
+            <i class="pi pi-user" aria-hidden="true"></i>
+            <img class="developer-avatar" :src="developer.avatar" :alt="`${developer.name} avatar`" />
+          </div>
+          <strong>{{ developer.name }}</strong>
+          <span>Developer · Techno TLN Kesklinn</span>
         </article>
       </div>
     </section>

@@ -110,18 +110,18 @@ docker compose up -d --wait --wait-timeout 120
 if errorlevel 1 exit /b 1
 where wt.exe >nul 2>nul
 if errorlevel 1 (
-    start "Backend - Production" cmd /k "title Backend - Production && cd /d backend && if exist node_modules (npm run build && set NODE_ENV=production && set ALLOW_EDITING=false && npm start) else (npm ci && npm run build && set NODE_ENV=production && set ALLOW_EDITING=false && npm start)"
+    start "Backend - Production" cmd /k "title Backend - Production && cd /d backend && (npm ls --depth=0 >nul 2>nul || npm ci) && npm run build && set NODE_ENV=production && set ALLOW_EDITING=false && npm start"
 ) else (
-    start "" wt.exe -w new new-tab --startingDirectory "%~dp0." --title "Backend - Production" --suppressApplicationTitle cmd /k "title Backend - Production && cd /d backend && if exist node_modules (npm run build && set NODE_ENV=production && set ALLOW_EDITING=false && npm start) else (npm ci && npm run build && set NODE_ENV=production && set ALLOW_EDITING=false && npm start)"
+    start "" wt.exe -w new new-tab --startingDirectory "%~dp0." --title "Backend - Production" --suppressApplicationTitle cmd /k "title Backend - Production && cd /d backend && (npm ls --depth=0 >nul 2>nul || npm ci) && npm run build && set NODE_ENV=production && set ALLOW_EDITING=false && npm start"
 )
 call :wait_for_backend
 if errorlevel 1 exit /b 1
 call :minimize_terminal "Backend - Production"
 where wt.exe >nul 2>nul
 if errorlevel 1 (
-    start "Frontend - Preview" cmd /k "title Frontend - Preview && cd /d frontend && if exist node_modules (npm run build && npm run preview) else (npm ci && npm run build && npm run preview)"
+    start "Frontend - Preview" cmd /k "title Frontend - Preview && cd /d frontend && (npm ls --depth=0 >nul 2>nul || npm ci) && npm run build && npm run preview"
 ) else (
-    start "" wt.exe -w new new-tab --startingDirectory "%~dp0." --title "Frontend - Preview" --suppressApplicationTitle cmd /k "title Frontend - Preview && cd /d frontend && if exist node_modules (npm run build && npm run preview) else (npm ci && npm run build && npm run preview)"
+    start "" wt.exe -w new new-tab --startingDirectory "%~dp0." --title "Frontend - Preview" --suppressApplicationTitle cmd /k "title Frontend - Preview && cd /d frontend && (npm ls --depth=0 >nul 2>nul || npm ci) && npm run build && npm run preview"
 )
 call :wait_for_frontend 4173
 if errorlevel 1 exit /b 1
@@ -138,18 +138,18 @@ docker compose up -d --wait --wait-timeout 120
 if errorlevel 1 exit /b 1
 where wt.exe >nul 2>nul
 if errorlevel 1 (
-    start "Backend - Development" cmd /k "title Backend - Development && cd /d backend && if exist node_modules (set NODE_ENV=development && set ALLOW_EDITING=true && npm run dev) else (npm ci && set NODE_ENV=development && set ALLOW_EDITING=true && npm run dev)"
+    start "Backend - Development" cmd /k "title Backend - Development && cd /d backend && (npm ls --depth=0 >nul 2>nul || npm ci) && set NODE_ENV=development && set ALLOW_EDITING=true && npm run dev"
 ) else (
-    start "" wt.exe -w new new-tab --startingDirectory "%~dp0." --title "Backend - Development" --suppressApplicationTitle cmd /k "title Backend - Development && cd /d backend && if exist node_modules (set NODE_ENV=development && set ALLOW_EDITING=true && npm run dev) else (npm ci && set NODE_ENV=development && set ALLOW_EDITING=true && npm run dev)"
+    start "" wt.exe -w new new-tab --startingDirectory "%~dp0." --title "Backend - Development" --suppressApplicationTitle cmd /k "title Backend - Development && cd /d backend && (npm ls --depth=0 >nul 2>nul || npm ci) && set NODE_ENV=development && set ALLOW_EDITING=true && npm run dev"
 )
 call :wait_for_backend
 if errorlevel 1 exit /b 1
 call :minimize_terminal "Backend - Development"
 where wt.exe >nul 2>nul
 if errorlevel 1 (
-    start "Frontend - Development" cmd /k "title Frontend - Development && cd /d frontend && if exist node_modules (npm run dev) else (npm ci && npm run dev)"
+    start "Frontend - Development" cmd /k "title Frontend - Development && cd /d frontend && (npm ls --depth=0 >nul 2>nul || npm ci) && npm run dev"
 ) else (
-    start "" wt.exe -w new new-tab --startingDirectory "%~dp0." --title "Frontend - Development" --suppressApplicationTitle cmd /k "title Frontend - Development && cd /d frontend && if exist node_modules (npm run dev) else (npm ci && npm run dev)"
+    start "" wt.exe -w new new-tab --startingDirectory "%~dp0." --title "Frontend - Development" --suppressApplicationTitle cmd /k "title Frontend - Development && cd /d frontend && (npm ls --depth=0 >nul 2>nul || npm ci) && npm run dev"
 )
 call :wait_for_frontend 5173
 if errorlevel 1 exit /b 1
