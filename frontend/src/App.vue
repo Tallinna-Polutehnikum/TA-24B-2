@@ -21,12 +21,11 @@ const selectedGenre = ref('');
 const genreOptions = computed(() => [...new Set(movies.value.flatMap(movie => String(movie.genre || '').split(/[,/;|]/).map(genre => genre.trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b)));
 const genreMenuOpen = ref(false);
 const searchQuery = ref('');
-const searchFocused = ref(false);
+const isMovieSearchActive = computed(() => Boolean(searchQuery.value.trim()));
 const searchMatches = computed(() => {
   const query = searchQuery.value.trim().toLocaleLowerCase();
   return query ? movies.value.filter(movie => String(movie.title || '').toLocaleLowerCase().includes(query)) : [];
 });
-const searchSuggestions = computed(() => searchMatches.value.slice(0, 8));
 const filteredMovies = computed(() => movies.value.filter(movie => {
   const matchesGenre = !selectedGenre.value || String(movie.genre || '').split(/[,/;|]/).some(genre => genre.trim().toLocaleLowerCase() === selectedGenre.value.toLocaleLowerCase());
   const matchesSearch = !searchQuery.value.trim() || String(movie.title || '').toLocaleLowerCase().includes(searchQuery.value.trim().toLocaleLowerCase());
@@ -59,7 +58,7 @@ function filterMovieSearch(source) {
   const query = searchQuery.value.trim().toLocaleLowerCase();
   return source.filter(movie => String(movie.title || '').toLocaleLowerCase().includes(query));
 }
-const displayedTopMovies = computed(() => filterMovieSearch(topMovies.value));
+const displayedTopMovies = computed(() => isMovieSearchActive.value ? searchMatches.value : topMovies.value);
 const displayedGenreMovies = computed(() => filterMovieSearch(filteredMovies.value));
 const displayedClassicMovies = computed(() => filterMovieSearch(classicMovies.value));
 const genreCards = computed(() => genreOptions.value.map(genre => {
@@ -82,7 +81,6 @@ const activePageName = computed(() => route.meta.page ?? 'home');
 const showHeaderSearch = computed(() => activePageName.value === 'home' || activePageName.value === 'vouchers');
 watch(activePageName, () => {
   searchQuery.value = '';
-  searchFocused.value = false;
   selectedGenre.value = '';
 });
 const selectedMovie = ref(null);
@@ -602,25 +600,6 @@ function goToMovies() {
   router.push({ path: '/', hash: '#movies' });
 }
 
-async function selectSearchMovie(movie) {
-  searchFocused.value = false;
-  await router.push('/');
-  await nextTick();
-  openMovie(movie, movies.value.findIndex(entry => entry.id === movie.id));
-}
-
-function handleSearchFocusout(event) {
-  if (!event.currentTarget.contains(event.relatedTarget)) searchFocused.value = false;
-}
-
-function handleSearchKeydown(event) {
-  if (event.key === 'Escape') searchFocused.value = false;
-  if (event.key === 'Enter' && searchSuggestions.value.length) {
-    event.preventDefault();
-    selectSearchMovie(searchSuggestions.value[0]);
-  }
-}
-
 function handleGenreFilterFocusout(event) {
   if (!event.currentTarget.contains(event.relatedTarget)) genreMenuOpen.value = false;
 }
@@ -743,7 +722,7 @@ onUnmounted(() => {
     <header class="topbar">
       <div class="brand">
         <a href="/" class="logo" aria-label="Go to main screen" @click.prevent="goHome">BRADAR <span>CINEMA</span></a>
-        <div v-if="showHeaderSearch" class="header-search" @focusout="handleSearchFocusout">
+        <div v-if="showHeaderSearch" class="header-search">
           <label class="sr-only" :for="activePageName === 'vouchers' ? 'header-voucher-search' : 'header-movie-search'">
             {{ activePageName === 'vouchers' ? 'Search vouchers' : 'Search movies by title' }}
           </label>
@@ -755,35 +734,10 @@ onUnmounted(() => {
               type="search"
               :placeholder="activePageName === 'vouchers' ? 'Search vouchers…' : 'Search movies…'"
               autocomplete="off"
-              role="combobox"
-              aria-autocomplete="list"
-              :aria-controls="activePageName === 'home' ? 'header-movie-search-results' : undefined"
-              :aria-expanded="activePageName === 'home' && searchFocused && searchQuery.trim().length > 0"
-              @focus="searchFocused = true"
-              @keydown="handleSearchKeydown"
             />
-            <button v-if="searchQuery" type="button" class="header-search-clear" aria-label="Clear search" @click="searchQuery = ''; searchFocused = true">
+            <button v-if="searchQuery" type="button" class="header-search-clear" aria-label="Clear search" @click="searchQuery = ''">
               <i class="pi pi-times" aria-hidden="true"></i>
             </button>
-          </div>
-          <div v-if="activePageName === 'home' && searchFocused && searchQuery.trim()" id="header-movie-search-results" class="header-search-results" role="listbox" aria-label="Movie search results">
-            <button
-              v-for="movie in searchSuggestions"
-              :key="movie.id"
-              type="button"
-              class="header-search-result"
-              role="option"
-              @mousedown.prevent
-              @click="selectSearchMovie(movie)"
-            >
-              <img :src="getPoster(movie, movies.findIndex(entry => entry.id === movie.id))" alt="" />
-              <span>
-                <strong>{{ movie.title }}</strong>
-                <small>{{ movie.genre }}</small>
-              </span>
-            </button>
-            <p v-if="!searchMatches.length" class="header-search-empty">No movies found.</p>
-            <p v-else-if="searchMatches.length > searchSuggestions.length" class="header-search-more">{{ searchMatches.length - searchSuggestions.length }} more results — continue typing</p>
           </div>
         </div>
         <nav class="logo-actions" aria-label="Main navigation">
@@ -850,7 +804,7 @@ onUnmounted(() => {
       <component v-else :is="activePage" @checkout="openCheckout" />
     </main>
     <main v-else>
-      <section class="hero" aria-label="Featured movies">
+      <section v-if="!isMovieSearchActive" class="hero" aria-label="Featured movies">
         <Transition name="slide-fade">
           <div :key="activeSlide" class="hero-background" :style="{backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.9),rgba(0,0,0,.35)), url('${getBannerImage(slides[activeSlide]?.image)}')`}"></div>
         </Transition>
@@ -879,13 +833,13 @@ onUnmounted(() => {
           <button v-if="canEditBanners" class="banner-edit-button" type="button" @click="startBannerCreate">Add banner</button>
         </div>
       </section>
-      <section v-if="!selectedGenre" id="movies" class="content">
+      <section v-if="!selectedGenre || isMovieSearchActive" id="movies" class="content">
         <div class="section-heading">
-          <div><h3>Top Movies</h3></div>
+          <div><h3>{{ isMovieSearchActive ? 'Search results' : 'Top Movies' }}</h3></div>
           <div class="movie-heading-actions">
-            <span>{{ displayedTopMovies.length }} of {{ movies.length }} movies</span>
-            <button v-if="canEditMovies" class="edit-movie-button add-movie-button" type="button" @click="startMovieCreate">+ Add movie</button>
-            <div class="genre-heading-control" @focusout="handleGenreFilterFocusout" @keydown="handleGenreFilterKeydown">
+            <span>{{ displayedTopMovies.length }}{{ isMovieSearchActive ? '' : ` of ${movies.length}` }} movies</span>
+            <button v-if="canEditMovies && !isMovieSearchActive" class="edit-movie-button add-movie-button" type="button" @click="startMovieCreate">+ Add movie</button>
+            <div v-if="!isMovieSearchActive" class="genre-heading-control" @focusout="handleGenreFilterFocusout" @keydown="handleGenreFilterKeydown">
               <button
                 id="movie-genre-filter"
                 class="genre-filter-select"
@@ -917,7 +871,7 @@ onUnmounted(() => {
           </div>
         </div>
         <div v-if="loading" class="state">Loading movies from backend...</div>
-        <div v-else-if="!displayedTopMovies.length" class="state">{{ searchQuery.trim() ? 'No top movies match your search.' : 'No top movies found.' }}</div>
+        <div v-else-if="!displayedTopMovies.length" class="state">{{ isMovieSearchActive ? 'No movies match your search.' : 'No top movies found.' }}</div>
         <div v-else class="grid">
           <Card v-for="movie in displayedTopMovies" :key="movie.id" class="movie-card clickable-card" @click="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
             <template #header>
@@ -985,7 +939,7 @@ onUnmounted(() => {
           </Card>
         </div>
       </section>
-      <section id="genres" class="content movie-category-section">
+      <section v-if="!isMovieSearchActive" id="genres" class="content movie-category-section">
         <div class="section-heading">
           <div>
             <h3>{{ selectedGenre ? selectedGenre : 'Genres' }}</h3>
@@ -1063,7 +1017,7 @@ onUnmounted(() => {
           </Card>
         </div>
       </section>
-      <section v-if="!selectedGenre" id="classic-movies" class="content movie-category-section">
+      <section v-if="!selectedGenre && !isMovieSearchActive" id="classic-movies" class="content movie-category-section">
         <div class="section-heading">
           <div><h3>Classic Movies</h3></div>
         </div>
@@ -1108,7 +1062,7 @@ onUnmounted(() => {
           </Card>
         </div>
       </section>
-      <section v-if="!selectedGenre" id="home-vouchers" class="content home-vouchers" aria-labelledby="home-vouchers-title">
+      <section v-if="!selectedGenre && !isMovieSearchActive" id="home-vouchers" class="content home-vouchers" aria-labelledby="home-vouchers-title">
         <div class="section-heading">
           <div><h3 id="home-vouchers-title">Gift Vouchers</h3></div>
         </div>
