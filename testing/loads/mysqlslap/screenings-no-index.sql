@@ -1,1 +1,1 @@
-SELECT * FROM screening IGNORE INDEX (screening_movie_id_index) WHERE movie_id = 46 ORDER BY starts_at;
+SELECT * FROM screening USE INDEX () WHERE movie_id = 46 ORDER BY starts_at;
