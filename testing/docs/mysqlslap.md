@@ -1,6 +1,6 @@
 # The mysqlslap database load test
 
-## System requerements for the testing
+## System requirements for the testing
 - Windows 10 or newer
 - Docker Desktop with Docker Compose
 - PowerShell
