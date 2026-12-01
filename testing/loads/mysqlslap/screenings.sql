@@ -1,0 +1,1 @@
+SELECT * FROM screening WHERE movie_id = 46 ORDER BY starts_at;

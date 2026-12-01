@@ -1,4 +1,4 @@
-# k6 screening API load test
+# The mysqlslap database test tool
 
 ## System Requerements for the test
 - AMD Ryzen 5 3600 6-Core Proccessor or Intel Core i5-6500K 4-Core Proccessor
@@ -8,11 +8,11 @@
 - Node.js with pre-installed npm
 - Git Bash or PowerShell
 
-## What k6 measures
+## What mysqlslap measures
 
-k6 generates concurrent HTTP requests and reports request rate, latency, and failed requests. This scenario loads the screening list for one movie through the local NestJS API.
+mysqlslap generates concurrent HTTP requests and reports request rate, latency, and failed requests. This scenario loads the screening list for one movie through the local NestJS API.
 
-## Local setup (for k6 beginners and advanced testers)
+## Local setup (for mysqlslap beginners and advanced testers)
 
 Run this test only against your local Docker database and local API. Do not try or point on cloud or open enviroment, it can cause the further problems with your database and public product.
 
@@ -61,23 +61,23 @@ Replace `15` with an ID from the returned movie list.
 
 ## Scenario and run command
 
-The script in `tests/load/k6-screenings.js` requests `GET /movies/{MOVIE_ID}/screenings`. It checks for HTTP 200 and uses thresholds of less than 1% failed requests and a p95 latency below 500 ms. The virtual-user count and duration can be overridden with environment variables.
+The script in `tests/load/mysqlslap-screenings.js` requests `GET /movies/{MOVIE_ID}/screenings`. It checks for HTTP 200 and uses thresholds of less than 1% failed requests and a p95 latency below 500 ms. The virtual-user count and duration can be overridden with environment variables.
 
 `Run a short smoke test:`
 
 ```powershell
-Get-Content .\tests\load\k6-screenings.js -Raw |
-  docker run --rm -i -e BASE_URL=http://host.docker.internal:3000 -e MOVIE_ID=$env:MOVIE_ID -e VUS=1 -e DURATION=5s grafana/k6 run -
+Get-Content .\tests\load\mysqlslap-screenings.js -Raw |
+  docker run --rm -i -e BASE_URL=http://host.docker.internal:3000 -e MOVIE_ID=$env:MOVIE_ID -e VUS=1 -e DURATION=5s grafana/mysqlslap run -
 ```
 
 `Run the measured scenario:`
 
 ```powershell
-Get-Content .\tests\load\k6-screenings.js -Raw |
-  docker run --rm -i -e BASE_URL=http://host.docker.internal:3000 -e MOVIE_ID=$env:MOVIE_ID -e VUS=20 -e DURATION=30s grafana/k6 run -
+Get-Content .\tests\load\mysqlslap-screenings.js -Raw |
+  docker run --rm -i -e BASE_URL=http://host.docker.internal:3000 -e MOVIE_ID=$env:MOVIE_ID -e VUS=20 -e DURATION=30s grafana/mysqlslap run -
 ```
 
-Docker downloads the k6 image automatically on the first run. The API is accessed from the k6 container through `host.docker.internal`.
+Docker downloads the mysqlslap image automatically on the first run. The API is accessed from the mysqlslap container through `host.docker.internal`.
 
 ## Results
 
