@@ -1,0 +1,171 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { LockMode } from '@mikro-orm/core';
+import { EntityManager } from '@mikro-orm/mysql';
+import { randomBytes } from 'node:crypto';
+import { CinemaBuilding } from '../movies/cinema-building.entity';
+import { Movie } from '../movies/movie.entity';
+import { Screening } from '../movies/screening.entity';
+import { VoucherOffer } from '../vouchers/voucher-offer.entity';
+import { CardDto, CheckoutDto, FIXED_VOUCHER_KEYS } from './dto/checkout.dto';
+import { TicketOrder } from './ticket-order.entity';
+
+const fixedVoucherOffers = {
+  'family-voucher': {
+    title: 'Family Voucher (5 times)',
+    description: 'You can watch movies 5 times every time with your family.',
+    price: 54.3,
+  },
+  'solo-voucher': {
+    title: 'A lone wanderer Voucher (3 times)',
+    description: 'You can watch movies 3 times as a lone wanderer.',
+    price: 22,
+  },
+  'friends-voucher': {
+    title: 'Friends Voucher (3 times)',
+    description: 'You can watch movies 3 times with your friends.',
+    price: 15,
+  },
+  'school-voucher': {
+    title: 'School Voucher (up for 32 students)',
+    description: 'For teachers, it is a great way to reward your students for their hard work and dedication.',
+    price: 60,
+  },
+  'gift-card-10': {
+    title: '10€ Gift Card',
+    description: 'For people, who wants to have fun together with their loved ones, this is a great way to enjoy a movie night.',
+    price: 10,
+  },
+  'gift-card-20': {
+    title: '20€ Gift Card',
+    description: 'For people, who wants to have fun together with their loved ones, this is a great way to enjoy a movie night.',
+    price: 20,
+  },
+  'gift-card-50': {
+    title: '50€ Gift Card',
+    description: 'For people, who wants to have fun together with their loved ones, this is a great way to enjoy a movie night.',
+    price: 50,
+  },
+} satisfies Record<(typeof FIXED_VOUCHER_KEYS)[number], { title: string; description: string; price: number }>;
+
+@Injectable()
+export class OrdersService {
+  constructor(private readonly em: EntityManager) {}
+
+  // Fake payment: any card is accepted (only the format is checked). No money is moved and no
+  // payment provider is called. Nothing from the card except the last 4 digits is kept.
+  private authorizeCard(card: CardDto): string {
+    const digits = card.number.replace(/\s+/g, '');
+    if (!/^[0-9]{12,19}$/.test(digits)) {
+      throw new BadRequestException('Invalid card number');
+    }
+    return digits.slice(-4);
+  }
+
+  private newCode(): string {
+    return randomBytes(12).toString('hex');
+  }
+
+  async checkout(input: CheckoutDto) {
+    const lastDigits = this.authorizeCard(input.card);
+    const order = input.type === 'voucher'
+      ? await this.buyVoucher(input, lastDigits)
+      : await this.buyTickets(input, lastDigits);
+    return this.toView(order);
+  }
+
+  private async buyVoucher(input: CheckoutDto, lastDigits: string) {
+    if ((input.voucherId === undefined) === (input.voucherKey === undefined)) {
+      throw new BadRequestException('Choose exactly one voucher offer');
+    }
+
+    const em = this.em.fork();
+    const offer = input.voucherId !== undefined
+      ? await em.findOne(VoucherOffer, { id: input.voucherId, active: true })
+      : fixedVoucherOffers[input.voucherKey!];
+    if (!offer) throw new NotFoundException('Voucher not found');
+
+    const order = em.create(TicketOrder, {
+      code: this.newCode(),
+      kind: 'voucher',
+      customerEmail: input.email.trim().toLowerCase(),
+      cardholderName: input.card.holder.trim(),
+      cardLastDigits: lastDigits,
+      screeningId: null,
+      title: offer.title,
+      details: { description: offer.description },
+      total: Math.round(offer.price * 100) / 100,
+      createdAt: new Date(),
+    });
+    await em.flush();
+    return order;
+  }
+
+  private async buyTickets(input: CheckoutDto, lastDigits: string) {
+    const em = this.em.fork();
+    const keys = input.seats!.map(seat => `${seat.row}-${seat.seat}`);
+    if (new Set(keys).size !== keys.length) throw new BadRequestException('Duplicated seats');
+
+    // The screening row is locked for the whole transaction, so two people paying at the
+    // same moment cannot both get the same seat.
+    return em.transactional(async tem => {
+      const screening = await tem.findOne(Screening, { id: input.screeningId! }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+      if (!screening) throw new NotFoundException('Screening not found');
+      if (screening.startsAt.getTime() <= Date.now()) {
+        throw new BadRequestException('This screening is already started');
+      }
+
+      const taken = new Set(screening.blockedSeats ?? []);
+      if (keys.some(key => taken.has(key))) {
+        throw new ConflictException('Some of the selected seats were just taken. Please choose other seats.');
+      }
+
+      const movie = await tem.findOneOrFail(Movie, screening.movie.id);
+      const building = await tem.findOneOrFail(CinemaBuilding, screening.building.id);
+
+      screening.blockedSeats = [...taken, ...keys];
+
+      // The price is always recalculated here; the total sent by the browser is ignored.
+      const order = tem.create(TicketOrder, {
+        code: this.newCode(),
+        kind: 'ticket',
+        customerEmail: input.email.trim().toLowerCase(),
+        cardholderName: input.card.holder.trim(),
+        cardLastDigits: lastDigits,
+        screeningId: screening.id,
+        title: movie.title,
+        details: {
+          cinema: building.name,
+          address: building.address,
+          city: building.city,
+          hallNumber: screening.hallNumber,
+          startsAt: screening.startsAt.toISOString(),
+          language: screening.language,
+          seats: keys,
+        },
+        total: Math.round(screening.ticketPrice * keys.length * 100) / 100,
+        createdAt: new Date(),
+      });
+      return order;
+    });
+  }
+
+  async lookup(codes: string[]) {
+    const unique = [...new Set(codes)];
+    if (unique.length === 0) return [];
+    const orders = await this.em.fork().find(TicketOrder, { code: { $in: unique } }, { orderBy: { createdAt: 'DESC' } });
+    return orders.map(order => this.toView(order));
+  }
+
+  private toView(order: TicketOrder) {
+    return {
+      code: order.code,
+      kind: order.kind,
+      title: order.title,
+      details: order.details,
+      total: order.total,
+      email: order.customerEmail,
+      cardLastDigits: order.cardLastDigits,
+      createdAt: order.createdAt,
+    };
+  }
+}

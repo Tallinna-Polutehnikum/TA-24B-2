@@ -1,31 +1,42 @@
 import { MikroORM } from '@mikro-orm/mysql';
 import mikroOrmConfig from './mikro-orm.config';
+import { TicketOrder } from '../orders/ticket-order.entity';
 
-const initialMigration = 'Migration20261112111555';
+const existingMigrations = [
+  'Migration20261112111555',
+  'Migration20261116124700',
+  'Migration20261130221727',
+];
 
 async function baselineDatabase() {
-  const orm = await MikroORM.init(mikroOrmConfig);
+  const entities = mikroOrmConfig.entities;
+  if (!entities) throw new Error('Entity metadata is not configured.');
+
+  const orm = await MikroORM.init({
+    ...mikroOrmConfig,
+    entities: entities.filter(entity => entity !== TicketOrder),
+  });
 
   try {
     const schemaDiff = await orm.getSchemaGenerator().getUpdateSchemaSQL();
     if (schemaDiff.trim()) {
-      throw new Error('Database schema differs from the initial migration. No migration version was recorded.');
+      throw new Error('Database schema differs from the existing application schema. No migration versions were recorded.');
     }
 
     const storage = orm.getMigrator().getStorage();
     if (!storage.ensureTable) throw new Error('Migration storage cannot initialize its tracking table.');
     await storage.ensureTable();
     const executedMigrations = await storage.executed();
-    if (executedMigrations.includes(initialMigration)) {
-      console.log(`${initialMigration} is already recorded.`);
-      return;
-    }
-    if (executedMigrations.length > 0) {
-      throw new Error('Different migration history already exists. No migration version was recorded.');
+    if (executedMigrations.some(name => !existingMigrations.includes(name))) {
+      throw new Error('Unexpected migration history. No migration versions were recorded.');
     }
 
-    await storage.logMigration({ name: initialMigration, context: null });
-    console.log(`Recorded ${initialMigration} for the existing schema.`);
+    for (const name of existingMigrations) {
+      if (!executedMigrations.includes(name)) {
+        await storage.logMigration({ name, context: null });
+      }
+    }
+    console.log(`Verified migration history for ${existingMigrations.length} existing schema migrations.`);
   } finally {
     await orm.close(true);
   }

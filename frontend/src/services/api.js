@@ -196,3 +196,30 @@ export async function uploadVoucherImage(file) {
   }
   return response.json();
 }
+
+export async function createOrder(order) {
+  const response = await fetch(`${API_URL}/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(order),
+  });
+  if (!response.ok) {
+    let message = 'Payment failed';
+    try {
+      const body = await response.json();
+      message = Array.isArray(body.message) ? body.message[0] : (body.message || message);
+    } catch { /* keep default message */ }
+    throw new Error(message);
+  }
+  return response.json();
+}
+
+export async function lookupOrders(codes) {
+  const response = await fetch(`${API_URL}/orders/lookup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ codes }),
+  });
+  if (!response.ok) throw new Error('Could not load your orders');
+  return response.json();
+}
