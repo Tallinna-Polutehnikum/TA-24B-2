@@ -156,6 +156,7 @@ The execution plans are compared to identify the selected index, access type, es
 ### Testing environment
 
 | Component | Specification |
+| --- | --- |
 | CPU | AMD Ryzen 5 7500f 6-Core Processor |
 | RAM | 32 GB DDR5 |
 | Operating system | Windows 11 |
@@ -168,6 +169,7 @@ The execution plans are compared to identify the selected index, access type, es
 ### Standard test results
 
 | Clients | Queries per client | Avg (s) | Min (s) | Max (s) | QPS |
+| ---: | ---: | ---: | ---: | ---: | ---: |
 | 1   | 10000 | 6.933 | 6.811 | 7.090 | 1442 |
 | 10  | 1000  | 1.623 | 1.543 | 1.695 | 6161 |
 | 20  | 500   | 1.591 | 1.544 | 1.627 | 6285 |
@@ -177,6 +179,7 @@ The execution plans are compared to identify the selected index, access type, es
 ### Test results without indexes
 
 | Clients | Queries per client | Avg (s) | Min (s) | Max (s) | QPS |
+| ---: | ---: | ---: | ---: | ---: | ---: |
 | 1   | 10000 | 20.419 | 20.150 | 20.642 | 490  |
 | 10  | 1000  | 4.165  | 3.911  | 4.364  | 2401 |
 | 20  | 500   | 4.142  | 3.963  | 4.393  | 2414 |
@@ -186,6 +189,7 @@ The execution plans are compared to identify the selected index, access type, es
 ### Performance comparison
 
 | Clients | Standard (s) | Without indexes (s) | Speedup | Time reduction |
+| ---: | ---: | ---: | ---: | ---: |
 | 1   | 6.933 | 20.419 | 2.95x | 66.05% |
 | 10  | 1.623 | 4.165  | 2.57x | 61.03% |
 | 20  | 1.591 | 4.142  | 2.60x | 61.59% |
@@ -195,6 +199,7 @@ The execution plans are compared to identify the selected index, access type, es
 ### EXPLAIN results
 
 | Parameter | With index | Without indexes |
+| --- | --- | --- |
 | Access type | ref | ALL |
 | Selected index | screening_movie_id_index | NULL |
 | Estimated rows | 510 | 7197 |

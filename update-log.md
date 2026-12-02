@@ -204,12 +204,13 @@
 - Reinforced main page design and made it much easier to understand
 - Fixed search bar. When you searched movies, it didn't show movies in page. 
 
-## 1.12.2026
+## 01.12.2026
 - Added k6 screenings load testing
 - Implemented k6 into the project
 - Fixed search bar for vouchers
+- Made two database load tests with the mysqlslap tool, which it checks the load for a given number of users, based on 10,000 requests, with and without indexes
 
-## 2.12.2026
+## 02.12.2026
 - Added my photoshop pictures into vouchers 
 - Added all pictures for voucher page
 - Changed picture sizes in voucher cards
