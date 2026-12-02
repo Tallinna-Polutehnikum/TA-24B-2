@@ -157,3 +157,66 @@ border-radius: 3px;
     padding: 18px;
   }
 }
+/* ---- payment form ---- */
+.payment-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 36px;
+  padding-top: 24px;
+  border-top: 1px solid var(--cinema-border);
+}
+.pay-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.pay-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.pay-field span {
+  color: var(--cinema-muted);
+  font-size: 13px;
+}
+.pay-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--cinema-border);
+  border-radius: 4px;
+  background: var(--cinema-surface-raised);
+  color: var(--cinema-text);
+  font: inherit;
+  font-size: 16px;
+}
+.pay-field input:focus-visible {
+  outline: 2px solid var(--cinema-accent);
+  outline-offset: 1px;
+}
+.pay-field input[aria-invalid="true"] {
+  border-color: #d64545;
+}
+.pay-field small,
+.pay-error {
+  color: #d64545;
+  font-size: 13px;
+}
+.pay-error {
+  margin: 0;
+}
+.pay-note {
+  margin: 0;
+  color: var(--cinema-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.continue-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+@media (max-width: 600px) {
+  .pay-row {
+    grid-template-columns: 1fr;
+  }
+}

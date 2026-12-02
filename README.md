@@ -90,10 +90,11 @@ For a database created by an earlier version of this project, back it up first, 
 ```bash
 cd backend
 npm run db:baseline
+npm run db:migrate
 npm run db:seed
 ```
 
-`db:baseline` records the initial migration only if the existing schema matches the current entities. It does not alter application tables or data, and stops if the schemas differ. Do not run `db:migrate` against an existing untracked database before baselining it; the initial migration creates tables and is intended for an empty database.
+`db:baseline` verifies that the existing schema matches the application tables from before order checkout was added, then records their existing migrations without changing application tables or data. It stops if the schemas differ or if it finds an unexpected migration history. Run it before `db:migrate` on an existing untracked database; otherwise the initial migration may try to create tables that already exist.
 
 To intentionally drop and recreate all tables and load the default data, run `npm run db:fresh` from `backend`. **This deletes all data in the configured database.**
 

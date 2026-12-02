@@ -645,6 +645,10 @@ function openVouchers() {
   router.push('/vouchers');
 }
 
+function openAccount() {
+  router.push('/account');
+}
+
 function openSettings() {
   router.push('/settings');
 }
@@ -758,6 +762,17 @@ onUnmounted(() => {
             @click="toggleMenuMusic"
           >
             <i :class="musicEnabled ? 'pi pi-volume-up' : 'pi pi-volume-off'" aria-hidden="true"></i>
+          </button>
+          <button
+            class="music-toggle"
+            :class="{ 'music-toggle-enabled': activePageName === 'account' }"
+            type="button"
+            aria-label="My account"
+            title="My account"
+            :aria-current="activePageName === 'account' ? 'page' : undefined"
+            @click="openAccount"
+          >
+            <i class="pi pi-user" aria-hidden="true"></i>
           </button>
           <button
             class="music-toggle"
