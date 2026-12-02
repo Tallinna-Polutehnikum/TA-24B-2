@@ -6,6 +6,9 @@ import Tag from 'primevue/tag';
 import './Vouchers.css';
 import { createVoucherOffer, deleteVoucherOffer, getAssetUrl, getBanners, getVoucherOffers, updateVoucherOffer, uploadVoucherImage } from './services/api.js';
 import banner from './assets/v-banners/vbanner1.png';
+import giftcard10 from './assets/vouchers/10euro.png';
+import giftcard20 from './assets/vouchers/20euro.png';
+import giftcard50 from './assets/vouchers/50euro.png';
 
 const router = useRouter();
 const props = defineProps({
@@ -165,7 +168,7 @@ const offers = [
     title: '10€ Gift Card',
     description: 'For people, who wants to have fun together with their loved ones, this is a great way to enjoy a movie night.',
     price: 10.00,
-    image: '',
+    image: giftcard10,
     imageAlt: 'Offer 5',
   },
   {
@@ -174,7 +177,7 @@ const offers = [
     title: '20€ Gift Card',
     description: 'For people, who wants to have fun together with their loved ones, this is a great way to enjoy a movie night.',
     price: 20.00,
-    image: '',
+    image: giftcard20,
     imageAlt: 'Offer 5',
   },
   {
@@ -183,7 +186,7 @@ const offers = [
     title: '50€ Gift Card',
     description: 'For people, who wants to have fun together with their loved ones, this is a great way to enjoy a movie night.',
     price: 50.00,
-    image: '',
+    image: giftcard50,
     imageAlt: 'Offer 5',
   },
 ];
@@ -364,7 +367,17 @@ function loadCurrentOfferImages() {
       || Object.values(parsedImages).some(image => typeof image !== 'string')) {
       throw new Error('Saved voucher images are invalid.');
     }
-    currentOfferImages.value = parsedImages;
+    const validImages = Object.fromEntries(
+      Object.entries(parsedImages).filter(([, image]) =>
+        image.startsWith('/') ||
+        image.startsWith('http://') ||
+        image.startsWith('https://') ||
+        image.startsWith('blob:') ||
+        image.startsWith('data:')
+      ),
+    );
+    currentOfferImages.value = validImages;
+    localStorage.setItem('bradar-current-voucher-images', JSON.stringify(validImages));
   } catch (error) {
     currentOfferImageError.value = error instanceof Error ? error.message : 'Could not load voucher images.';
   }
