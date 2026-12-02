@@ -196,10 +196,22 @@
 - Added developers avatars in the 'About Us' page  
 
 ## 30.11.2026
-- Add categories intro movie page; each category has its own personal content:
+- Added categories intro movie page; each category has its own personal content:
   - Top Movies (shows top 5 best movies by rating)
   - Genres (shows movie folders by genre)
   - Classic movies (shows vintage movies since 1980s )
   - Gift Vouchers (recommends and shows a recommended vouchers)
-- Reinforce main page design and made it much easier to understand
+- Reinforced main page design and made it much easier to understand
 - Fixed search bar. When you searched movies, it didn't show movies in page. 
+
+## 1.12.2026
+- Added k6 screenings load testing
+- Implemented k6 into the project
+- Fixed search bar for vouchers
+
+## 2.12.2026
+- Added my photoshop pictures into vouchers 
+- Added all pictures for voucher page
+- Changed picture sizes in voucher cards
+- changed file path info in k6.md documentation (there was an old information about location of the k6 file)
+- One letter has been changed in k6 documentation

@@ -136,6 +136,10 @@ body:has(.vouchers-hero) {
   background: #e83a2e;
 }
 
+.vouchers-offer-image-poster {
+  aspect-ratio: 2 / 3;
+}
+
 .vouchers-offer-image img {
   display: block;
   width: 100%;

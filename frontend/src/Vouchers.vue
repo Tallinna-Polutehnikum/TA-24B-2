@@ -9,6 +9,10 @@ import banner from './assets/v-banners/vbanner1.png';
 import giftcard10 from './assets/vouchers/10euro.png';
 import giftcard20 from './assets/vouchers/20euro.png';
 import giftcard50 from './assets/vouchers/50euro.png';
+import family from './assets/vouchers/family.png';
+import friends from './assets/vouchers/friends.png';
+import wanderer from './assets/vouchers/lonewanderer.png';
+import school from './assets/vouchers/school.png';
 
 const router = useRouter();
 const props = defineProps({
@@ -132,7 +136,7 @@ const offers = [
     title: 'Family Voucher (5 times)',
     description: 'You can watch movies 5 times every time with your family.',
     price: 54.30,
-    image: '',
+    image: family,
     imageAlt: 'Offer 1',
   },
   {
@@ -141,7 +145,7 @@ const offers = [
     title: 'A lone wanderer Voucher (3 times)',
     description: 'You can watch movies 3 times as a lone wanderer.',
     price: 22.00,
-    image: '',
+    image: wanderer,
     imageAlt: 'Offer 2',
   },
   {
@@ -150,7 +154,7 @@ const offers = [
     title: 'Friends Voucher (3 times)',
     description: 'You can watch movies 3 times with your friends.',
     price: 15.00,
-    image: '',
+    image: friends,
     imageAlt: 'Offer 3',
   },
   {
@@ -159,7 +163,7 @@ const offers = [
     title: 'School Voucher (up for 32 students)',
     description: 'For teachers, it is a great way to reward your students for their hard work and dedication.',
     price: 60.00,
-    image: '',
+    image: school,
     imageAlt: 'Offer 4',
   },
   {
@@ -462,7 +466,10 @@ onUnmounted(() => {
     </p>
     <div v-if="filteredOffers.length" class="vouchers-offers-grid">
       <article v-for="(offer, index) in filteredOffers" :key="`${offer.title}-${index}`" class="vouchers-offer-card">
-        <div class="vouchers-offer-image">
+        <div
+          class="vouchers-offer-image"
+          :class="{ 'vouchers-offer-image-poster': offer.imageKey?.includes('voucher') }"
+        >
           <img v-if="offer.image" :src="getAssetUrl(offer.image)" :alt="offer.imageAlt" />
           <div v-else class="vouchers-offer-image-placeholder" aria-hidden="true">
             <i class="pi pi-image"></i>
