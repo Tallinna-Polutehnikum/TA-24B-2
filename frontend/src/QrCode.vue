@@ -6,9 +6,8 @@ const props = defineProps({
   value: { type: String, required: true },
   size: { type: Number, default: 200 }
 })
-
-// The SVG is generated locally from the order code (only digits/paths), never from user HTML.
 const svg = computed(() => qrToSvg(props.value))
+
 </script>
 
 <template>
@@ -16,6 +15,6 @@ const svg = computed(() => qrToSvg(props.value))
 </template>
 
 <style>
-.qr-code { background: #fff; border-radius: 6px; padding: 6px; box-sizing: content-box; line-height: 0; }
-.qr-code svg { width: 100%; height: 100%; display: block; }
+  .qr-code { background: #fff; border-radius: 6px; padding: 6px; box-sizing: content-box; line-height: 0; }
+  .qr-code svg { width: 100%; height: 100%; display: block; }
 </style>

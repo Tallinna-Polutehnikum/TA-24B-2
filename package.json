@@ -1,6 +1,11 @@
 {
-  "private": true,
-  "scripts": {
-    "movies:generate": "npm --prefix backend run movies:generate"
-  }
+    "name": "bradar-cinema-cli",
+    "version": "1.0.0",
+    "private": true,
+    "bin": {
+        "bc": "./bc.js"
+    },
+    "scripts": {
+        "movies:generate": "npm --prefix backend run movies:generate"
+    }
 }

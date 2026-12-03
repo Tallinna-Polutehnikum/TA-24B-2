@@ -51,8 +51,6 @@ const fixedVoucherOffers = {
 export class OrdersService {
   constructor(private readonly em: EntityManager) {}
 
-  // Fake payment: any card is accepted (only the format is checked). No money is moved and no
-  // payment provider is called. Nothing from the card except the last 4 digits is kept.
   private authorizeCard(card: CardDto): string {
     const digits = card.number.replace(/\s+/g, '');
     if (!/^[0-9]{12,19}$/.test(digits)) {
@@ -105,8 +103,6 @@ export class OrdersService {
     const keys = input.seats!.map(seat => `${seat.row}-${seat.seat}`);
     if (new Set(keys).size !== keys.length) throw new BadRequestException('Duplicated seats');
 
-    // The screening row is locked for the whole transaction, so two people paying at the
-    // same moment cannot both get the same seat.
     return em.transactional(async tem => {
       const screening = await tem.findOne(Screening, { id: input.screeningId! }, { lockMode: LockMode.PESSIMISTIC_WRITE });
       if (!screening) throw new NotFoundException('Screening not found');
@@ -124,7 +120,6 @@ export class OrdersService {
 
       screening.blockedSeats = [...taken, ...keys];
 
-      // The price is always recalculated here; the total sent by the browser is ignored.
       const order = tem.create(TicketOrder, {
         code: this.newCode(),
         kind: 'ticket',

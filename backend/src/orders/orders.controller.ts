@@ -6,13 +6,11 @@ import { OrdersService } from './orders.service';
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
 
-  // Pay and create the order (tickets or voucher).
   @Post()
   checkout(@Body() input: CheckoutDto) {
     return this.orders.checkout(input);
   }
 
-  // "My account": the browser sends the secret codes of its own orders and gets them back.
   @Post('lookup')
   @HttpCode(200)
   lookup(@Body() input: LookupDto) {

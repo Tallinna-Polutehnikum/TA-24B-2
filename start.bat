@@ -2,6 +2,8 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+if /i "%~1"=="build" goto build
+if /i "%~1"=="dev" goto developer
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -Command ^
 "Add-Type -AssemblyName System.Windows.Forms; ^
