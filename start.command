@@ -105,7 +105,17 @@ if ! command -v curl >/dev/null 2>&1; then
   exit 1
 fi
 
-MODE="$(choose_mode)"
+case "${1:-}" in
+    build)
+        MODE="Build Mode"
+        ;;
+    dev)
+        MODE="Developer Mode"
+        ;;
+    *)
+        MODE="$(choose_mode)"
+        ;;
+esac
 
 if [[ "$MODE" == "Developer Mode" ]]; then
   echo "Starting Site in Developer Mode..."
@@ -114,10 +124,10 @@ if [[ "$MODE" == "Developer Mode" ]]; then
 
   docker compose up -d --wait --wait-timeout 120
 
-  BACKEND_WINDOW_ID="$(launch_terminal "cd backend && if [ ! -d node_modules ]; then npm ci || exit 1; fi && NODE_ENV=development ALLOW_EDITING=true npm run dev")"
+  BACKEND_WINDOW_ID="$(launch_terminal "node service.js backend dev")"
   wait_for_backend
   minimize_terminal "$BACKEND_WINDOW_ID"
-  FRONTEND_WINDOW_ID="$(launch_terminal "cd frontend && if [ ! -d node_modules ]; then npm ci || exit 1; fi && npm run dev")"
+  FRONTEND_WINDOW_ID="$(launch_terminal "node service.js frontend dev")"
   wait_for_frontend 5173
   minimize_terminal "$FRONTEND_WINDOW_ID"
   open_site "http://localhost:5173/"
@@ -133,10 +143,10 @@ sleep 3
 
 docker compose up -d --wait --wait-timeout 120
 
-BACKEND_WINDOW_ID="$(launch_terminal "cd backend && if [ ! -d node_modules ]; then npm ci || exit 1; fi && npm run build && NODE_ENV=production ALLOW_EDITING=false npm start")"
+BACKEND_WINDOW_ID="$(launch_terminal "node service.js backend build")"
 wait_for_backend
 minimize_terminal "$BACKEND_WINDOW_ID"
-FRONTEND_WINDOW_ID="$(launch_terminal "cd frontend && if [ ! -d node_modules ]; then npm ci || exit 1; fi && npm run build && npm run preview")"
+FRONTEND_WINDOW_ID="$(launch_terminal "node service.js frontend build")"
 wait_for_frontend 4173
 minimize_terminal "$FRONTEND_WINDOW_ID"
 open_site "http://localhost:4173/"

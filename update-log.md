@@ -218,3 +218,7 @@
 - One letter has been changed in k6 documentation
 - Added transactions with QR-code system and email sending. 
 - Also your tickets saves into the database and you can see them by clicking button with user icon
+
+## 03.12.2026
+- Added Bradar Cinema CLI for faster and easier project run
+- Added Bradar Cinema CLI functionality for all launchers and modified 'bc stop' command

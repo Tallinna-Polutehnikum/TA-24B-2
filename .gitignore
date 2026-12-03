@@ -19,6 +19,7 @@ build/
 .next/
 .nuxt/
 .docusaurus/
+.bc-runtime/
 
 # Monorepo orchestration tool caches
 .turbo/

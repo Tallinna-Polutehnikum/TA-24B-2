@@ -144,10 +144,20 @@ if ! command -v curl >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! MODE=$(choose_mode); then
-  printf '%s\n' "Launcher cancelled or could not determine a mode." >&2
-  exit 1
-fi
+case "${1:-}" in
+    build)
+        MODE="Build Mode"
+        ;;
+    dev)
+        MODE="Developer Mode"
+        ;;
+    *)
+        if ! MODE=$(choose_mode); then
+            printf '%s\n' "Launcher cancelled or could not determine a mode." >&2
+            exit 1
+        fi
+        ;;
+esac
 
 case "$MODE" in
   "Developer Mode")
@@ -155,10 +165,10 @@ case "$MODE" in
       "(c) Samir Miles Cibis, Aleksander Kartuzov, Daniel Helmrosin 2026, All Rights Reserved."
     sleep 3
     docker compose up -d --wait --wait-timeout 120
-    launch_terminal "Backend - Development" "$SCRIPT_DIR/backend" sh -c 'if [ ! -d node_modules ]; then npm ci || exit 1; fi; NODE_ENV=development ALLOW_EDITING=true npm run dev'
+    launch_terminal "Backend - Development" "$SCRIPT_DIR" node service.js backend dev
     wait_for_backend
     minimize_terminal "Backend - Development"
-    launch_terminal "Frontend - Development" "$SCRIPT_DIR/frontend" sh -c 'if [ ! -d node_modules ]; then npm ci || exit 1; fi; npm run dev'
+    launch_terminal "Frontend - Development" "$SCRIPT_DIR" node service.js frontend dev
     wait_for_frontend 5173
     minimize_terminal "Frontend - Development"
     open_site "http://localhost:5173/"
@@ -169,10 +179,10 @@ case "$MODE" in
       "(c) Samir Miles Cibis, Aleksander Kartuzov, Daniel Helmrosin 2026, All Rights Reserved."
     sleep 3
     docker compose up -d --wait --wait-timeout 120
-    launch_terminal "Backend - Production" "$SCRIPT_DIR/backend" sh -c 'if [ ! -d node_modules ]; then npm ci || exit 1; fi; npm run build && NODE_ENV=production ALLOW_EDITING=false npm start'
+    launch_terminal "Backend - Production" "$SCRIPT_DIR" node service.js backend build
     wait_for_backend
     minimize_terminal "Backend - Production"
-    launch_terminal "Frontend - Preview" "$SCRIPT_DIR/frontend" sh -c 'if [ ! -d node_modules ]; then npm ci || exit 1; fi; npm run build && npm run preview'
+    launch_terminal "Frontend - Preview" "$SCRIPT_DIR" node service.js frontend build
     wait_for_frontend 4173
     minimize_terminal "Frontend - Preview"
     open_site "http://localhost:4173/"

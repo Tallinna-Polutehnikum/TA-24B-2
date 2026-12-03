@@ -122,7 +122,7 @@ npm run movies:generate
     docker compose up -d --wait
 ```
 
-On a fresh install, initialize the database once before starting the backend:
+P.S. On a fresh install, initialize the database once before starting the backend:
 ```bash or VSC terminal
     cd backend
     npm run db:migrate
