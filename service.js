@@ -17,15 +17,55 @@ const directory = path.join(__dirname, role);
 const runtime = path.join(__dirname, ".bc-runtime");
 const state = path.join(runtime, role);
 const stopFile = path.join(state, "stop");
+const ownerFile = path.join(state, "owner");
 
 fs.mkdirSync(runtime, { recursive: true });
 
-try {
-    fs.mkdirSync(state);
-} catch (error) {
-    console.error(`${role} is already registered.`);
-    process.exit(1);
+function isProcessRunning(pid) {
+    try {
+        process.kill(pid, 0);
+        return true;
+    } catch (error) {
+        return error.code === "EPERM";
+    }
 }
+
+function registerService() {
+    try {
+        fs.mkdirSync(state);
+    } catch (error) {
+        if (error.code !== "EEXIST") throw error;
+
+        let ownerPid;
+
+        try {
+            ownerPid = Number(fs.readFileSync(ownerFile, "utf8").trim());
+        } catch (readError) {
+            if (readError.code !== "ENOENT") throw readError;
+        }
+
+        if (Number.isSafeInteger(ownerPid) && ownerPid > 0) {
+            if (isProcessRunning(ownerPid)) {
+                console.error(`${role} is already registered.`);
+                process.exit(1);
+            }
+        } else {
+            const age = Date.now() - fs.statSync(state).mtimeMs;
+
+            if (age < 5000) {
+                console.error(`${role} is already registered.`);
+                process.exit(1);
+            }
+        }
+
+        fs.rmSync(state, { recursive: true, force: true });
+        fs.mkdirSync(state);
+    }
+
+    fs.writeFileSync(ownerFile, String(process.pid), { flag: "wx" });
+}
+
+registerService();
 
 const commands = {
     backend: {
