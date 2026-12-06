@@ -206,10 +206,12 @@ TA-24B-2/                                     # Bradar Cinema project
 │   └── vite.config.js                        # Vite development and build configuration
 │
 ├── .gitignore                                # All ignoring files for commit in the project
+├── bc.js                                     # Cross-platform command-line interface for starting and stopping the project
 ├── bradar_cinema_readme.bin                  # Samir's easter egg (README.md file on Sega Mega Drive)
 ├── docker-compose.yml                        # Docker container running (MySQL database)
-├── minimize-terminal.ps1                     # Minimizing the backend & frontend terminal during the project running on Windows
+├── package.json                              # Root npm package configuration and Bradar Cinema CLI registration
 ├── README.md                                 # Project overview and setup instructions
+├── service.js                                # Backend and frontend processes manager in the selected mode
 ├── SRS Documentation.md                      # Software Requirements Specification documentation
 ├── start.bat                                 # Windows project startup script
 ├── start.command                             # macOS project startup script

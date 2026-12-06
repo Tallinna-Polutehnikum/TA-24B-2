@@ -222,3 +222,8 @@
 ## 03.12.2026
 - Added Bradar Cinema CLI for faster and easier project run
 - Added Bradar Cinema CLI functionality for all launchers and modified 'bc stop' command
+
+# 06.12.2026
+- Fixed an issue with favicon
+- Changed launching the project via the VSC terminal again, rather than in separated terminals
+- Removed automatic minimization of backend and frontend terminal windows

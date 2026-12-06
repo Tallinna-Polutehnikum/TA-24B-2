@@ -104,61 +104,39 @@ if errorlevel 20 goto developer
 if errorlevel 10 goto build
 goto end
 
-
 :build
-echo Starting Site in Build Mode... (c) Samir Miles Cibis, Aleksander Kartuzov, Daniel Helmrosin 2026, All Rights Reserved. 
-powershell -Command "Start-Sleep -Seconds 3"
-docker compose up -d --wait --wait-timeout 120
-if errorlevel 1 exit /b 1
-where wt.exe >nul 2>nul
-if errorlevel 1 (
-    start "Backend - Production" cmd /c "title Backend - Production && node service.js backend build"
-) else (
-    start "" wt.exe -w new new-tab --startingDirectory "%~dp0." --title "Backend - Production" --suppressApplicationTitle cmd /c "title Backend - Production && node service.js backend build"
-)
-call :wait_for_backend
-if errorlevel 1 exit /b 1
-call :minimize_terminal "Backend - Production"
-where wt.exe >nul 2>nul
-if errorlevel 1 (
-    start "Frontend - Preview" cmd /c "title Frontend - Preview && node service.js frontend build"
-) else (
-    start "" wt.exe -w new new-tab --startingDirectory "%~dp0." --title "Frontend - Preview" --suppressApplicationTitle cmd /c "title Frontend - Preview && node service.js frontend build"
-)
-call :wait_for_frontend 4173
-if errorlevel 1 exit /b 1
-call :minimize_terminal "Frontend - Preview"
-start "" "http://localhost:4173/"
-echo Main page: http://localhost:4173/
-echo API: http://localhost:3000
-goto end
+set "MODE=build"
+set "PORT=4173"
+goto launch_services
 
 :developer
-echo Starting Site in Developer Mode... (c) Samir Miles Cibis, Aleksander Kartuzov, Daniel Helmrosin 2026, All Rights Reserved.
-powershell -Command "Start-Sleep -Seconds 3"
+set "MODE=dev"
+set "PORT=5173"
+goto launch_services
+
+:launch_services
+echo Starting Bradar Cinema in %MODE% mode...
 docker compose up -d --wait --wait-timeout 120
 if errorlevel 1 exit /b 1
-where wt.exe >nul 2>nul
-if errorlevel 1 (
-    start "Backend - Development" cmd /c "title Backend - Development && node service.js backend dev"
-) else (
-    start "" wt.exe -w new new-tab --startingDirectory "%~dp0." --title "Backend - Development" --suppressApplicationTitle cmd /c "title Backend - Development && node service.js backend dev"
-)
+
+echo [Backend] Starting...
+start "" /b node service.js backend %MODE%
 call :wait_for_backend
 if errorlevel 1 exit /b 1
-call :minimize_terminal "Backend - Development"
-where wt.exe >nul 2>nul
-if errorlevel 1 (
-    start "Frontend - Development" cmd /c "title Frontend - Development && node service.js frontend dev"
-) else (
-    start "" wt.exe -w new new-tab --startingDirectory "%~dp0." --title "Frontend - Development" --suppressApplicationTitle cmd /c "title Frontend - Development && node service.js frontend dev"
-)
-call :wait_for_frontend 5173
+
+echo [Frontend] Starting...
+start "" /b node service.js frontend %MODE%
+call :wait_for_frontend %PORT%
 if errorlevel 1 exit /b 1
-call :minimize_terminal "Frontend - Development"
-start "" "http://localhost:5173/"
-echo Developer Mode: http://localhost:5173/
-echo API: http://localhost:3000
+
+echo.
+echo Site: http://localhost:%PORT%/
+echo API:  http://localhost:3000/
+echo To stop both servers and Docker, run "bc stop" in another terminal.
+start "" "http://localhost:%PORT%/"
+
+rem Keep this terminal attached until both services exit.
+powershell -NoProfile -Command "$services = foreach ($role in 'backend','frontend') { $owner = Get-Content -LiteralPath (Join-Path '.bc-runtime' ($role + '/owner')) -ErrorAction SilentlyContinue; if ($owner) { Get-Process -Id ([int]$owner) -ErrorAction SilentlyContinue } }; if ($services) { $services | Wait-Process -ErrorAction SilentlyContinue }"
 goto end
 
 :end
@@ -174,7 +152,3 @@ exit /b %errorlevel%
 echo Waiting for Vite to start...
 powershell -NoProfile -Command "$url = 'http://localhost:%~1/'; $deadline = (Get-Date).AddMinutes(5); do { try { $response = Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 2; if ($response.StatusCode -eq 200) { Write-Host 'Frontend is ready.'; exit 0 } } catch { }; Start-Sleep -Milliseconds 500 } while ((Get-Date) -lt $deadline); Write-Error 'Frontend did not start.'; exit 1"
 exit /b %errorlevel%
-
-:minimize_terminal
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0minimize-terminal.ps1" -WindowTitle "%~1"
-exit /b

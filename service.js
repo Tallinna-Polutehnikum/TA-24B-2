@@ -94,6 +94,8 @@ if (role === "backend") {
     env.ALLOW_EDITING = mode === "dev"
         ? "true"
         : "false";
+
+    env.PORT = "3000";
 }
 
 const child = spawn(command, {

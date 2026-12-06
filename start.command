@@ -34,25 +34,8 @@ launch_terminal() {
   tell application "Terminal"
     activate
     do script "$apple_script_command"
-    return id of front window
   end tell
 APPLESCRIPT
-}
-
-minimize_terminal() {
-  local window_id="$1"
-  if [[ ! "$window_id" =~ ^[0-9]+$ ]]; then
-    echo "Could not minimize terminal window: invalid window ID." >&2
-    return 1
-  fi
-  if ! osascript <<APPLESCRIPT
-  tell application "Terminal"
-    set miniaturized of (first window whose id is $window_id) to true
-  end tell
-APPLESCRIPT
-  then
-    echo "Could not minimize terminal window $window_id." >&2
-  fi
 }
 
 open_site() {
@@ -124,12 +107,10 @@ if [[ "$MODE" == "Developer Mode" ]]; then
 
   docker compose up -d --wait --wait-timeout 120
 
-  BACKEND_WINDOW_ID="$(launch_terminal "node service.js backend dev")"
+  launch_terminal "node service.js backend dev" >/dev/null
   wait_for_backend
-  minimize_terminal "$BACKEND_WINDOW_ID"
-  FRONTEND_WINDOW_ID="$(launch_terminal "node service.js frontend dev")"
+  launch_terminal "node service.js frontend dev" >/dev/null
   wait_for_frontend 5173
-  minimize_terminal "$FRONTEND_WINDOW_ID"
   open_site "http://localhost:5173/"
 
   echo "Developer Mode: http://localhost:5173/"
@@ -143,12 +124,10 @@ sleep 3
 
 docker compose up -d --wait --wait-timeout 120
 
-BACKEND_WINDOW_ID="$(launch_terminal "node service.js backend build")"
+launch_terminal "node service.js backend build" >/dev/null
 wait_for_backend
-minimize_terminal "$BACKEND_WINDOW_ID"
-FRONTEND_WINDOW_ID="$(launch_terminal "node service.js frontend build")"
+launch_terminal "node service.js frontend build" >/dev/null
 wait_for_frontend 4173
-minimize_terminal "$FRONTEND_WINDOW_ID"
 open_site "http://localhost:4173/"
 
 echo "Main page: http://localhost:4173/"

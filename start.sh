@@ -102,25 +102,6 @@ wait_for_frontend() {
   return 1
 }
 
-minimize_terminal() {
-  title=$1
-
-  if command -v xdotool >/dev/null 2>&1; then
-    window_id=$(xdotool search --onlyvisible --name "$title" 2>/dev/null | tail -n 1) || window_id=
-    if [ -n "$window_id" ]; then
-      if xdotool windowminimize "$window_id"; then
-        return 0
-      fi
-    fi
-  fi
-
-  if command -v wmctrl >/dev/null 2>&1 && wmctrl -r "$title" -b add,hidden; then
-    return 0
-  fi
-
-  printf 'Could not minimize terminal window "%s"; install xdotool or wmctrl to enable minimizing.\n' "$title" >&2
-}
-
 open_site() {
   if ! command -v xdg-open >/dev/null 2>&1; then
     printf '%s\n' "xdg-open not found. Open the site manually using the printed URL." >&2
@@ -167,10 +148,8 @@ case "$MODE" in
     docker compose up -d --wait --wait-timeout 120
     launch_terminal "Backend - Development" "$SCRIPT_DIR" node service.js backend dev
     wait_for_backend
-    minimize_terminal "Backend - Development"
     launch_terminal "Frontend - Development" "$SCRIPT_DIR" node service.js frontend dev
     wait_for_frontend 5173
-    minimize_terminal "Frontend - Development"
     open_site "http://localhost:5173/"
     printf '%s\n' "Developer Mode: http://localhost:5173/" "API: http://localhost:3000"
     ;;
@@ -181,10 +160,8 @@ case "$MODE" in
     docker compose up -d --wait --wait-timeout 120
     launch_terminal "Backend - Production" "$SCRIPT_DIR" node service.js backend build
     wait_for_backend
-    minimize_terminal "Backend - Production"
     launch_terminal "Frontend - Preview" "$SCRIPT_DIR" node service.js frontend build
     wait_for_frontend 4173
-    minimize_terminal "Frontend - Preview"
     open_site "http://localhost:4173/"
     printf '%s\n' "Main page: http://localhost:4173/" "API: http://localhost:3000"
     ;;
