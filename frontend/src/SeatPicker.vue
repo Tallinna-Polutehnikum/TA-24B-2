@@ -39,7 +39,7 @@ let latestRequest = 0
 let latestScreeningsRequest = 0
 let clockInterval = null
 
-const screenings = computed(() => movieScreenings.value)
+const screenings = computed(() => movieScreenings.value.filter(screening => new Date(screening.startsAt).getTime() > currentTime.value.getTime()))
 const cinemas = computed(() => [...new Map(
   screenings.value.map(screening => [screening.building, {
     name: screening.building,
@@ -48,7 +48,7 @@ const cinemas = computed(() => [...new Map(
   }])
 ).values()])
 const cinemaScreenings = computed(() => screenings.value
-  .filter(screening => screening.building === selectedCinema.value && new Date(screening.startsAt).getTime() > Date.now())
+  .filter(screening => screening.building === selectedCinema.value)
   .sort((first, second) => new Date(first.startsAt) - new Date(second.startsAt)))
 const formattedCurrentDate = computed(() => {
   const date = currentTime.value
@@ -275,9 +275,9 @@ function selectMovie(movie) {
   void fetchMovieScreenings(movie)
 }
 
-async function fetchMovieScreenings(movie = selectedMovie.value) {
+async function fetchMovieScreenings(movie = selectedMovie.value, background = false) {
   const request = ++latestScreeningsRequest
-  movieScreenings.value = []
+  if (!background) movieScreenings.value = []
   screeningError.value = ''
 
   if (!movie) {
@@ -285,7 +285,7 @@ async function fetchMovieScreenings(movie = selectedMovie.value) {
     return
   }
 
-  loadingScreenings.value = true
+  loadingScreenings.value = !background
   try {
     const data = await getMovieScreenings(movie.id)
 
@@ -294,7 +294,7 @@ async function fetchMovieScreenings(movie = selectedMovie.value) {
     }
   } catch (error) {
     if (request === latestScreeningsRequest && selectedMovie.value?.id === movie.id) {
-      screeningError.value = 'Could not load screenings.'
+      if (!background) screeningError.value = 'Could not load screenings.'
     }
   } finally {
     if (request === latestScreeningsRequest) {
@@ -342,6 +342,16 @@ watch(() => props.movie, movie => {
   if (movie) selectMovie(movie)
 }, { immediate: true })
 
+watch(() => props.movies, movies => {
+  if (!selectedMovie.value) return
+
+  if (movies.some(movie => movie.id === selectedMovie.value.id)) {
+    void fetchMovieScreenings(selectedMovie.value, true)
+  } else {
+    selectMovie(null)
+  }
+})
+
 watch(selectedCinema, () => {
   selectedDate.value = dates.value[0] ?? ''
   selectedScreeningId.value = ''
@@ -353,7 +363,7 @@ watch(selectedDate, () => {
   selectedSeats.value = []
 })
 
-watch(selectedScreening, () => {
+watch(selectedScreening.value?.id, () => {
   editorOpen.value = false
   selectedSeats.value = []
   fetchScreeningSeats()

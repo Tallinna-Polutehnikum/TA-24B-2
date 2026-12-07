@@ -12,8 +12,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -46,7 +46,7 @@
           "length": 300,
           "precision": null,
           "scale": null,
-          "default": "",
+          "default": "''",
           "comment": null,
           "enumItems": [],
           "mappedType": "string"
@@ -74,7 +74,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": true,
-          "unique": true,
+          "unique": false,
           "length": 64,
           "precision": null,
           "scale": null,
@@ -91,9 +91,9 @@
           "primary": false,
           "nullable": false,
           "unique": false,
-          "length": null,
-          "precision": 3,
-          "scale": 0,
+          "length": 1,
+          "precision": null,
+          "scale": null,
           "default": "true",
           "comment": null,
           "enumItems": [],
@@ -106,25 +106,26 @@
           "columnNames": [
             "seed_key"
           ],
+          "composite": false,
           "keyName": "banner_seed_key_unique",
-          "unique": true,
+          "constraint": true,
           "primary": false,
-          "constraint": true
+          "unique": true
         },
         {
+          "keyName": "PRIMARY",
           "columnNames": [
             "id"
           ],
-          "keyName": "PRIMARY",
-          "unique": true,
+          "composite": false,
+          "constraint": true,
           "primary": true,
-          "constraint": true
+          "unique": true
         }
       ],
       "checks": [],
       "foreignKeys": {},
-      "nativeEnums": {},
-      "comment": ""
+      "nativeEnums": {}
     },
     {
       "columns": {
@@ -137,8 +138,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -151,7 +152,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": true,
+          "unique": false,
           "length": 64,
           "precision": null,
           "scale": null,
@@ -217,8 +218,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -231,25 +232,26 @@
           "columnNames": [
             "seed_key"
           ],
+          "composite": false,
           "keyName": "cinema_building_seed_key_unique",
-          "unique": true,
+          "constraint": true,
           "primary": false,
-          "constraint": true
+          "unique": true
         },
         {
+          "keyName": "PRIMARY",
           "columnNames": [
             "id"
           ],
-          "keyName": "PRIMARY",
-          "unique": true,
+          "composite": false,
+          "constraint": true,
           "primary": true,
-          "constraint": true
+          "unique": true
         }
       ],
       "checks": [],
       "foreignKeys": {},
-      "nativeEnums": {},
-      "comment": ""
+      "nativeEnums": {}
     },
     {
       "columns": {
@@ -262,8 +264,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -292,7 +294,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": true,
+          "unique": false,
           "length": 64,
           "precision": null,
           "scale": null,
@@ -308,25 +310,26 @@
           "columnNames": [
             "seed_key"
           ],
+          "composite": false,
           "keyName": "creator_seed_key_unique",
-          "unique": true,
+          "constraint": true,
           "primary": false,
-          "constraint": true
+          "unique": true
         },
         {
+          "keyName": "PRIMARY",
           "columnNames": [
             "id"
           ],
-          "keyName": "PRIMARY",
-          "unique": true,
+          "composite": false,
+          "constraint": true,
           "primary": true,
-          "constraint": true
+          "unique": true
         }
       ],
       "checks": [],
       "foreignKeys": {},
-      "nativeEnums": {},
-      "comment": ""
+      "nativeEnums": {}
     },
     {
       "columns": {
@@ -339,8 +342,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -386,7 +389,7 @@
           "primary": false,
           "nullable": false,
           "unique": false,
-          "length": 65535,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
@@ -403,8 +406,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -412,19 +415,19 @@
         },
         "release_year": {
           "name": "release_year",
-          "type": "varchar(255)",
+          "type": "int",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": 255,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "integer"
         },
         "poster_url": {
           "name": "poster_url",
@@ -481,7 +484,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": true,
-          "unique": true,
+          "unique": false,
           "length": 64,
           "precision": null,
           "scale": null,
@@ -489,6 +492,22 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "rental_ends_at": {
+          "name": "rental_ends_at",
+          "type": "datetime",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
         },
         "active": {
           "name": "active",
@@ -498,9 +517,9 @@
           "primary": false,
           "nullable": false,
           "unique": false,
-          "length": null,
-          "precision": 3,
-          "scale": 0,
+          "length": 1,
+          "precision": null,
+          "scale": null,
           "default": "true",
           "comment": null,
           "enumItems": [],
@@ -513,25 +532,26 @@
           "columnNames": [
             "seed_key"
           ],
+          "composite": false,
           "keyName": "movie_seed_key_unique",
-          "unique": true,
+          "constraint": true,
           "primary": false,
-          "constraint": true
+          "unique": true
         },
         {
+          "keyName": "PRIMARY",
           "columnNames": [
             "id"
           ],
-          "keyName": "PRIMARY",
-          "unique": true,
+          "composite": false,
+          "constraint": true,
           "primary": true,
-          "constraint": true
+          "unique": true
         }
       ],
       "checks": [],
       "foreignKeys": {},
-      "nativeEnums": {},
-      "comment": ""
+      "nativeEnums": {}
     },
     {
       "columns": {
@@ -544,8 +564,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -560,8 +580,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -576,8 +596,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -604,63 +624,65 @@
       "indexes": [
         {
           "columnNames": [
-            "creator_id"
+            "movie_id"
           ],
-          "keyName": "movie_creator_creator_id_index",
-          "unique": false,
+          "composite": false,
+          "keyName": "movie_creator_movie_id_index",
+          "constraint": false,
           "primary": false,
-          "constraint": false
+          "unique": false
         },
         {
           "columnNames": [
-            "movie_id"
+            "creator_id"
           ],
-          "keyName": "movie_creator_movie_id_index",
-          "unique": false,
+          "composite": false,
+          "keyName": "movie_creator_creator_id_index",
+          "constraint": false,
           "primary": false,
-          "constraint": false
+          "unique": false
         },
         {
+          "keyName": "PRIMARY",
           "columnNames": [
             "id"
           ],
-          "keyName": "PRIMARY",
-          "unique": true,
+          "composite": false,
+          "constraint": true,
           "primary": true,
-          "constraint": true
+          "unique": true
         }
       ],
       "checks": [],
       "foreignKeys": {
-        "movie_creator_creator_id_foreign": {
-          "columnNames": [
-            "creator_id"
-          ],
-          "constraintName": "movie_creator_creator_id_foreign",
-          "localTableName": "movie_creator",
-          "referencedTableName": "creator",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "updateRule": "cascade",
-          "deleteRule": "cascade"
-        },
         "movie_creator_movie_id_foreign": {
+          "constraintName": "movie_creator_movie_id_foreign",
           "columnNames": [
             "movie_id"
           ],
-          "constraintName": "movie_creator_movie_id_foreign",
           "localTableName": "movie_creator",
-          "referencedTableName": "movie",
           "referencedColumnNames": [
             "id"
           ],
-          "updateRule": "cascade",
-          "deleteRule": "cascade"
+          "referencedTableName": "movie",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        },
+        "movie_creator_creator_id_foreign": {
+          "constraintName": "movie_creator_creator_id_foreign",
+          "columnNames": [
+            "creator_id"
+          ],
+          "localTableName": "movie_creator",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "creator",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
         }
       },
-      "nativeEnums": {},
-      "comment": ""
+      "nativeEnums": {}
     },
     {
       "columns": {
@@ -673,8 +695,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -687,10 +709,10 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": true,
+          "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -705,7 +727,7 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 22,
+          "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
@@ -721,8 +743,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -735,39 +757,40 @@
           "columnNames": [
             "movie_id"
           ],
+          "composite": false,
           "keyName": "movie_rating_movie_id_unique",
-          "unique": true,
+          "constraint": true,
           "primary": false,
-          "constraint": true
+          "unique": true
         },
         {
+          "keyName": "PRIMARY",
           "columnNames": [
             "id"
           ],
-          "keyName": "PRIMARY",
-          "unique": true,
+          "composite": false,
+          "constraint": true,
           "primary": true,
-          "constraint": true
+          "unique": true
         }
       ],
       "checks": [],
       "foreignKeys": {
         "movie_rating_movie_id_foreign": {
+          "constraintName": "movie_rating_movie_id_foreign",
           "columnNames": [
             "movie_id"
           ],
-          "constraintName": "movie_rating_movie_id_foreign",
           "localTableName": "movie_rating",
-          "referencedTableName": "movie",
           "referencedColumnNames": [
             "id"
           ],
-          "updateRule": "cascade",
-          "deleteRule": "cascade"
+          "referencedTableName": "movie",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
         }
       },
-      "nativeEnums": {},
-      "comment": ""
+      "nativeEnums": {}
     },
     {
       "columns": {
@@ -780,8 +803,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -794,7 +817,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": true,
+          "unique": false,
           "length": 100,
           "precision": null,
           "scale": null,
@@ -812,8 +835,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -826,10 +849,10 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": true,
+          "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -844,8 +867,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -859,7 +882,7 @@
           "primary": false,
           "nullable": false,
           "unique": false,
-          "length": 0,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
@@ -892,7 +915,7 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 22,
+          "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
@@ -920,84 +943,87 @@
       "indexes": [
         {
           "columnNames": [
-            "id"
+            "seed_key"
           ],
-          "keyName": "PRIMARY",
-          "unique": true,
-          "primary": true,
-          "constraint": true
+          "composite": false,
+          "keyName": "screening_seed_key_unique",
+          "constraint": true,
+          "primary": false,
+          "unique": true
         },
         {
+          "columnNames": [
+            "movie_id"
+          ],
+          "composite": false,
+          "keyName": "screening_movie_id_index",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "building_id"
+          ],
+          "composite": false,
+          "keyName": "screening_building_id_index",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "keyName": "screening_building_id_hall_number_starts_at_unique",
           "columnNames": [
             "building_id",
             "hall_number",
             "starts_at"
           ],
-          "keyName": "screening_building_id_hall_number_starts_at_unique",
-          "unique": true,
-          "primary": false,
+          "composite": true,
           "constraint": true,
-          "composite": true
+          "primary": false,
+          "unique": true
         },
         {
+          "keyName": "PRIMARY",
           "columnNames": [
-            "building_id"
+            "id"
           ],
-          "keyName": "screening_building_id_index",
-          "unique": false,
-          "primary": false,
-          "constraint": false
-        },
-        {
-          "columnNames": [
-            "movie_id"
-          ],
-          "keyName": "screening_movie_id_index",
-          "unique": false,
-          "primary": false,
-          "constraint": false
-        },
-        {
-          "columnNames": [
-            "seed_key"
-          ],
-          "keyName": "screening_seed_key_unique",
-          "unique": true,
-          "primary": false,
-          "constraint": true
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
         }
       ],
       "checks": [],
       "foreignKeys": {
-        "screening_building_id_foreign": {
-          "columnNames": [
-            "building_id"
-          ],
-          "constraintName": "screening_building_id_foreign",
-          "localTableName": "screening",
-          "referencedTableName": "cinema_building",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "updateRule": "cascade",
-          "deleteRule": "cascade"
-        },
         "screening_movie_id_foreign": {
+          "constraintName": "screening_movie_id_foreign",
           "columnNames": [
             "movie_id"
           ],
-          "constraintName": "screening_movie_id_foreign",
           "localTableName": "screening",
-          "referencedTableName": "movie",
           "referencedColumnNames": [
             "id"
           ],
-          "updateRule": "cascade",
-          "deleteRule": "cascade"
+          "referencedTableName": "movie",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        },
+        "screening_building_id_foreign": {
+          "constraintName": "screening_building_id_foreign",
+          "columnNames": [
+            "building_id"
+          ],
+          "localTableName": "screening",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "cinema_building",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
         }
       },
-      "nativeEnums": {},
-      "comment": ""
+      "nativeEnums": {}
     },
     {
       "columns": {
@@ -1010,8 +1036,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -1024,7 +1050,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": true,
+          "unique": false,
           "length": 32,
           "precision": null,
           "scale": null,
@@ -1099,19 +1125,19 @@
         },
         "screening_id": {
           "name": "screening_id",
-          "type": "int",
-          "unsigned": true,
+          "type": "varchar(255)",
+          "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": null,
-          "precision": 10,
-          "scale": 0,
+          "length": 255,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "integer"
+          "mappedType": "string"
         },
         "title": {
           "name": "title",
@@ -1154,7 +1180,7 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 22,
+          "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
@@ -1169,7 +1195,7 @@
           "primary": false,
           "nullable": false,
           "unique": false,
-          "length": 0,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
@@ -1182,27 +1208,28 @@
       "indexes": [
         {
           "columnNames": [
-            "id"
-          ],
-          "keyName": "PRIMARY",
-          "unique": true,
-          "primary": true,
-          "constraint": true
-        },
-        {
-          "columnNames": [
             "code"
           ],
+          "composite": false,
           "keyName": "ticket_order_code_unique",
-          "unique": true,
+          "constraint": true,
           "primary": false,
-          "constraint": true
+          "unique": true
+        },
+        {
+          "keyName": "PRIMARY",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
         }
       ],
       "checks": [],
       "foreignKeys": {},
-      "nativeEnums": {},
-      "comment": ""
+      "nativeEnums": {}
     },
     {
       "columns": {
@@ -1215,8 +1242,8 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 10,
-          "scale": 0,
+          "precision": null,
+          "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
@@ -1262,7 +1289,7 @@
           "primary": false,
           "nullable": false,
           "unique": false,
-          "length": 65535,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
@@ -1279,7 +1306,7 @@
           "nullable": false,
           "unique": false,
           "length": null,
-          "precision": 22,
+          "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
@@ -1310,9 +1337,9 @@
           "primary": false,
           "nullable": false,
           "unique": false,
-          "length": null,
-          "precision": 3,
-          "scale": 0,
+          "length": 1,
+          "precision": null,
+          "scale": null,
           "default": "true",
           "comment": null,
           "enumItems": [],
@@ -1322,19 +1349,19 @@
       "name": "voucher_offer",
       "indexes": [
         {
+          "keyName": "PRIMARY",
           "columnNames": [
             "id"
           ],
-          "keyName": "PRIMARY",
-          "unique": true,
+          "composite": false,
+          "constraint": true,
           "primary": true,
-          "constraint": true
+          "unique": true
         }
       ],
       "checks": [],
       "foreignKeys": {},
-      "nativeEnums": {},
-      "comment": ""
+      "nativeEnums": {}
     }
   ],
   "nativeEnums": {}

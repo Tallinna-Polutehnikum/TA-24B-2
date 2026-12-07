@@ -125,20 +125,14 @@ export class MovieSeedData {
     return result;
   }
 
-  private static getRentalDates(movie: Movie) {
-    const random = this.createSeededRandom(this.hashString(`rental-v2-${movie.id}-${movie.seedKey ?? movie.title}`));
-    const today = this.startOfDay(new Date());
-    const startOffsetDays = this.seededInt(random, -3, 3);
-    const rentalLengthDays = this.seededInt(random, 7, 21);
-    const rentalStart = this.addDays(today, startOffsetDays);
-    const rentalEnd = this.addDays(rentalStart, rentalLengthDays - 1);
-    const dates: Date[] = [];
-
-    for (let date = new Date(rentalStart); date <= rentalEnd; date = this.addDays(date, 1)) {
-      dates.push(new Date(date));
-    }
-
-    return { rentalStart, rentalEnd, dates };
+  static async appendRental(
+    em: EntityManager,
+    movie: Movie,
+    start: Date,
+    until?: Date,
+  ) {
+    const buildings = await this.ensureCinemaBuildings(em);
+    return this.appendScreenings(em, movie, buildings, start, until);
   }
 
   private static buildScreeningTimes(movie: Movie) {
@@ -175,6 +169,32 @@ export class MovieSeedData {
     await em.flush();
 
     if (!refreshExisting && generatedV5.length > 0) return;
+    await this.appendScreenings(em, movie, buildings, new Date());
+  }
+
+  private static async appendScreenings(
+    em: EntityManager,
+    movie: Movie,
+    buildings: CinemaBuilding[],
+    start: Date,
+    until?: Date,
+  ) {
+    const firstDay = this.startOfDay(start);
+    const end = until ?? this.addDays(
+      firstDay,
+      faker.number.int({ min: 7, max: 14 }),
+    );
+
+    movie.rentalEndsAt = end;
+
+    const dates: Date[] = [];
+
+    for (let date = firstDay; date < end; date = this.addDays(date, 1)) {
+      dates.push(date);
+    }
+
+    const now = new Date();
+    let created = 0;
 
     const random = this.createSeededRandom(this.hashString(`cinemas-v4-${movie.id}-${movie.seedKey ?? movie.title}`));
     const cinemaCount = this.seededInt(random, 1, buildings.length);
@@ -185,12 +205,11 @@ export class MovieSeedData {
       [shuffledBuildings[index], shuffledBuildings[swapIndex]] = [shuffledBuildings[swapIndex], shuffledBuildings[index]];
     }
 
-    const selectedBuildings = shuffledBuildings.slice(0, cinemaCount);
-    const { dates } = this.getRentalDates(movie);
+    for (const [index, building] of shuffledBuildings.entries()) {
+      if (index >= cinemaCount && created > 0) break;
 
-    for (const building of selectedBuildings) {
       const hallCount = Math.max(1, building.hallCount);
-      const occupiedScreenings = await em.find(Screening, { building }, { populate: ['movie'] });
+      const occupiedScreenings = await em.find(Screening, { building, startsAt: { $lt: this.addDays(end, 1) }}, { populate: ['movie']});
       let hallIndex = movie.id + building.id;
       const startTimes = this.buildScreeningTimes(movie);
       let previousScreeningCount: number | null = null;
@@ -198,7 +217,7 @@ export class MovieSeedData {
       for (const date of dates) {
         const dateKey = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
         const dailyRandom = this.createSeededRandom(this.hashString(`daily-screenings-v1-${movie.id}-${building.id}-${dateKey}`));
-        const minDailyCount = Math.max(0, startTimes.length - 2);
+        const minDailyCount = Math.max(1, startTimes.length - 2);
         let dailyCount = this.seededInt(dailyRandom, minDailyCount, startTimes.length);
 
         if (previousScreeningCount === dailyCount && minDailyCount < startTimes.length) {
@@ -221,6 +240,7 @@ export class MovieSeedData {
           for (let candidateMinutes = startMinutes; candidateMinutes <= lastStartMinutes; candidateMinutes += 10) {
             const candidateStart = new Date(date);
             candidateStart.setHours(Math.floor(candidateMinutes / 60), candidateMinutes % 60, 0, 0);
+            if (candidateStart <= now) continue;
 
             for (let offset = 0; offset < hallCount; offset += 1) {
               const candidateHall = ((hallIndex + offset) % hallCount) + 1;
@@ -263,11 +283,13 @@ export class MovieSeedData {
 
           em.persist(screening);
           occupiedScreenings.push(screening);
+          created++;
         }
       }
     }
 
     await em.flush();
+    return created;
   }
 
   private static isScreeningConflict(newStart: Date, newDuration: number, existingStart: Date, existingDuration: number): boolean {

@@ -214,7 +214,7 @@
 - Added my photoshop pictures into vouchers 
 - Added all pictures for voucher page
 - Changed picture sizes in voucher cards
-- changed file path info in k6.md documentation (there was an old information about location of the k6 file)
+- Changed file path info in k6.md documentation (there was an old information about location of the k6 file)
 - One letter has been changed in k6 documentation
 - Added transactions with QR-code system and email sending. 
 - Also your tickets saves into the database and you can see them by clicking button with user icon
