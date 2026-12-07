@@ -28,10 +28,10 @@ function launch(mode) {
             run("cmd.exe", ["/c", "start.bat", ...args]);
             break;
         case "darwin":
-            run("zsh", ["/c", "start.command", ...args]);
+            run("zsh", ["start.command", ...args]);
             break;
         case "linux":
-            run("sh", ["/c", "start.sh", ...args]);
+            run("sh", ["start.sh", ...args]);
             break;
         default:
             console.error("Unsupported operating system.");

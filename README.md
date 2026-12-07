@@ -52,159 +52,93 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 
 ------------------------------------------------------------------------
 
-## How to install the project
-
-### 1. Set up the database (MySQL 8.4 with Docker Compose)
-
-Install Docker Desktop on your computer.
-Once the Docker engine is running, the `TA-24B-2` container should appear.
-
-### 2. Install Node.js
-
-Install Node.js, which includes npm.
-
-### 3. Install backend dependencies (MikroORM and NestJS)
-```bash or VSC terminal
-    cd backend
-    npm ci
-```
-
-### 4. Install frontend dependencies (Vue 3 and PrimeVue)
-```bash or VSC terminal
-    cd frontend
-    npm ci
-```
-
-## Database migrations and seed data
-
-The backend no longer changes the database schema or inserts built-in data when it starts. Run migrations and the seeder explicitly from the `backend` folder.
-
-For a fresh clone with an empty database:
-```bash
-cd backend
-npm run db:migrate
-npm run db:seed
-```
-
-For a database created by an earlier version of this project, back it up first, then run:
-```bash
-cd backend
-npm run db:baseline
-npm run db:migrate
-npm run db:seed
-```
-
-`db:baseline` verifies that the existing schema matches the application tables from before order checkout was added, then records their existing migrations without changing application tables or data. It stops if the schemas differ or if it finds an unexpected migration history. Run it before `db:migrate` on an existing untracked database; otherwise the initial migration may try to create tables that already exist.
-
-To intentionally drop and recreate all tables and load the default data, run `npm run db:fresh` from `backend`. **This deletes all data in the configured database.**
-
-Available commands:
-- `npm run db:migrate` applies pending migrations.
-- `npm run db:seed` inserts any missing built-in movies, banners, cinemas, ratings, creators, and screenings.
-- `npm run db:fresh` drops the schema, reapplies migrations, and runs the default seeder.
-- `npm run db:baseline` adopts a matching existing schema without changing its data.
-
-`ATTENTION FOR THE TEST GENERATION (FOR K6 TESTERS)`:
-------------------------------------------------------------------------
-
-To generate more movies and screenings for local load testing, set `MOVIE_COUNT` before running the generator from the `backend` folder. The default is approximately 20 movies. The resulting screening count depends on the generated schedules.
-```powershell
-$env:MOVIE_COUNT = "100"
-npm run movies:generate
-```
+## How to setup the project
 
 ------------------------------------------------------------------------
 
-## How to run the project in developer mode
+## How to run the project:
 
-### 1. Start the database
-```bash or VSC terminal
-    docker compose up -d --wait
+### 1. Choose a launcher for your OS & a project run mode
+
+#### Available operational systems:
+
+- **Windows:** open `start.bat` or run `.\start.bat` in the terminal
+- **Linux:** open `start.sh` or run `sh start.sh` in the terminal
+- **macOS:** open `start.command` or run `sh start.command` in the terminal
+
+#### Project run modes:
+
+- **Developer mode:** choose a *'Developer mode'* in the launcher or add `dev` parameter at the end of the command
+- **Build mode:** choose a *'Build mode'* in the launcher or add `dev` parameter at the end of the command
+
+For example: `.\start.bat dev` - Runs a project in developer mode on Windows
+
+### 2. Bradar Cinema CLI
+
+Run this command once to register the `bc` command:
+```bash
+npm link
 ```
 
-P.S. On a fresh install, initialize the database once before starting the backend:
-```bash or VSC terminal
-    cd backend
-    npm run db:migrate
-    npm run db:seed
+Bradar Cinema CLI commands:
+```text
+bc start   Open the mode selector
+bc dev     Start Developer Mode
+bc build   Start Build Mode
+bc stop    Stop the project
+bc help    Show available commands
 ```
 
-### 2. Start the backend
-```bash or VSC terminal
-    cd backend
-    $env:NODE_ENV="development"
-    $env:ALLOW_EDITING="true"
-    npm run dev
+If `bc` is not recognized after linking, open a new terminal and try again.
+
+### 3. Manual project run
+
+#### Developer mode run
+
+1. Start the database
+```bash
+docker compose up -d --wait
 ```
 
-### 3. Start the frontend
-```bash or VSC terminal
-    cd frontend
-    npm run dev
+2. Start the backend
+```bash
+cd backend
+$env:NODE_ENV="development"
+$env:ALLOW_EDITING="true"
+npm run dev
 ```
 
-### Launcher Startup on Windows
-
-To start developer mode, open `start.bat` or run `.\start.bat` in the terminal, then choose **Developer Mode**.
-
-### Launcher Startup on Linux
-
-To start developer mode, open `start.sh` or run `sh start.bat` in the terminal, then choose **Developer Mode**.
-
-### Launcher Startup on macOS
-
-To start developer mode, open `start.command` or run `sh start.command` in the terminal, then  choose **Developer Mode**.
-
--------------------------------------------------------------------------
-
-## How to run the project in build mode (for regular users)
-
-### 1. Start the database
-```bash or VSC terminal
-    docker compose up -d --wait
+3. Start the frontend
+```bash
+cd frontend
+npm run dev
 ```
 
-### 2. Build and start the backend
-```bash in backend folder:
-    cd ..\TA-24B-2\backend
-    npm run build
-    $env:NODE_ENV="production"
-    npm start
+#### Build mode run
+
+1. Start the database
+```bash
+docker compose up -d --wait
 ```
 
-### 3. Build and preview the frontend
-```bash in frontend folder:
-    cd ..\TA-24B-2\frontend
-    npm run build
-    npm run preview
+2. Build and start the backend
+```bash
+cd ..\TA-24B-2\backend
+npm run build
+$env:NODE_ENV="production"
+npm start
 ```
 
-### Launcher Startup on Windows
-
-To start build mode, open `start.bat` or run `.\start.bat` in the terminal, then choose **Build Mode**.
-
-### Launcher Startup on Linux
-
-To start build mode, open `start.sh` or run `sh start.sh` in the terminal, then  choose **Build Mode**.
-
-### Launcher Startup on macOS
-
-To start build mode, open `start.command` or run `sh start.command` in the terminal, then choose **Build Mode**.
-
+3. Build and preview the frontend
+```bash
+cd ..\TA-24B-2\frontend
+npm run build
+npm run preview
+```
 ------------------------------------------------------------------------
 
 ## Attention!
-1. If you are using a launcher, don't close the backend and frontend terminal windows after choosing a mode. They both will minimize after running the project.
-2. For manual startup, install dependencies in both `backend` and `frontend` with `npm ci`. If the dependencies become corrupted, rerun `npm ci` in the affected folder. Also open the frontend and backend folders separatly in two VSC terminals.
 
-After `GET /movies` responds successfully, the launchers minimize the backend terminal and start the frontend. Once the frontend responds successfully, its terminal is minimized and the site opens automatically in your browser: `http://localhost:5173/` in Developer Mode or `http://localhost:4173/` in Build Mode. If either service does not become ready within two minutes, the launcher reports an error.
-
-The launchers explicitly enable editing only in Developer Mode. Build Mode starts the backend in production with editing disabled, even if the terminal environment has different settings. SQL debug queries are shown only in Developer Mode; errors and startup messages remain visible in Build Mode.
-
-------------------------------------------------------------------------
-
-## How to generate Faker movies
-
-The project includes six built-in movies, and you can also generate Faker movies for the movie list. To create or refresh the generated movies and add any missing screenings, open a terminal, navigate to the backend folder with `cd backend` and run `npm run movies:generate`.
-
-In the developer mode, you can simply edit or delete faker movies. They work as same as built-in movies on the main page.
+1. Keep the terminal open while the project is running, otherwise the project won't work. 
+2. When you are closing the website, the terminal and the Docker container are still working. To stop the project, run `bc stop` in another terminal.
+3. For manual startup, if the dependencies become corrupted, rerun `npm ci` in the affected folder. Also open the frontend and backend folders separatly in two VSC terminals for debugging.
