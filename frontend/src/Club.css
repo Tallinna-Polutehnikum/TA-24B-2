@@ -305,8 +305,14 @@ border-top: 1px solid var(--cinema-border);
 }
 .club-slide.usage-content-slide {
 min-height: auto;
-margin-right: auto;
 padding-top: 0;
+}
+.club-slide.usage-content-slide-right {
+margin-left: auto;
+}
+.club-slide.usage-content-slide-centered {
+margin-right: auto;
+margin-left: auto;
 }
 .club-slide:nth-child(2) {
 border-left: 1px solid var(--cinema-border);

@@ -84,7 +84,7 @@
       <section class="club-slide usage-title-slide">
         <h2 class="tutorial" style="text-align: center !important;">What do you need for Bradar Club:</h2>
       </section>
-      <section class="club-slide usage-content-slide">
+      <section class="club-slide usage-content-slide usage-content-slide-right">
         <div class="usage-section">
           <div class="usage-content">
             <div class="tutorial-copy">
@@ -100,15 +100,27 @@
       <section class="club-slide usage-title-slide">
         <h2 class="tutorial" style="text-align: center !important;">How does the app and card works properly?</h2>
       </section>
-      <section class="club-slide usage-content-slide">
+      <section class="club-slide usage-content-slide usage-content-slide-centered">
         <div class="usage-section">
           <div class="usage-content">
             <div class="tutorial-copy">
-              <p>Physically Opening a card </p>
-              <p>Step 2: After you have registered to Bradar Club, open your app and click login by code behind the card.</p>
-              <h2 style="color: red;">NB!</h2>
-              <p>If you have a digital card version, you will need your digital code from email that has been sent after the registration.</p>
-              <p>Step 3: After you joined in, you can now see your Level 1, what amount of tickets do you need to earn for the next level and coupons</p>
+              <p style="text-align: center;">A physical card will be needed for those who find it more convenient to use coupons and redeem them at terminals. It will work exactly the same way as when you use cards to make purchases in a store.</p>
+              <p style="text-align: center;">With a digital version of the card, you can save it in the Wallet app, and if you don't need to do that, you can simply show your code from the app, and your card will be activated at movie theaters.</p>
+              <h2 style="color: #3e67e2;">Part I: App's Main Menu</h2>
+              <p>When you open the app, you'll see three action buttons right on the menu:</p>
+              <ol>
+                <li> Coupons - A button that shows new offers or great discounts (the type of coupon and what new offers are available also depend on your level).</li>
+                <li> News - Displays the latest information on upcoming movie releases, provides details about future events and discounts, and serves as a brochure for upcoming news.</li>
+                <li> Visit our site! - A button that sends into our Bradar Cinema website for checking, ordering and booking movies.</li>
+              </ol>
+              <p>In the main menu, you can see your card, who does the card belong and you card code that you will use for further orders and purchases.</p>
+              <h2 style="color: #3e67e2;">Part II: Levels and Nomination system</h2>
+              <p>The whole level system works really simple - how many tickets you have purchased, the level increases. Simply put:</p>
+              <ol>
+                <li> Level depends on tickets only. </li>
+                <li> It doesn't matter how much the ticket cost. It depends only on quantity of tickets. From 15 to 100 tickets or more during the month.</li>
+                <li> Each level gives you more unique coupons, free vouchers and gifts. The final level (Level 5) offers you a free 60-days trial NeonLights AI access for every 6 month if you bought more than 20 movies during this time. </li>
+              </ol>
             </div>
           </div>
         </div>
