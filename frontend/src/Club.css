@@ -297,6 +297,17 @@ min-height: auto;
 border-left: 0;
 border-top: 1px solid var(--cinema-border);
 }
+.club-slide.usage-title-slide {
+flex: 0 0 100%;
+min-height: auto;
+border-left: 0;
+border-top: 1px solid var(--cinema-border);
+}
+.club-slide.usage-content-slide {
+min-height: auto;
+margin-right: auto;
+padding-top: 0;
+}
 .club-slide:nth-child(2) {
 border-left: 1px solid var(--cinema-border);
 }
@@ -348,6 +359,10 @@ max-width: none;
 .club-slide .tutorial-copy {
 max-width: none;
 padding: 0;
+}
+.club-slide .usage-content .tutorial-copy,
+.club-slide .usage-content .tutorial-copy p {
+text-align: left;
 }
 .club-slide .levels-panel {
 min-width: 0;
