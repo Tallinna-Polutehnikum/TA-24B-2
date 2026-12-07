@@ -1,5 +1,10 @@
 <script setup>
+  import { ref } from 'vue';
   import './Club.css';
+
+  const isCardChapterOpen = ref(true);
+  const isRequirementsChapterOpen = ref(true);
+  const isAppChapterOpen = ref(true);
 </script>
 
 <template>
@@ -39,91 +44,151 @@
         </div>
       </section>
       <section class="club-slide">
-        <details class="tutorial-section club-accordion" open>
-          <summary class="tutorial">How the Bradar Club Card works:</summary>
-          <div class="tutorial-content">
-            <div class="tutorial-copy">
-              <p>The card registration is free. There are 5 Bradar levels, each with a bigger discount and better perks.</p>
-              <p>Move up the levels to unlock early bookings, free drinks, family discounts, and NeonLights AI Premium.</p>
-              <p>To reach the next level, visit our cinemas and watch movies often!</p>
-            </div>
-            <section class="levels-panel" aria-labelledby="levels-title">
-              <h2 id="levels-title">Bradar Club levels</h2>
-              <ol class="levels-list">
-                <li class="level-item level-one">
-                  <div class="level-heading"><span>Level 1</span><strong>20% off discounts</strong></div>
-                  <div class="level-track"><span style="width: 20%"></span></div>
-                  <p>Discount on movie tickets and small drinks</p>
-                </li>
-                <li class="level-item level-two">
-                  <div class="level-heading"><span>Level 2</span><strong>40% off discounts</strong></div>
-                  <div class="level-track"><span style="width: 40%"></span></div>
-                  <p>Early bookings for new movies, better discounts</p>
-                </li>
-                <li class="level-item level-three">
-                  <div class="level-heading"><span>Level 3</span><strong>50% off discounts</strong></div>
-                  <div class="level-track"><span style="width: 50%"></span></div>
-                  <p>Free drink with purchases over 14€, plus 60% off tickets for family members</p>
-                </li>
-                <li class="level-item level-four">
-                  <div class="level-heading"><span>Level 4</span><strong>60% off discounts</strong></div>
-                  <div class="level-track"><span style="width: 60%"></span></div>
-                  <p>Almost all features combined with much better discount</p>
-                </li>
-                <li class="level-item level-five">
-                  <div class="level-heading"><span>Level 5</span><strong>70% off discounts</strong></div>
-                  <div class="level-track"><span style="width: 70%"></span></div>
-                  <p>Premium access to NeonLights AI, all features are available!</p>
-                </li>
-              </ol>
-              <p class="levels-note">Each level keeps the perks from the previous levels.</p>
-            </section>
-          </div>
-        </details>
-      </section>
-      <section class="club-slide usage-accordion-slide">
-        <details class="club-accordion usage-accordion" open>
-          <summary class="tutorial" style="text-align: center !important;">What do you need for Bradar Club:</summary>
-          <div class="usage-accordion-content usage-accordion-content-right">
-            <div class="usage-content">
-              <div class="tutorial-copy">
-                <p>Step 1: Download The Bradar Club App from App Store or Google Play on your device.</p>
-                <p>Step 2: After you have registered to Bradar Club, open your app and click login by code behind the card.</p>
-                <h2 style="color: red;">NB!</h2>
-                <p>If you have a digital card version, you will need your digital code from email that has been sent after the registration.</p>
-                <p>Step 3: After you joined in, you can now see your Level 1, what amount of tickets do you need to earn for the next level and coupons</p>
+        <div class="tutorial-section">
+          <button
+            type="button"
+            class="tutorial club-accordion-trigger"
+            aria-controls="club-card-chapter"
+            :aria-expanded="isCardChapterOpen"
+            @click="isCardChapterOpen = !isCardChapterOpen"
+          >
+            How the Bradar Club Card works:
+          </button>
+          <Transition name="club-accordion">
+            <div
+              v-show="isCardChapterOpen"
+              id="club-card-chapter"
+              class="club-accordion-panel"
+              role="region"
+              aria-label="How the Bradar Club Card works"
+            >
+              <div class="club-accordion-panel-inner">
+                <div class="tutorial-content">
+                  <div class="tutorial-copy">
+                    <p>The card registration is free. There are 5 Bradar levels, each with a bigger discount and better perks.</p>
+                    <p>Move up the levels to unlock early bookings, free drinks, family discounts, and NeonLights AI Premium.</p>
+                    <p>To reach the next level, visit our cinemas and watch movies often!</p>
+                  </div>
+                  <section class="levels-panel" aria-labelledby="levels-title">
+                    <h2 id="levels-title">Bradar Club levels</h2>
+                    <ol class="levels-list">
+                      <li class="level-item level-one">
+                        <div class="level-heading"><span>Level 1</span><strong>20% off discounts</strong></div>
+                        <div class="level-track"><span style="width: 20%"></span></div>
+                        <p>Discount on movie tickets and small drinks</p>
+                      </li>
+                      <li class="level-item level-two">
+                        <div class="level-heading"><span>Level 2</span><strong>40% off discounts</strong></div>
+                        <div class="level-track"><span style="width: 40%"></span></div>
+                        <p>Early bookings for new movies, better discounts</p>
+                      </li>
+                      <li class="level-item level-three">
+                        <div class="level-heading"><span>Level 3</span><strong>50% off discounts</strong></div>
+                        <div class="level-track"><span style="width: 50%"></span></div>
+                        <p>Free drink with purchases over 14€, plus 60% off tickets for family members</p>
+                      </li>
+                      <li class="level-item level-four">
+                        <div class="level-heading"><span>Level 4</span><strong>60% off discounts</strong></div>
+                        <div class="level-track"><span style="width: 60%"></span></div>
+                        <p>Almost all features combined with much better discount</p>
+                      </li>
+                      <li class="level-item level-five">
+                        <div class="level-heading"><span>Level 5</span><strong>70% off discounts</strong></div>
+                        <div class="level-track"><span style="width: 70%"></span></div>
+                        <p>Premium access to NeonLights AI, all features are available!</p>
+                      </li>
+                    </ol>
+                    <p class="levels-note">Each level keeps the perks from the previous levels.</p>
+                  </section>
+                </div>
               </div>
             </div>
-          </div>
-        </details>
+          </Transition>
+        </div>
       </section>
       <section class="club-slide usage-accordion-slide">
-        <details class="club-accordion usage-accordion" open>
-          <summary class="tutorial" style="text-align: center !important;">How does the app and card works properly?</summary>
-          <div class="usage-accordion-content usage-accordion-content-centered">
-            <div class="usage-content">
-              <div class="tutorial-copy">
-                <p style="text-align: center;">A physical card will be needed for those who find it more convenient to use coupons and redeem them at terminals. It will work exactly the same way as when you use cards to make purchases in a store.</p>
-                <p style="text-align: center;">With a digital version of the card, you can save it in the Wallet app, and if you don't need to do that, you can simply show your code from the app, and your card will be activated at movie theaters.</p>
-                <h2 style="color: #3e67e2;">Part I: App's Main Menu</h2>
-                <p>When you open the app, you'll see three action buttons right on the menu:</p>
-                <ol>
-                  <li> Coupons - A button that shows new offers or great discounts (the type of coupon and what new offers are available also depend on your level).</li>
-                  <li> News - Displays the latest information on upcoming movie releases, provides details about future events and discounts, and serves as a brochure for upcoming news.</li>
-                  <li> Visit our site! - A button that sends into our Bradar Cinema website for checking, ordering and booking movies.</li>
-                </ol>
-                <p>In the main menu, you can see your card, who does the card belong and you card code that you will use for further orders and purchases.</p>
-                <h2 style="color: #3e67e2;">Part II: Levels and Nomination system</h2>
-                <p>The whole level system works really simple - how many tickets you have purchased, the level increases. Simply put:</p>
-                <ol>
-                  <li> Level depends on tickets only. </li>
-                  <li> It doesn't matter how much the ticket cost. It depends only on quantity of tickets. From 15 to 100 tickets or more during the month.</li>
-                  <li> Each level gives you more unique coupons, free vouchers and gifts. The final level (Level 5) offers you a free 60-days trial NeonLights AI access for every 6 month if you bought more than 20 movies during this time. </li>
-                </ol>
+        <div class="club-accordion usage-accordion">
+          <button
+            type="button"
+            class="tutorial club-accordion-trigger"
+            aria-controls="club-requirements-chapter"
+            :aria-expanded="isRequirementsChapterOpen"
+            @click="isRequirementsChapterOpen = !isRequirementsChapterOpen"
+          >
+            What do you need for Bradar Club:
+          </button>
+          <Transition name="club-accordion">
+            <div
+              v-show="isRequirementsChapterOpen"
+              id="club-requirements-chapter"
+              class="club-accordion-panel"
+              role="region"
+              aria-label="What do you need for Bradar Club"
+            >
+              <div class="club-accordion-panel-inner">
+                <div class="usage-accordion-content usage-accordion-content-right">
+                  <div class="usage-content">
+                    <div class="tutorial-copy">
+                      <p>Step 1: Download The Bradar Club App from App Store or Google Play on your device.</p>
+                      <p>Step 2: After you have registered to Bradar Club, open your app and click login by code behind the card.</p>
+                      <h2 style="color: red;">NB!</h2>
+                      <p>If you have a digital card version, you will need your digital code from email that has been sent after the registration.</p>
+                      <p>Step 3: After you joined in, you can now see your Level 1, what amount of tickets do you need to earn for the next level and coupons</p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </details>
+          </Transition>
+        </div>
+      </section>
+      <section class="club-slide usage-accordion-slide">
+        <div class="club-accordion usage-accordion">
+          <button
+            type="button"
+            class="tutorial club-accordion-trigger"
+            aria-controls="club-app-chapter"
+            :aria-expanded="isAppChapterOpen"
+            @click="isAppChapterOpen = !isAppChapterOpen"
+          >
+            How does the app and card works properly?
+          </button>
+          <Transition name="club-accordion">
+            <div
+              v-show="isAppChapterOpen"
+              id="club-app-chapter"
+              class="club-accordion-panel"
+              role="region"
+              aria-label="How the app and card work"
+            >
+              <div class="club-accordion-panel-inner">
+                <div class="usage-accordion-content usage-accordion-content-centered">
+                  <div class="usage-content">
+                    <div class="tutorial-copy">
+                      <p style="text-align: center;">A physical card will be needed for those who find it more convenient to use coupons and redeem them at terminals. It will work exactly the same way as when you use cards to make purchases in a store.</p>
+                      <p style="text-align: center;">With a digital version of the card, you can save it in the Wallet app, and if you don't need to do that, you can simply show your code from the app, and your card will be activated at movie theaters.</p>
+                      <h2 style="color: #3e67e2;">Part I: App's Main Menu</h2>
+                      <p>When you open the app, you'll see three action buttons right on the menu:</p>
+                      <ol>
+                        <li> Coupons - A button that shows new offers or great discounts (the type of coupon and what new offers are available also depend on your level).</li>
+                        <li> News - Displays the latest information on upcoming movie releases, provides details about future events and discounts, and serves as a brochure for upcoming news.</li>
+                        <li> Visit our site! - A button that sends into our Bradar Cinema website for checking, ordering and booking movies.</li>
+                      </ol>
+                      <p>In the main menu, you can see your card, who does the card belong and you card code that you will use for further orders and purchases.</p>
+                      <h2 style="color: #3e67e2;">Part II: Levels and Nomination system</h2>
+                      <p>The whole level system works really simple - how many tickets you have purchased, the level increases. Simply put:</p>
+                      <ol>
+                        <li> Level depends on tickets only. </li>
+                        <li> It doesn't matter how much the ticket cost. It depends only on quantity of tickets. From 15 to 100 tickets or more during the month.</li>
+                        <li> Each level gives you more unique coupons, free vouchers and gifts. The final level (Level 5) offers you a free 60-days trial NeonLights AI access for every 6 month if you bought more than 20 movies during this time. </li>
+                      </ol>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Transition>
+        </div>
       </section>
     </div>
   </div>
