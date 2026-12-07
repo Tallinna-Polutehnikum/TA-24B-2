@@ -88,12 +88,27 @@
         <div class="usage-section">
           <div class="usage-content">
             <div class="tutorial-copy">
-              <p>Step 1: Download The Bradar Club Card App from App Store or Google Play on your device.</p>
+              <p>Step 1: Download The Bradar Club App from App Store or Google Play on your device.</p>
               <p>Step 2: After you have registered to Bradar Club, open your app and click login by code behind the card.</p>
               <h2 style="color: red;">NB!</h2>
               <p>If you have a digital card version, you will need your digital code from email that has been sent after the registration.</p>
               <p>Step 3: After you joined in, you can now see your Level 1, what amount of tickets do you need to earn for the next level and coupons</p>
-              <p>For the further information how to use a Bradar Club App, you can open our manual down below:</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="club-slide usage-title-slide">
+        <h2 class="tutorial" style="text-align: center !important;">How does the app and card works properly?</h2>
+      </section>
+      <section class="club-slide usage-content-slide">
+        <div class="usage-section">
+          <div class="usage-content">
+            <div class="tutorial-copy">
+              <p>Physically Opening a card </p>
+              <p>Step 2: After you have registered to Bradar Club, open your app and click login by code behind the card.</p>
+              <h2 style="color: red;">NB!</h2>
+              <p>If you have a digital card version, you will need your digital code from email that has been sent after the registration.</p>
+              <p>Step 3: After you joined in, you can now see your Level 1, what amount of tickets do you need to earn for the next level and coupons</p>
             </div>
           </div>
         </div>
