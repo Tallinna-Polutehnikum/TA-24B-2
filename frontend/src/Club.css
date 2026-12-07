@@ -297,20 +297,42 @@ min-height: auto;
 border-left: 0;
 border-top: 1px solid var(--cinema-border);
 }
-.club-slide.usage-title-slide {
+.club-slide.usage-accordion-slide {
 flex: 0 0 100%;
 min-height: auto;
 border-left: 0;
 border-top: 1px solid var(--cinema-border);
 }
-.club-slide.usage-content-slide {
-min-height: auto;
+.club-slide .usage-accordion {
+width: 100%;
+}
+.club-slide .club-accordion > summary {
+position: relative;
+padding: 0 32px;
+cursor: pointer;
+list-style: none;
+}
+.club-slide .club-accordion > summary::-webkit-details-marker {
+display: none;
+}
+.club-slide .club-accordion > summary::after {
+position: absolute;
+top: 50%;
+right: 0;
+transform: translateY(-50%);
+content: "+";
+}
+.club-slide .club-accordion[open] > summary::after {
+content: "\2212";
+}
+.usage-accordion-content {
+width: calc(50% - 35px);
 padding-top: 0;
 }
-.club-slide.usage-content-slide-right {
+.usage-accordion-content-right {
 margin-left: auto;
 }
-.club-slide.usage-content-slide-centered {
+.usage-accordion-content-centered {
 margin-right: auto;
 margin-left: auto;
 }
@@ -366,8 +388,8 @@ max-width: none;
 max-width: none;
 padding: 0;
 }
-.club-slide .usage-content .tutorial-copy,
-.club-slide .usage-content .tutorial-copy p {
+.club-slide .usage-accordion-content .tutorial-copy,
+.club-slide .usage-accordion-content .tutorial-copy p {
 text-align: left;
 }
 .club-slide .levels-panel {
@@ -395,6 +417,9 @@ padding: 20px;
 }
 .club-slide .tutorial {
     font-size: 21px;
+}
+.usage-accordion-content {
+    width: 100%;
 }
 .club-slide .levels-panel {
     padding: 16px;
