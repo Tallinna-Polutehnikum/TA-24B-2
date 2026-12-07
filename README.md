@@ -41,12 +41,12 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 - Dark and light themes
 - Cross-platform support (Windows, Linux & macOS)
 - Background music and some SFXs on the website
-
-### Undone or planned
 - Checkout and ticket payments
 - Sending tickets by email or as QR codes
 - Bradar club benefits and application
 - Movie lists by genre
+
+### Undone or planned
 - Different languages
 - User accounts and customization
 
@@ -142,3 +142,9 @@ npm run preview
 1. Keep the terminal open while the project is running, otherwise the project won't work. 
 2. When you are closing the website, the terminal and the Docker container are still working. To stop the project, run `bc stop` in another terminal.
 3. For manual startup, if the dependencies become corrupted, rerun `npm ci` in the affected folder. Also open the frontend and backend folders separatly in two VSC terminals for debugging.
+
+## Other Documentation 
+
+- [Software Requirements Specification](documentations/SRS%20Documentation.md)
+- [Update Log](update-log.md)
+- [Notes](documentations/notes.md)

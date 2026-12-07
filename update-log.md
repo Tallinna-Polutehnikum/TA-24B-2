@@ -214,7 +214,7 @@
 - Added my photoshop pictures into vouchers 
 - Added all pictures for voucher page
 - Changed picture sizes in voucher cards
-- changed file path info in k6.md documentation (there was an old information about location of the k6 file)
+- Changed file path info in k6.md documentation (there was an old information about location of the k6 file)
 - One letter has been changed in k6 documentation
 - Added transactions with QR-code system and email sending. 
 - Also your tickets saves into the database and you can see them by clicking button with user icon
@@ -231,3 +231,11 @@
 ## 07.12.2026
 - Added bc.js console launcher into .gitignore file
 - Remade README.MD in paragraph (How to setup the project)
+- Added animations for accordions in Bradar Club page
+- Added accordions for paragraph in Bradar Club page
+- Added more information and explanation aboout the Card and its functionality
+- Fixed text alignes for each title in Bradar Club page
+
+## 08.12.2026
+- Packed all documentations into their new folder Documentation
+- Changed the information on README.MD file
