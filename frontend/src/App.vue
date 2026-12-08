@@ -126,6 +126,7 @@ const introBodyLocked = ref(false);
 const backendRetryIntervalMs = 1000;
 let slideTimer;
 let backendRetryTimer;
+let catalogTimer;
 let introFadeTimer;
 const introTimers = [];
 let backendRequestInFlight = false;
@@ -679,6 +680,37 @@ async function loadBackendData() {
   }
 }
 
+async function refreshCatalog() {
+  if (
+    document.hidden ||
+    backendRequestInFlight ||
+    backendUnavailable.value ||
+    !['home', 'buyTickets'].includes(activePageName.value) ||
+    editingMovie.value
+  ) {
+    return;
+  }
+
+  backendRequestInFlight = true;
+
+  try {
+    const currentMovies = await getMovies();
+
+    if (editingMovie.value) return;
+    movies.value = currentMovies;
+
+    if (
+      selectedMovie.value &&
+      !currentMovies.some(movie => movie.id === selectedMovie.value.id)
+    ) {
+      closeMovie();
+    }
+  } catch {
+  } finally {
+    backendRequestInFlight = false;
+  }
+}
+
 onMounted(async () => {
   window.addEventListener('keydown', handleModalKeydown);
   window.addEventListener('keydown', handleArrowNavigation);
@@ -698,6 +730,7 @@ onMounted(async () => {
   };
   browserTheme.addEventListener('change', onBrowserThemeChange);
   restartSlideTimer();
+  catalogTimer = window.setInterval(refreshCatalog, 60_000);
   if (activePageName.value !== 'checkout' && !await loadBackendData()) {
     backendRetryTimer = window.setInterval(loadBackendData, backendRetryIntervalMs);
   }
@@ -708,6 +741,7 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handleArrowNavigation);
   window.clearInterval(slideTimer);
   window.clearInterval(backendRetryTimer);
+  window.clearInterval(catalogTimer);
   window.clearInterval(introFadeTimer);
   introTimers.forEach(window.clearTimeout);
   if (introBodyLocked.value) document.body.style.overflow = introPreviousBodyOverflow.value;
