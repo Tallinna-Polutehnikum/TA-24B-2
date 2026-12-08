@@ -100,7 +100,15 @@ If `bc` is not recognized after linking, open a new terminal and try again.
 docker compose up -d --wait
 ```
 
-2. Start the backend
+2. Apply database migrations
+```bash
+cd backend
+npm run db:migrate
+```
+
+P.S. For an existing database created before migration tracking was enabled, run `npm run db:baseline` once before `npm run db:migrate`.
+
+3. Start the backend
 ```bash
 cd backend
 $env:NODE_ENV="development"
@@ -108,7 +116,7 @@ $env:ALLOW_EDITING="true"
 npm run dev
 ```
 
-3. Start the frontend
+4. Start the frontend
 ```bash
 cd frontend
 npm run dev
@@ -121,7 +129,15 @@ npm run dev
 docker compose up -d --wait
 ```
 
-2. Build and start the backend
+2. Apply database migrations
+```bash
+cd ..\TA-24B-2\backend
+npm run db:migrate
+```
+
+P.S. For an existing database created before migration tracking was enabled, run `npm run db:baseline` once before `npm run db:migrate`.
+
+3. Build and start the backend
 ```bash
 cd ..\TA-24B-2\backend
 npm run build
@@ -129,7 +145,7 @@ $env:NODE_ENV="production"
 npm start
 ```
 
-3. Build and preview the frontend
+4. Build and preview the frontend
 ```bash
 cd ..\TA-24B-2\frontend
 npm run build

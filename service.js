@@ -69,8 +69,8 @@ registerService();
 
 const commands = {
     backend: {
-        build: "npm run build && npm start",
-        dev: "npm run dev"
+        build: "npm run db:migrate && npm run build && npm start",
+        dev: "npm run db:migrate && npm run dev"
     },
     frontend: {
         build: "npm run build && npm run preview",
