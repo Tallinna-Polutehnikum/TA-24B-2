@@ -1,12 +1,9 @@
 import { MikroORM } from '@mikro-orm/mysql';
 import mikroOrmConfig from './mikro-orm.config';
 import { TicketOrder } from '../orders/ticket-order.entity';
+import { VoucherOffer } from '../vouchers/voucher-offer.entity';
 
-const existingMigrations = [
-  'Migration20261112111555',
-  'Migration20261116124700',
-  'Migration20261130221727',
-];
+const existingMigrations = ['Migration20261112111555'];
 
 async function baselineDatabase() {
   const entities = mikroOrmConfig.entities;
@@ -14,7 +11,15 @@ async function baselineDatabase() {
 
   const orm = await MikroORM.init({
     ...mikroOrmConfig,
-    entities: entities.filter(entity => entity !== TicketOrder),
+    discovery: {
+      onMetadata(meta) {
+        if (meta.className === 'Movie') {
+          meta.removeProperty('releaseYear');
+          meta.removeProperty('rentalEndsAt');
+        }
+      },
+    },
+    entities: entities.filter(entity => entity !== TicketOrder && entity !== VoucherOffer),
   });
 
   try {

@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/mysql';
+import { LockMode } from '@mikro-orm/core';
 import { randomInt, randomUUID } from 'node:crypto';
 import { faker } from '@faker-js/faker';
 import { CinemaBuilding } from './cinema-building.entity';
@@ -21,18 +22,124 @@ interface ValidatedMovieChanges {
   creators?: MovieCreatorDto[];
 }
 
-
 @Injectable()
 export class MoviesService {
   private readonly logger = new Logger(MoviesService.name);
 
   constructor(private readonly em: EntityManager) {}
+  
+  private withScheduleLock<T>(work: (em: EntityManager) => Promise<T>) {
+    return this.em.fork().transactional(async em => {
+      await em.findOne(
+        CinemaBuilding,
+        { id: { $gt: 0 } },
+        {
+          orderBy: { id: 'ASC' },
+          lockMode: LockMode.PESSIMISTIC_WRITE,
+        },
+      );
+
+      return work(em);
+    });
+  }
+
+  async maintainRentals(now = new Date()) {
+    await this.withScheduleLock(async em => {
+      const movies = await em.find(
+        Movie,
+        { active: true },
+        { orderBy: { id: 'ASC' } },
+      );
+
+      const threshold = new Date(now);
+      threshold.setDate(threshold.getDate() + 2);
+
+      for (const movie of movies) {
+        const last = await em.findOne(
+          Screening,
+          { movie },
+          { orderBy: { startsAt: 'DESC' } },
+        );
+
+        const key = movie.seedKey;
+
+        if (!movie.rentalEndsAt && last) {
+          const end = new Date(last.startsAt);
+          end.setHours(24, 0, 0, 0);
+          movie.rentalEndsAt = end;
+        }
+
+        if (key?.startsWith('faker-') && movie.rentalEndsAt) {
+          if (last && last.startsAt > now) continue;
+
+          if (movie.rentalEndsAt > now) {
+            await MovieSeedData.appendRental(em, movie, now, movie.rentalEndsAt);
+            continue;
+          }
+
+          if (last) {
+            const hallFreeAt =
+              last.startsAt.getTime() + (movie.duration + 20) * 60_000;
+
+            if (hallFreeAt > now.getTime()) continue;
+          }
+
+          movie.seedKey = null;
+          await em.flush();
+
+          const replacement = em.create(
+            Movie,
+            this.makeGeneratedMovie(key, {}, movie),
+          );
+
+          await em.persistAndFlush(replacement);
+          await MovieSeedData.seedRelatedData(em, [replacement]);
+
+          const screeningCount = await em.count(Screening, {
+            movie: replacement,
+          });
+
+          if (screeningCount === 0) {
+            await em.removeAndFlush(replacement);
+            movie.seedKey = key;
+
+            await em.nativeDelete(Creator, {
+              seedKey: { $like: `faker-creator-movie-${replacement.id}-%` },
+            });
+          } else {
+            await em.removeAndFlush(movie);
+
+            await em.nativeDelete(Creator, {
+              seedKey: { $like: `faker-creator-movie-${movie.id}-%` },
+            });
+          }
+
+          await em.flush();
+          continue;
+        }
+
+        if (last && last.startsAt > threshold) continue;
+
+        const start = new Date(last?.startsAt ?? now);
+
+        if (last) {
+          start.setDate(start.getDate() + 1);
+          start.setHours(0, 0, 0, 0);
+        }
+
+        await MovieSeedData.appendRental(em, movie, start > now ? start : now);
+      }
+    });
+  }
 
   async seedGeneratedMovies(regenerate: boolean) {
+    return this.withScheduleLock(em => this.seedGeneratedMoviesLocked(em, regenerate));
+  }
+
+  private async seedGeneratedMoviesLocked(em: EntityManager, regenerate: boolean) {
     const configuredCount = Number.parseInt(process.env.MOVIE_COUNT ?? '20', 10);
     const movieCount = Number.isSafeInteger(configuredCount) && configuredCount > 0 ? configuredCount : 6;
     faker.seed(randomInt(0, 2 ** 32));
-    const em = this.em.fork();
     const existingGeneratedMovies = await em.find(Movie, { seedKey: { $like: 'faker-generated-v1-%' } });
     const generatedMoviesByKey = new Map(existingGeneratedMovies.map((movie) => [movie.seedKey, movie]));
     const moviesToSeedRelatedData: Movie[] = [];
@@ -112,11 +219,12 @@ export class MoviesService {
     this.validateTrailerUrl(input.trailerUrl);
     faker.seed(Date.now());
     const data = this.makeGeneratedMovie(`faker-custom-v1-${randomUUID()}`, input);
-    const em = this.em.fork();
-    const movie = em.create(Movie, data);
-    await em.persistAndFlush(movie);
-    await MovieSeedData.seedScreenings(em, [movie]);
-    return movie;
+    return this.withScheduleLock(async em => {
+      const movie = em.create(Movie, data);
+      await em.persistAndFlush(movie);
+      await MovieSeedData.seedScreenings(em, [movie]);
+      return movie;
+    });
   }
 
   async createManualMovie(input: MovieUpdateDto) {
@@ -128,16 +236,24 @@ export class MoviesService {
       throw new BadRequestException('Title, genre, duration, and description are required');
     }
 
-    const em = this.em.fork();
-    const movie = em.create(Movie, { ...optionalFields, title, genre, duration, description, active: true });
+    const movie = await this.withScheduleLock(async em => {
+      const movie = em.create(Movie, {
+        ...optionalFields,
+        title,
+        genre,
+        duration,
+        description,
+        active: true,
+      });
 
-    em.persist(movie);
-    await this.applyMovieRelations(em, movie, changes, true);
-    await em.flush();
-    await MovieSeedData.seedScreenings(em, [movie]);
+      em.persist(movie);
+      await this.applyMovieRelations(em, movie, changes, true);
+      await em.flush();
+      await MovieSeedData.seedScreenings(em, [movie]);
+      return movie;
+    });
 
-    const createdMovie = (await this.findAll()).find((entry) => entry.id === movie.id);
-
+    const createdMovie = await this.findOne(movie.id);
     if (!createdMovie) throw new NotFoundException('Movie not found');
 
     return createdMovie;
@@ -155,7 +271,7 @@ export class MoviesService {
     await this.applyMovieRelations(em, movie, changes);
     await em.flush();
 
-    const updatedMovie = (await this.findAll()).find((entry) => entry.id === id);
+    const updatedMovie = await this.findOne(id);
 
     if (!updatedMovie) throw new NotFoundException('Movie not found');
 
@@ -353,7 +469,18 @@ export class MoviesService {
   }
 
   async findAll() {
-    const movies = await this.em.find(Movie, { active: true }, { orderBy: { id: 'ASC' } });
+    const scheduledMovies = this.em.createQueryBuilder(Screening)
+      .select('movie')
+      .where({ startsAt: { $gt: new Date() } });
+
+    const movies = await this.em.createQueryBuilder(Movie)
+      .where({
+        active: true,
+        id: { $in: scheduledMovies.getKnexQuery() },
+      })
+      .orderBy({ id: 'ASC' })
+      .getResultList();
+
     return this.mapMovies(movies);
   }
 

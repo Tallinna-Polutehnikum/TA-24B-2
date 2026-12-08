@@ -17,7 +17,7 @@ export class Movie {
   @Property()
   duration!: number;
 
-  @Property({ nullable: true })
+  @Property({ type: 'integer', nullable: true })
   releaseYear?: number | null;
 
   @Property({ nullable: true, length: 500 })
@@ -29,8 +29,11 @@ export class Movie {
   @Property({ nullable: true, length: 500 })
   trailerUrl?: string;
 
-  @Property({ nullable: true, unique: true, length: 64 })
-  seedKey?: string;
+  @Property({ type: 'string', nullable: true, unique: true, length: 64 })
+  seedKey?: string | null;
+
+  @Property({ type: 'datetime', nullable: true })
+  rentalEndsAt?: Date;
 
   @Property({ default: true })
   active = true;

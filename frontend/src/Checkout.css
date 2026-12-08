@@ -9,14 +9,16 @@ font-family: "DM Sans", sans-serif;
 .checkout-back {
 display: block;
 margin-bottom: 42px;
-padding: 0;
-border: 0;
+padding: 5px 10px;
+border: 2px solid #aaa;
+border-radius: 8px;
 background: none;
 color: #aaa;
 font: inherit;
 cursor: pointer;
 }
 .checkout-back:hover {
+border-color: #fff;
 color: #fff;
 }
 .checkout-header p,
@@ -127,6 +129,15 @@ background: var(--cinema-surface);
 }
 .checkout-total .continue-button {
 border-radius: 3px;
+}
+:root[data-theme="light"] .checkout-back {
+border-color: var(--cinema-border);
+color: var(--cinema-text);
+}
+:root[data-theme="light"] .checkout-back:hover {
+border-color: var(--cinema-border);
+background: #e9edf5;
+color: var(--cinema-text);
 }
 @media (max-width: 600px) {
   .checkout-page {
