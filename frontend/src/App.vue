@@ -1102,7 +1102,7 @@ onUnmounted(() => {
               </button>
             </template>
             <template #title>
-              <button class="movie-card-open-button movie-card-title-button" type="button" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
+              <button class="movie-card-open-button movie-card-title-button" type="button" :aria-label="`View details for ${movie.title}`" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
                 <div class="movie-title-row">
                   <div class="movie-title-info">
                     <span class="movie-title">{{ movie.title }}</span>
@@ -1112,15 +1112,38 @@ onUnmounted(() => {
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
                     <small>{{ movie.rating.voteCount.toLocaleString() }} votes</small>
                   </div>
+                  <div v-else class="movie-title-rating movie-title-rating-empty" aria-hidden="true"></div>
                 </div>
               </button>
             </template>
             <template #content>
               <p class="movie-description">{{ movie.description }}</p>
+              <div class="movie-card-user-rating" :aria-label="movieUserRatings[movie.id] ? `Your rating: ${movieUserRatings[movie.id]} out of 5 stars` : 'Not rated yet'">
+                <span class="movie-card-user-rating-label">Your rating</span>
+                <span class="movie-card-user-rating-stars" aria-hidden="true">
+                  <span
+                    v-for="star in 5"
+                    :key="star"
+                    class="movie-card-user-rating-star"
+                    :class="{ selected: star <= (movieUserRatings[movie.id] || 0) }"
+                  >★</span>
+                </span>
+                <span class="movie-card-user-rating-value">
+                  {{ movieUserRatings[movie.id] ? `${movieUserRatings[movie.id]} / 5` : 'Not rated' }}
+                </span>
+              </div>
               <div class="movie-data">
                 <div class="movie-data-group">
                   <span class="movie-data-label">Creators</span>
-                  <span v-if="!movie.creators?.length" class="movie-data-empty">Not generated yet</span>
+                  <div v-if="movie.creators?.length" class="movie-data-list">
+                    <div class="movie-data-creator-row">
+                      <span v-for="creator in movie.creators.slice(0, 3)" :key="`${creator.id}-role`">{{ creator.role }}</span>
+                    </div>
+                    <div class="movie-data-creator-row movie-data-creator-names">
+                      <strong v-for="creator in movie.creators.slice(0, 3)" :key="`${creator.id}-name`">{{ creator.name }}</strong>
+                    </div>
+                  </div>
+                  <span v-else class="movie-data-empty">Not generated yet</span>
                 </div>
               </div>
             </template>

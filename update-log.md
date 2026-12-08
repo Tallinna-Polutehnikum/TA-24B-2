@@ -249,3 +249,4 @@
 
 ## 09.12.2026 
 - Add voucher images to the main menu to hide a placeholder there
+- Added rating system back to all movie cards
