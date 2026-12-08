@@ -435,7 +435,7 @@ watch(selectedScreening.value?.id, () => {
         </div>
         <p v-if="loadingScreenings" class="booking-empty">Loading screenings...</p>
         <p v-else-if="screeningError" class="booking-empty">{{ screeningError }} <button type="button" @click="fetchMovieScreenings()">Retry</button></p>
-        <p v-else-if="selectedCinema" class="booking-empty">No screenings are available for this date.</p>
+        <p v-else-if="selectedCinema && !dateScreenings.length" class="booking-empty">No screenings are available for this date.</p>
         <p v-else-if="!cinemas.length" class="booking-empty">No screenings are available for this movie.</p>
       </section>
       <section v-if="selectedScreening" class="booking-step seat-step">
