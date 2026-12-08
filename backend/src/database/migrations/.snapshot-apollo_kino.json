@@ -410,22 +410,6 @@
           "enumItems": [],
           "mappedType": "integer"
         },
-        "release_year": {
-          "name": "release_year",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "poster_url": {
           "name": "poster_url",
           "type": "varchar(500)",
@@ -458,21 +442,21 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "trailer_url": {
-          "name": "trailer_url",
-          "type": "varchar(500)",
+        "active": {
+          "name": "active",
+          "type": "tinyint(1)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": true,
+          "nullable": false,
           "unique": false,
-          "length": 500,
-          "precision": null,
-          "scale": null,
-          "default": null,
+          "length": null,
+          "precision": 3,
+          "scale": 0,
+          "default": "true",
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "boolean"
         },
         "seed_key": {
           "name": "seed_key",
@@ -490,21 +474,37 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "active": {
-          "name": "active",
-          "type": "tinyint(1)",
+        "trailer_url": {
+          "name": "trailer_url",
+          "type": "varchar(500)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "unique": false,
-          "length": null,
-          "precision": 3,
-          "scale": 0,
-          "default": "true",
+          "length": 500,
+          "precision": null,
+          "scale": null,
+          "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "boolean"
+          "mappedType": "string"
+        },
+        "release_year": {
+          "name": "release_year",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 10,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
         }
       },
       "name": "movie",
@@ -1168,6 +1168,22 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
+          "unique": false,
+          "length": 0,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "checked_in_at": {
+          "name": "checked_in_at",
+          "type": "datetime",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
           "unique": false,
           "length": 0,
           "precision": null,

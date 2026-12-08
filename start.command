@@ -47,7 +47,7 @@ wait_for_backend() {
   local start_time
   start_time="$(date +%s)"
   while (( $(date +%s) - start_time < 300 )); do
-    if curl --fail --silent --output /dev/null --max-time 2 http://localhost:3000/movies; then
+    if curl --fail --silent --output /dev/null --max-time 10 http://localhost:3000/movies; then
       echo "Backend is ready."
       return 0
     fi
@@ -63,7 +63,7 @@ wait_for_frontend() {
   local start_time
   start_time="$(date +%s)"
   while (( $(date +%s) - start_time < 300 )); do
-    if curl --fail --silent --output /dev/null --max-time 2 "http://localhost:$port/"; then
+    if curl --fail --silent --output /dev/null --max-time 10 "http://localhost:$port/"; then
       echo "Frontend is ready."
       return 0
     fi

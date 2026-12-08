@@ -97,6 +97,23 @@
 .order-qr small {
   color: var(--cinema-muted);
 }
+.print-ticket-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--cinema-accent);
+  border-radius: 6px;
+  background: var(--cinema-accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.print-ticket-button:hover {
+  background: var(--cinema-accent-hover);
+}
 .account-restore form {
   display: flex;
   gap: 12px;
@@ -121,5 +138,33 @@
   }
   .order-qr {
     max-width: none;
+  }
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .order-card.is-print-target,
+  .order-card.is-print-target * {
+    visibility: visible !important;
+  }
+  .order-card.is-print-target {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    border: 1px solid #bbb;
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .order-card.is-print-target * {
+    color: #111 !important;
+  }
+  .order-card.is-print-target .print-ticket-button {
+    display: none;
   }
 }

@@ -73,6 +73,10 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 
 For example: `.\start.bat dev` - Runs a project in developer mode on Windows
 
+#### Open scanned tickets on a phone
+
+Start the project with its launcher. The frontend prints the LAN address used in ticket QR links. Open the site and scan its ticket QR code from a phone on the same local network. If Windows Firewall asks, allow Node.js on the trusted local network.
+
 ### 2. Bradar Cinema CLI
 
 Run this command once to register the `bc` command:

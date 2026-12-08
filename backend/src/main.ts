@@ -13,7 +13,7 @@ async function bootstrap() {
   const uploadDirectory = join(process.cwd(), 'uploads');
   mkdirSync(uploadDirectory, { recursive: true });
   app.useStaticAssets(uploadDirectory, { prefix: '/uploads/' });
-  await app.listen(Number(process.env.PORT ?? 3000));
+  await app.listen(Number(process.env.PORT ?? 3000), '0.0.0.0');
   console.log(`Bradar Cinema API: http://localhost:${process.env.PORT ?? 3000}`);
 }
 bootstrap();

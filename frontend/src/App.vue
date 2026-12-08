@@ -682,7 +682,12 @@ async function loadBackendData() {
 onMounted(async () => {
   window.addEventListener('keydown', handleModalKeydown);
   window.addEventListener('keydown', handleArrowNavigation);
-  void startBrandIntro();
+  if (activePageName.value === 'ticketCheck') {
+    introVisible.value = false;
+    siteContentVisible.value = true;
+  } else {
+    void startBrandIntro();
+  }
   invertColors.value = localStorage.getItem('bradar-invert-colors') === 'true';
   arrowNavigation.value = localStorage.getItem('bradar-arrow-navigation') === 'true';
   document.documentElement.toggleAttribute('data-invert-colors', invertColors.value);
@@ -698,7 +703,7 @@ onMounted(async () => {
   };
   browserTheme.addEventListener('change', onBrowserThemeChange);
   restartSlideTimer();
-  if (activePageName.value !== 'checkout' && !await loadBackendData()) {
+  if (activePageName.value !== 'checkout' && activePageName.value !== 'ticketCheck' && !await loadBackendData()) {
     backendRetryTimer = window.setInterval(loadBackendData, backendRetryIntervalMs);
   }
 });
@@ -723,7 +728,7 @@ onUnmounted(() => {
     <audio ref="logoAudio" class="site-audio" :src="logoMusic" preload="auto" aria-hidden="true"></audio>
     <audio ref="menuAudio" class="site-audio" :src="menuMusic" loop preload="auto" aria-hidden="true"></audio>
     <div class="site-content" :class="{ 'site-content-visible': siteContentVisible }" :inert="introVisible" :aria-hidden="introVisible">
-    <header class="topbar">
+    <header v-if="activePageName !== 'ticketCheck'" class="topbar">
       <div class="brand">
         <a href="/" class="logo" aria-label="Go to main screen" @click.prevent="goHome">BRADAR <span>CINEMA</span></a>
         <div v-if="showHeaderSearch" class="header-search">
@@ -1273,7 +1278,7 @@ onUnmounted(() => {
         </article>
       </div>
     </main>
-    <footer class="footer">
+    <footer v-if="activePageName !== 'ticketCheck'" class="footer">
       <div class="fleft">Bradar Cinema · School project</div>
       <div class="fright">Copyright © 2026 Bradar Cinema. All rights reserved.</div>
     </footer>
