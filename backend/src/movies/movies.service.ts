@@ -145,7 +145,7 @@ export class MoviesService {
   }
 
   private async seedGeneratedMoviesLocked(em: EntityManager, regenerate: boolean) {
-    const configuredCount = Number.parseInt(process.env.MOVIE_COUNT ?? '20', 10);
+    const configuredCount = Number.parseInt(process.env.MOVIE_COUNT ?? '100', 10);
     const movieCount = Number.isSafeInteger(configuredCount) && configuredCount > 0 ? configuredCount : 6;
     faker.seed(randomInt(0, 2 ** 32));
     const existingGeneratedMovies = await em.find(Movie, { seedKey: { $like: 'faker-generated-v1-%' } });
