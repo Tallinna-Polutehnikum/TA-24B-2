@@ -95,6 +95,11 @@ bc help    Show available commands
 
 If `bc` is not recognized after linking, open a new terminal and try again.
 
+Run `npm run db:generate` from `backend` after changing entity definitions. Use
+`npm run db:check` to verify that the committed schema snapshot matches the entities.
+Applying migrations adds any missing built-in movies and banners. For SQL query
+logging, set `DB_DEBUG=true` in the backend environment.
+
 ### 3. Manual project run
 
 #### Developer mode run

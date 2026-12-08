@@ -17,11 +17,12 @@ export default defineConfig({
   password: process.env.DB_PASSWORD ?? 'apollo',
   dbName: process.env.DB_NAME ?? 'apollo_kino',
   entities: [Movie, MovieRating, Creator, MovieCreator, CinemaBuilding, Screening, Banner, VoucherOffer, TicketOrder],
-  debug: process.env.NODE_ENV?.trim().toLowerCase() === 'development',
+  debug: process.env.DB_DEBUG === 'true',
   schemaGenerator: { disableForeignKeys: true },
   migrations: {
     path: './dist/database/migrations',
     pathTs: './src/database/migrations',
+    snapshotName: '.snapshot-apollo_kino',
   },
   seeder: {
     path: './dist/database/seeders',

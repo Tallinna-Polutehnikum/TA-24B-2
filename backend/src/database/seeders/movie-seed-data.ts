@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { raw } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/mysql';
 import { CinemaBuilding } from '../../movies/cinema-building.entity';
 import { Creator } from '../../movies/creator.entity';
@@ -15,6 +16,13 @@ const cinemaLocations = [
   { name: 'CinemaCubed', city: 'Tokmachka', address: 'Great Cinderolla 57' },
   { name: 'HowToCinema', city: 'Tokmachka', address: 'Havarenko 88' },
 ];
+const screeningBreakMinutes = 20;
+const lastStartMinutes = 22 * 60 + 30;
+
+interface OccupiedSlot {
+  startsAt: number;
+  endsAt: number;
+}
 
 export class MovieSeedData {
   static async seedRelatedData(em: EntityManager, movies: Movie[], refreshExisting = true) {
@@ -136,14 +144,9 @@ export class MovieSeedData {
   }
 
   private static buildScreeningTimes(movie: Movie) {
-    let currentMinutes = 10 * 60;
-    const lastStartMinutes = 22 * 60 + 30;
-    const breakMinutes = 20;
     const times: number[] = [];
-
-    while (currentMinutes <= lastStartMinutes) {
-      times.push(currentMinutes);
-      currentMinutes += movie.duration + breakMinutes;
+    for (let minutes = 10 * 60; minutes <= lastStartMinutes; minutes += movie.duration + screeningBreakMinutes) {
+      times.push(minutes);
     }
 
     return times;
@@ -179,6 +182,8 @@ export class MovieSeedData {
     start: Date,
     until?: Date,
   ) {
+    if (!Number.isInteger(movie.duration) || movie.duration < 1) return 0;
+
     const firstDay = this.startOfDay(start);
     const end = until ?? this.addDays(
       firstDay,
@@ -194,6 +199,8 @@ export class MovieSeedData {
     }
 
     const now = new Date();
+    const screeningLength = (movie.duration + screeningBreakMinutes) * 60_000;
+    const startTimes = this.buildScreeningTimes(movie);
     let created = 0;
 
     const random = this.createSeededRandom(this.hashString(`cinemas-v4-${movie.id}-${movie.seedKey ?? movie.title}`));
@@ -209,9 +216,27 @@ export class MovieSeedData {
       if (index >= cinemaCount && created > 0) break;
 
       const hallCount = Math.max(1, building.hallCount);
-      const occupiedScreenings = await em.find(Screening, { building, startsAt: { $lt: this.addDays(end, 1) }}, { populate: ['movie']});
+      const occupiedScreenings = await em.createQueryBuilder(Screening, 's')
+        .select(['hallNumber', 'startsAt', raw('m.duration')])
+        .join('s.movie', 'm')
+        .where({ building, startsAt: { $lt: this.addDays(end, 1) } })
+        .andWhere('timestampadd(minute, m.duration + ?, s.starts_at) > ?', [
+          screeningBreakMinutes,
+          this.addDays(firstDay, -1),
+        ])
+        .execute<{ hall_number: number; starts_at: Date | string; duration: number }[]>('all', false);
+      const occupiedByHall = new Map<number, OccupiedSlot[]>();
+      for (const screening of occupiedScreenings) {
+        const startsAt = new Date(screening.starts_at).getTime();
+        const endsAt = startsAt + (screening.duration + screeningBreakMinutes) * 60_000;
+        if (endsAt <= firstDay.getTime()) continue;
+
+        const slots = occupiedByHall.get(screening.hall_number) ?? [];
+        slots.push({ startsAt, endsAt });
+        occupiedByHall.set(screening.hall_number, slots);
+      }
+
       let hallIndex = movie.id + building.id;
-      const startTimes = this.buildScreeningTimes(movie);
       let previousScreeningCount: number | null = null;
 
       for (const date of dates) {
@@ -235,16 +260,18 @@ export class MovieSeedData {
         for (const startMinutes of dailyStartTimes.sort((first, second) => first - second)) {
           let selectedHall: number | null = null;
           let selectedStart: Date | null = null;
-          const lastStartMinutes = 22 * 60 + 30;
-
           for (let candidateMinutes = startMinutes; candidateMinutes <= lastStartMinutes; candidateMinutes += 10) {
             const candidateStart = new Date(date);
             candidateStart.setHours(Math.floor(candidateMinutes / 60), candidateMinutes % 60, 0, 0);
             if (candidateStart <= now) continue;
 
+            const startsAt = candidateStart.getTime();
+            const endsAt = startsAt + screeningLength;
             for (let offset = 0; offset < hallCount; offset += 1) {
               const candidateHall = ((hallIndex + offset) % hallCount) + 1;
-              const hasConflict = occupiedScreenings.some((screening) => screening.hallNumber === candidateHall && this.isScreeningConflict(candidateStart, movie.duration, screening.startsAt, screening.movie.duration));
+              const hasConflict = occupiedByHall.get(candidateHall)?.some(
+                slot => startsAt < slot.endsAt && slot.startsAt < endsAt,
+              );
 
               if (!hasConflict) {
                 selectedHall = candidateHall;
@@ -282,7 +309,9 @@ export class MovieSeedData {
           });
 
           em.persist(screening);
-          occupiedScreenings.push(screening);
+          const slots = occupiedByHall.get(hallNumber) ?? [];
+          slots.push({ startsAt: startsAt.getTime(), endsAt: startsAt.getTime() + screeningLength });
+          occupiedByHall.set(hallNumber, slots);
           created++;
         }
       }
@@ -290,12 +319,5 @@ export class MovieSeedData {
 
     await em.flush();
     return created;
-  }
-
-  private static isScreeningConflict(newStart: Date, newDuration: number, existingStart: Date, existingDuration: number): boolean {
-    const breakMinutes = 20;
-    const newEnd = newStart.getTime() + (newDuration + breakMinutes) * 60 * 1000;
-    const existingEnd = existingStart.getTime() + (existingDuration + breakMinutes) * 60 * 1000;
-    return newStart.getTime() < existingEnd && existingStart.getTime() < newEnd;
   }
 }

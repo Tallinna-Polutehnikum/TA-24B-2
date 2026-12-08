@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/mysql';
-import { LockMode } from '@mikro-orm/core';
+import { LockMode, raw } from '@mikro-orm/core';
 import { randomInt, randomUUID } from 'node:crypto';
 import { faker } from '@faker-js/faker';
 import { CinemaBuilding } from './cinema-building.entity';
@@ -50,36 +50,44 @@ export class MoviesService {
         { active: true },
         { orderBy: { id: 'ASC' } },
       );
+      if (movies.length === 0) return;
+
+      const lastScreenings = await em.createQueryBuilder(Screening)
+        .select(['movie', raw('max(starts_at) as last_start')])
+        .where({ movie: { $in: movies.map(movie => movie.id) } })
+        .groupBy('movie')
+        .execute<{ movie_id: number; last_start: Date | string }[]>('all', false);
+      const lastStarts = new Map(lastScreenings.map(row => [row.movie_id, new Date(row.last_start)]));
 
       const threshold = new Date(now);
       threshold.setDate(threshold.getDate() + 2);
 
       for (const movie of movies) {
-        const last = await em.findOne(
-          Screening,
-          { movie },
-          { orderBy: { startsAt: 'DESC' } },
-        );
-
+        const lastStart = lastStarts.get(movie.id);
         const key = movie.seedKey;
 
-        if (!movie.rentalEndsAt && last) {
-          const end = new Date(last.startsAt);
+        if (!movie.rentalEndsAt && !lastStart && key?.startsWith('builtin-')) {
+          await MovieSeedData.seedRelatedData(em, [movie], false);
+          continue;
+        }
+
+        if (!movie.rentalEndsAt && lastStart) {
+          const end = new Date(lastStart);
           end.setHours(24, 0, 0, 0);
           movie.rentalEndsAt = end;
         }
 
         if (key?.startsWith('faker-') && movie.rentalEndsAt) {
-          if (last && last.startsAt > now) continue;
+          if (lastStart && lastStart > now) continue;
 
           if (movie.rentalEndsAt > now) {
             await MovieSeedData.appendRental(em, movie, now, movie.rentalEndsAt);
             continue;
           }
 
-          if (last) {
+          if (lastStart) {
             const hallFreeAt =
-              last.startsAt.getTime() + (movie.duration + 20) * 60_000;
+              lastStart.getTime() + (movie.duration + 20) * 60_000;
 
             if (hallFreeAt > now.getTime()) continue;
           }
@@ -118,11 +126,11 @@ export class MoviesService {
           continue;
         }
 
-        if (last && last.startsAt > threshold) continue;
+        if (lastStart && lastStart > threshold) continue;
 
-        const start = new Date(last?.startsAt ?? now);
+        const start = new Date(lastStart ?? now);
 
-        if (last) {
+        if (lastStart) {
           start.setDate(start.getDate() + 1);
           start.setHours(0, 0, 0, 0);
         }

@@ -508,6 +508,22 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "integer"
+        },
+        "rental_ends_at": {
+          "name": "rental_ends_at",
+          "type": "datetime",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 0,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
         }
       },
       "name": "movie",

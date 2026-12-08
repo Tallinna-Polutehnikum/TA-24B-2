@@ -123,7 +123,8 @@ const introStep = ref(0);
 const introSoundBlocked = ref(false);
 const introPreviousBodyOverflow = ref('');
 const introBodyLocked = ref(false);
-const backendRetryIntervalMs = 1000;
+const backendRetryDelays = [1000, 3000, 8000];
+let nextBackendRetry = 0;
 let slideTimer;
 let backendRetryTimer;
 let catalogTimer;
@@ -662,14 +663,14 @@ async function openCheckout(booking) {
 async function loadBackendData() {
   if (backendRequestInFlight) return false;
   backendRequestInFlight = true;
+  loading.value = true;
 
   try {
     const [loadedMovies, loadedBanners] = await Promise.all([getMovies(), getBanners()]);
     movies.value = loadedMovies;
     slides.value = loadedBanners;
     backendUnavailable.value = false;
-    window.clearInterval(backendRetryTimer);
-    backendRetryTimer = undefined;
+    window.clearTimeout(backendRetryTimer);
     return true;
   } catch {
     backendUnavailable.value = true;
@@ -678,6 +679,17 @@ async function loadBackendData() {
     loading.value = false;
     backendRequestInFlight = false;
   }
+}
+
+function scheduleBackendRetry() {
+  const delay = backendRetryDelays[nextBackendRetry];
+  if (delay === undefined) return;
+
+  nextBackendRetry += 1;
+  backendRetryTimer = window.setTimeout(async () => {
+    await loadBackendData();
+    if (backendUnavailable.value || movies.value.length === 0) scheduleBackendRetry();
+  }, delay);
 }
 
 async function refreshCatalog() {
@@ -736,12 +748,9 @@ onMounted(async () => {
   browserTheme.addEventListener('change', onBrowserThemeChange);
   restartSlideTimer();
   catalogTimer = window.setInterval(refreshCatalog, 60_000);
-  if (
-    activePageName.value !== 'checkout' &&
-    activePageName.value !== 'ticketCheck' &&
-    !await loadBackendData()
-  ) {
-    backendRetryTimer = window.setInterval(loadBackendData, backendRetryIntervalMs);
+  if (activePageName.value !== 'checkout' && activePageName.value !== 'ticketCheck') {
+    await loadBackendData();
+    if (backendUnavailable.value || movies.value.length === 0) scheduleBackendRetry();
   }
 });
 
@@ -749,7 +758,8 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handleModalKeydown);
   window.removeEventListener('keydown', handleArrowNavigation);
   window.clearInterval(slideTimer);
-  window.clearInterval(backendRetryTimer);
+  window.clearTimeout(backendRetryTimer);
+  nextBackendRetry = backendRetryDelays.length;
   window.clearInterval(catalogTimer);
   window.clearInterval(introFadeTimer);
   introTimers.forEach(window.clearTimeout);
@@ -1323,9 +1333,9 @@ onUnmounted(() => {
     <div v-if="backendUnavailable" class="backend-unavailable-backdrop">
       <section class="backend-unavailable-dialog" role="alertdialog" aria-modal="true" aria-labelledby="backend-unavailable-title" aria-describedby="backend-unavailable-description">
         <h2 id="backend-unavailable-title">Couldn't load movies</h2>
-        <p id="backend-unavailable-description">Please check your connection. We'll keep trying automatically.</p>
-        <span class="backend-unavailable-status" role="status">Checking connection…</span>
-        <button class="backend-unavailable-retry" type="button" @click="loadBackendData">Try again</button>
+        <p id="backend-unavailable-description">Check your connection and try again.</p>
+        <span v-if="loading" class="backend-unavailable-status" role="status">Checking connection…</span>
+        <button class="backend-unavailable-retry" type="button" :disabled="loading" @click="loadBackendData">Try again</button>
       </section>
     </div>
     </div>
