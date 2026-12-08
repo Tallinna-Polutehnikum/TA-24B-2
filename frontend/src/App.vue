@@ -735,9 +735,12 @@ onMounted(async () => {
   };
   browserTheme.addEventListener('change', onBrowserThemeChange);
   restartSlideTimer();
-  if (activePageName.value !== 'checkout' && activePageName.value !== 'ticketCheck' && !await loadBackendData()) {
   catalogTimer = window.setInterval(refreshCatalog, 60_000);
-  if (activePageName.value !== 'checkout' && !await loadBackendData()) {
+  if (
+    activePageName.value !== 'checkout' &&
+    activePageName.value !== 'ticketCheck' &&
+    !await loadBackendData()
+  ) {
     backendRetryTimer = window.setInterval(loadBackendData, backendRetryIntervalMs);
   }
 });

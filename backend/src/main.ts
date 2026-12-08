@@ -32,7 +32,6 @@ async function bootstrap() {
   };
   await refresh();
   setInterval(refresh, 60_000).unref();
-  await app.listen(Number(process.env.PORT ?? 3000));
   console.log(`Bradar Cinema API: http://localhost:${process.env.PORT ?? 3000}`);
 }
 bootstrap();
