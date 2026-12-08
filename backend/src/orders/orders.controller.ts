@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { CheckoutDto, LookupDto } from './dto/checkout.dto';
+import { CheckoutDto, LookupDto, ScanDto } from './dto/checkout.dto';
 import { OrdersService } from './orders.service';
 
 @Controller('orders')
@@ -15,5 +15,11 @@ export class OrdersController {
   @HttpCode(200)
   lookup(@Body() input: LookupDto) {
     return this.orders.lookup(input.codes);
+  }
+
+  @Post('scan')
+  @HttpCode(200)
+  scan(@Body() input: ScanDto) {
+    return this.orders.scan(input.code);
   }
 }

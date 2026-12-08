@@ -3,7 +3,7 @@ import './Account.css'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import QrCode from './QrCode.vue'
-import { lookupOrders } from './services/api'
+import { getTicketUrl, lookupOrders } from './services/api'
 import { getSavedCodes, saveCode } from './services/myOrders'
 
 const route = useRoute()
@@ -67,6 +67,18 @@ function formatCode(code) {
   return code.toUpperCase().replace(/(.{4})/g, '$1 ').trim()
 }
 
+function ticketUrl(order) {
+  return order.kind === 'ticket' ? getTicketUrl(order.code) : order.code
+}
+
+const printingCode = ref('')
+
+async function printOrder(code) {
+  printingCode.value = code
+  await new Promise(resolve => requestAnimationFrame(resolve))
+  window.print()
+}
+
 onMounted(async () => {
   await loadOrders()
   // Drop ?new=… from the address bar so a refresh does not keep highlighting it.
@@ -97,7 +109,7 @@ onMounted(async () => {
 
       <section v-if="upcoming.length" aria-labelledby="upcoming-heading">
         <h2 id="upcoming-heading">Active</h2>
-        <article v-for="order in upcoming" :key="order.code" class="order-card" :class="{ 'order-new': order.code === newCode }">
+        <article v-for="order in upcoming" :key="order.code" class="order-card" :class="{ 'order-new': order.code === newCode, 'is-print-target': printingCode === order.code }">
           <div class="order-info">
             <span class="order-kind">{{ order.kind === 'voucher' ? 'GIFT VOUCHER' : 'MOVIE TICKETS' }}</span>
             <h3>{{ order.title }}</h3>
@@ -114,9 +126,12 @@ onMounted(async () => {
             </dl>
           </div>
           <div class="order-qr">
-            <QrCode :value="order.code" :size="170" />
+            <QrCode :value="ticketUrl(order)" :size="170" />
             <code>{{ formatCode(order.code) }}</code>
             <small>Keep this code private: it works as your ticket.</small>
+            <button type="button" class="print-ticket-button" @click="printOrder(order.code)">
+              <i class="pi pi-print" aria-hidden="true"></i> {{ order.kind === 'voucher' ? 'Print voucher' : 'Print ticket' }}
+            </button>
           </div>
         </article>
       </section>

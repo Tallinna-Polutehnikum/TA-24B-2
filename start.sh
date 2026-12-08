@@ -77,7 +77,7 @@ wait_for_backend() {
   printf '%s\n' "Waiting for the backend to finish initializing..."
   start_time=$(date +%s)
   while [ "$(( $(date +%s) - start_time ))" -lt 300 ]; do
-    if curl --fail --silent --output /dev/null --max-time 2 http://localhost:3000/movies; then
+    if curl --fail --silent --output /dev/null --max-time 10 http://localhost:3000/movies; then
       printf '%s\n' "Backend is ready."
       return 0
     fi
@@ -92,7 +92,7 @@ wait_for_frontend() {
   printf '%s\n' "Waiting for Vite to start..."
   start_time=$(date +%s)
   while [ "$(( $(date +%s) - start_time ))" -lt 300 ]; do
-    if curl --fail --silent --output /dev/null --max-time 2 "http://localhost:$port/"; then
+    if curl --fail --silent --output /dev/null --max-time 10 "http://localhost:$port/"; then
       printf '%s\n' "Frontend is ready."
       return 0
     fi

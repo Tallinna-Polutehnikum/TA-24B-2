@@ -96,3 +96,9 @@ export class LookupDto {
   @Matches(/^[a-f0-9]{24}$/, { each: true })
   codes!: string[];
 }
+
+export class ScanDto {
+  @IsString()
+  @Matches(/^[a-f0-9]{24}$/)
+  code!: string;
+}

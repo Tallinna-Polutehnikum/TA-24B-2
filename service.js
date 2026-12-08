@@ -1,9 +1,42 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
+const { networkInterfaces } = require("node:os");
 const role = process.argv[2];
 const mode = process.argv[3];
 const isWindows = process.platform === "win32";
+
+function getLanAddress() {
+    if (isWindows) {
+        const command = "$route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric | Select-Object -First 1; if ($route) { Get-NetIPAddress -InterfaceIndex $route.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1 -ExpandProperty IPAddress } else { Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -notlike '127.*' } | ForEach-Object { $ip = $_; $adapter = Get-NetAdapter -InterfaceIndex $ip.InterfaceIndex -ErrorAction SilentlyContinue; if ($adapter.Status -eq 'Up' -and $adapter.InterfaceDescription -notmatch 'Virtual|VMware|VirtualBox|Hyper-V|WSL|Docker|VPN|Tailscale') { $ip } } | Select-Object -First 1 -ExpandProperty IPAddress }";
+        const result = spawnSync("powershell.exe", ["-NoProfile", "-Command", command], {
+            encoding: "utf8",
+            windowsHide: true
+        });
+        const address = result.status === 0 ? result.stdout.trim() : "";
+        if (address) return address;
+    }
+
+    const addresses = [];
+    for (const [name, entries] of Object.entries(networkInterfaces())) {
+        if (/virtual|vmware|vbox|docker|wsl|hyper-v|loopback|bluetooth|tunnel|vpn|tailscale|zerotier/i.test(name)) continue;
+        for (const entry of entries ?? []) {
+            if (entry.internal || (entry.family !== "IPv4" && entry.family !== 4)) continue;
+            const address = entry.address;
+            if (address.startsWith("192.168.56.")) continue;
+            const priority = address.startsWith("192.168.")
+                ? 0
+                : address.startsWith("10.")
+                  ? 1
+                  : /^172\.(1[6-9]|2\d|3[01])\./.test(address)
+                    ? 2
+                    : -1;
+            if (priority >= 0) addresses.push({ address, priority });
+        }
+    }
+    addresses.sort((a, b) => a.priority - b.priority);
+    return addresses[0]?.address;
+}
 
 if (
     !["backend", "frontend"].includes(role) ||
@@ -96,6 +129,18 @@ if (role === "backend") {
         : "false";
 
     env.PORT = "3000";
+}
+
+if (role === "frontend") {
+    const lanAddress = process.env.BRADAR_PUBLIC_HOST || getLanAddress();
+    if (lanAddress) {
+        const port = mode === "dev" ? "5173" : "4173";
+        env.VITE_TICKET_BASE_URL = env.VITE_TICKET_BASE_URL || `http://${lanAddress}:${port}`;
+        env.VITE_API_URL = env.VITE_API_URL || `http://${lanAddress}:3000`;
+        console.log(`Ticket links for phones: ${env.VITE_TICKET_BASE_URL}`);
+    } else {
+        console.warn("No LAN address detected. Set BRADAR_PUBLIC_HOST if phones cannot open ticket links.");
+    }
 }
 
 const child = spawn(command, {

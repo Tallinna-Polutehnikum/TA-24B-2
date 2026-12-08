@@ -34,4 +34,7 @@ export class TicketOrder {
 
   @Property({ type: 'datetime' })
   createdAt: Date = new Date();
+
+  @Property({ type: 'datetime', nullable: true })
+  checkedInAt: Date | null = null;
 }

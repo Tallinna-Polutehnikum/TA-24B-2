@@ -1,4 +1,10 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const API_URL = import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:3000`;
+const TICKET_BASE_URL = import.meta.env.VITE_TICKET_BASE_URL || window.location.origin;
+
+export function getTicketUrl(code) {
+  return new URL(`/ticket/${code}`, TICKET_BASE_URL).toString();
+}
+
 export function getAssetUrl(path) {
   return path?.startsWith('/uploads/') ? `${API_URL}${path}` : path;
 }
@@ -221,5 +227,18 @@ export async function lookupOrders(codes) {
     body: JSON.stringify({ codes }),
   });
   if (!response.ok) throw new Error('Could not load your orders');
+  return response.json();
+}
+
+export async function scanOrder(code) {
+  const response = await fetch(`${API_URL}/orders/scan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.message || 'Could not verify this ticket');
+  }
   return response.json();
 }

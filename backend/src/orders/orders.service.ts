@@ -151,6 +151,26 @@ export class OrdersService {
     return orders.map(order => this.toView(order));
   }
 
+  async scan(code: string) {
+    return this.em.transactional(async em => {
+      const order = await em.findOne(
+        TicketOrder,
+        { code, kind: 'ticket' },
+        { lockMode: LockMode.PESSIMISTIC_WRITE },
+      );
+      if (!order) return { status: 'invalid', reason: 'not-found' };
+
+      const ticket = { code: order.code, title: order.title, details: order.details, total: order.total };
+      if (order.checkedInAt) {
+        return { status: 'invalid', reason: 'already-used', checkedInAt: order.checkedInAt, ticket };
+      }
+
+      order.checkedInAt = new Date();
+      await em.flush();
+      return { status: 'valid', checkedInAt: order.checkedInAt, ticket };
+    });
+  }
+
   private toView(order: TicketOrder) {
     return {
       code: order.code,

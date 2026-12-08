@@ -14,6 +14,7 @@ async function bootstrap() {
   const uploadDirectory = join(process.cwd(), 'uploads');
   mkdirSync(uploadDirectory, { recursive: true });
   app.useStaticAssets(uploadDirectory, { prefix: '/uploads/' });
+  await app.listen(Number(process.env.PORT ?? 3000), '0.0.0.0');
   const movies = app.get(MoviesService);
   const logger = new Logger('RentalSchedule');
   let running = false;
