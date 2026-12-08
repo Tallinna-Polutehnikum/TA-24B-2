@@ -237,5 +237,15 @@
 - Fixed text alignes for each title in Bradar Club page
 
 ## 08.12.2026
-- Packed all documentations into their new folder Documentation
+- Packed all documentations into their new folder 'Documentation'
 - Changed the information on README.MD file
+- Added voucher images to the gift voucher cards on the main page
+- To run qr code system correctly with security ticket scanning, we made a server more open locally by using same Wi-Fi/LAN IP Address: Local Hosting.
+- Fixed session time offers
+- Made an optimization to the loading times in backend database
+- Updated and fixed merge conflict that cause migration system to be malfunctioned. 
+- Fixed an issue with migrations: Console said that migration was created and loaded successfully, but at the same time didn't create migration.
+- Made some small frontend changes in design and removed a vertical line from Bradar Club page. 
+
+## 09.12.2026 
+- Add voucher images to the main menu to hide a placeholder there

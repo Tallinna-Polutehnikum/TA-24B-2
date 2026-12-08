@@ -532,20 +532,11 @@ button.vouchers-button:focus-visible {
   justify-self: center;
 }
 .home-vouchers .vouchers-offer-image {
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 2 / 3;
   min-height: 180px;
 }
 .home-vouchers .vouchers-offer-copy {
   min-height: 210px;
-}
-.home-vouchers .vouchers-offer-image-placeholder {
-  background: #e83a2e;
-}
-.home-vouchers .vouchers-offer-card:nth-child(2) .vouchers-offer-image-placeholder {
-  background: #2873c7;
-}
-.home-vouchers .vouchers-offer-card:nth-child(3) .vouchers-offer-image-placeholder {
-  background: #a43c62;
 }
 @media (max-width: 900px) {
   .home-vouchers .vouchers-offers-grid {

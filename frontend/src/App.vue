@@ -14,6 +14,9 @@ import poster4 from './assets/posters/poster4.jpg';
 import poster5 from './assets/posters/poster5.jpg';
 import poster6 from './assets/posters/poster6.jpg'; 
 import banner from './assets/banners/banner1.jpg';
+import familyVoucher from './assets/vouchers/family.png';
+import friendsVoucher from './assets/vouchers/friends.png';
+import loneWandererVoucher from './assets/vouchers/lonewanderer.png';
 import menuMusic from './assets/music/menu.mp3';
 import logoMusic from './assets/music/logo.mp3';
 const movies = ref([]);
@@ -1137,7 +1140,7 @@ onUnmounted(() => {
         <div class="vouchers-offers-grid">
           <article class="vouchers-offer-card">
             <div class="vouchers-offer-image">
-              <div class="vouchers-offer-image-placeholder" aria-hidden="true"><i class="pi pi-ticket"></i><span>Family Voucher</span></div>
+              <img :src="familyVoucher" alt="Family voucher" />
               <span class="vouchers-offer-label">5 vouchers for family</span>
             </div>
             <div class="vouchers-offer-copy">
@@ -1149,7 +1152,7 @@ onUnmounted(() => {
           </article>
           <article class="vouchers-offer-card">
             <div class="vouchers-offer-image">
-              <div class="vouchers-offer-image-placeholder" aria-hidden="true"><i class="pi pi-ticket"></i><span>Lone Wanderer</span></div>
+              <img :src="loneWandererVoucher" alt="Lone wanderer voucher" />
               <span class="vouchers-offer-label">3 vouchers</span>
             </div>
             <div class="vouchers-offer-copy">
@@ -1161,7 +1164,7 @@ onUnmounted(() => {
           </article>
           <article class="vouchers-offer-card">
             <div class="vouchers-offer-image">
-              <div class="vouchers-offer-image-placeholder" aria-hidden="true"><i class="pi pi-ticket"></i><span>Friends Voucher</span></div>
+              <img :src="friendsVoucher" alt="Friends voucher" />
               <span class="vouchers-offer-label">3 vouchers for 3 friends</span>
             </div>
             <div class="vouchers-offer-copy">
