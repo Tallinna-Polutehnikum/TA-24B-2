@@ -164,8 +164,9 @@ export class MoviesService {
         const movie = em.create(Movie, data);
         em.persist(movie);
         moviesToSeedRelatedData.push(movie);
-      } else if (regenerate && existingMovie.active) {
+      } else if (regenerate) {
         em.assign(existingMovie, data);
+        existingMovie.active = true;
         moviesToSeedRelatedData.push(existingMovie);
       }
     }
