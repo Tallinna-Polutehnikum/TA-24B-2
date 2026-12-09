@@ -1788,11 +1788,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 @media (max-width: 600px) {
   .topbar {
+    position: static;
     padding: 10px 14px;
     isolation: isolate;
   }
   .brand {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     gap: 8px 12px;
   }
@@ -1803,10 +1804,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   }
   .header-controls {
     position: static;
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
     align-self: start;
+    width: 100%;
+    flex-wrap: wrap;
     transform: none;
     gap: 6px;
   }
@@ -1816,7 +1819,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   }
   .header-search {
     grid-column: 1 / -1;
-    grid-row: 2;
+    grid-row: 3;
     width: 100%;
     max-width: none;
   }
@@ -1824,7 +1827,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-column: 1 / -1;
-    grid-row: 3;
+    grid-row: 4;
     justify-self: stretch;
     gap: 6px;
   }

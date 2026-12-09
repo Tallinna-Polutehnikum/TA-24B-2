@@ -347,6 +347,65 @@
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 18px;
 }
+.booking-movie-search {
+  width: 100%;
+  max-width: 440px;
+  margin-bottom: 24px;
+}
+.booking-movie-search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid var(--cinema-border);
+  border-radius: 8px;
+  background: var(--cinema-surface);
+  color: var(--cinema-muted);
+}
+.booking-movie-search-field:focus-within {
+  border-color: var(--cinema-accent);
+  box-shadow: 0 0 0 2px rgba(61, 119, 243, .2);
+}
+.booking-movie-search-field > i {
+  flex: 0 0 auto;
+}
+.booking-movie-search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--cinema-text);
+  font: inherit;
+}
+.booking-movie-search-field input::placeholder {
+  color: var(--cinema-muted);
+  opacity: .8;
+}
+.booking-movie-search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+.booking-movie-search-field button {
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cinema-muted);
+  cursor: pointer;
+}
+.booking-movie-search-field button:hover {
+  background: var(--cinema-surface-raised);
+  color: var(--cinema-text);
+}
 .movie-choice {
   display: flex;
   flex-direction: column;
@@ -611,6 +670,10 @@
   .movie-selection-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+  .booking-movie-search {
+    max-width: none;
+    margin-bottom: 18px;
   }
   .movie-choice span,
   .movie-choice small {

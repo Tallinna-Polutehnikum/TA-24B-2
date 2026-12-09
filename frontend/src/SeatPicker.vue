@@ -16,6 +16,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'checkout'])
+const movieSearchQuery = ref('')
 const rows = 7
 const seatsPerRow = 10
 const posters = [poster1, poster2, poster3, poster4, poster5, poster6]
@@ -34,6 +35,11 @@ const currentTime = ref(new Date())
 const movieScreenings = ref([])
 const loadingScreenings = ref(false)
 const screeningError = ref('')
+
+const matchingMovies = computed(() => {
+  const query = movieSearchQuery.value.trim().toLocaleLowerCase()
+  return props.movies.filter(movie => !query || String(movie.title || '').toLocaleLowerCase().includes(query))
+})
 
 let latestRequest = 0
 let latestScreeningsRequest = 0
@@ -379,13 +385,37 @@ watch(selectedScreening.value?.id, () => {
         <h1>Choose a movie</h1>
         <p>Select a movie to see cinemas and available screenings.</p>
       </div>
-      <div v-if="movies.length" class="movie-selection-grid">
-        <button v-for="(movie, index) in movies" :key="movie.id" class="movie-choice" type="button" @click="selectMovie(movie)">
-          <img :src="getImage(movie, index)" :alt="movie.title" />
+      <div v-if="movies.length" class="booking-movie-search">
+        <label class="sr-only" for="booking-movie-search">Search movies by title</label>
+        <div class="booking-movie-search-field">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            id="booking-movie-search"
+            v-model="movieSearchQuery"
+            type="search"
+            placeholder="Search movies by title…"
+            autocomplete="off"
+          />
+          <button
+            v-if="movieSearchQuery.trim()"
+            type="button"
+            aria-label="Clear movie search"
+            @click="movieSearchQuery = ''"
+          >
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <div v-if="matchingMovies.length" class="movie-selection-grid">
+        <button v-for="movie in matchingMovies" :key="movie.id" class="movie-choice" type="button" @click="selectMovie(movie)">
+          <img :src="getImage(movie, movies.indexOf(movie))" :alt="movie.title" />
           <span>{{ movie.title }}</span>
           <small>{{ movie.genre }} · {{ movie.duration }} min</small>
         </button>
       </div>
+      <p v-else-if="movies.length" class="booking-empty" role="status">
+        No movies match “{{ movieSearchQuery.trim() }}”.
+      </p>
       <p v-else class="booking-empty">No movies are available right now.</p>
     </div>
     <template v-else>
