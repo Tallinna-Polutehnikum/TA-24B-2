@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { raw } from '@mikro-orm/core';
+import { LockMode, raw } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/mysql';
 import { CinemaBuilding } from '../../movies/cinema-building.entity';
 import { Creator } from '../../movies/creator.entity';
@@ -7,6 +7,7 @@ import { MovieCreator } from '../../movies/movie-creator.entity';
 import { Movie } from '../../movies/movie.entity';
 import { MovieRating } from '../../movies/movie-rating.entity';
 import { Screening } from '../../movies/screening.entity';
+import { TicketOrder } from '../../orders/ticket-order.entity';
 
 const cinemaLocations = [
   { name: 'InterPlex Cinema', city: 'Tokmachka', address: 'Deckadensa 26' },
@@ -155,17 +156,30 @@ export class MovieSeedData {
   private static async replaceScreeningsForMovie(em: EntityManager, movie: Movie, buildings: CinemaBuilding[], refreshExisting: boolean) {
     if (buildings.length === 0) return;
 
-    const existingScreenings = await em.find(Screening, { movie });
+    const existingScreenings = await em.find(
+      Screening,
+      { movie },
+      { lockMode: LockMode.PESSIMISTIC_WRITE },
+    );
+    const screeningIds = existingScreenings.map((screening) => screening.id);
+    const ticketOrders = screeningIds.length > 0
+      ? await em.find(TicketOrder, {
+        kind: 'ticket',
+        screeningId: { $in: screeningIds },
+      }, { fields: ['screeningId'] })
+      : [];
+    const bookedScreeningIds = new Set(ticketOrders.map((order) => order.screeningId));
     const generatedV5 = existingScreenings.filter((screening) => screening.seedKey?.startsWith(`faker-screening-v5-${movie.id}-`));
 
     for (const screening of existingScreenings) {
-      if (
+      const isGeneratedScreening =
         screening.seedKey?.startsWith('faker-screening-v1-') ||
         screening.seedKey?.startsWith(`faker-screening-v2-${movie.id}-`) ||
         screening.seedKey?.startsWith(`faker-screening-v3-${movie.id}-`) ||
         screening.seedKey?.startsWith(`faker-screening-v4-${movie.id}-`) ||
-        (refreshExisting && screening.seedKey?.startsWith(`faker-screening-v5-${movie.id}-`))
-      ) {
+        (refreshExisting && screening.seedKey?.startsWith(`faker-screening-v5-${movie.id}-`));
+
+      if (isGeneratedScreening && !bookedScreeningIds.has(screening.id)) {
         em.remove(screening);
       }
     }
