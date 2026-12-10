@@ -31,6 +31,7 @@ const loadingSeats = ref(false)
 const savingSeats = ref(false)
 const seatError = ref('')
 const serverOccupied = ref(null)
+const clearedGeneratedSeats = ref(new Set())
 const currentTime = ref(new Date())
 const movieScreenings = ref([])
 const loadingScreenings = ref(false)
@@ -171,11 +172,9 @@ const generatedOccupiedSeats = computed(() => {
 })
 
 const occupiedSeats = computed(() => {
-  if (serverOccupied.value === null) {
-    return generatedOccupiedSeats.value
-  }
-
-  return new Set(serverOccupied.value)
+  const generatedSeats = [...generatedOccupiedSeats.value]
+    .filter(seat => !clearedGeneratedSeats.value.has(seat))
+  return new Set([...generatedSeats, ...(serverOccupied.value ?? [])])
 })
 
 async function fetchScreeningSeats() {
@@ -208,7 +207,7 @@ async function fetchScreeningSeats() {
   }
 }
 
-async function saveBlockedSeats(next) {
+async function saveBlockedSeats(next, generatedSeatChange = null) {
   if (!canEditSeats || !editorOpen.value || !selectedScreening.value || savingSeats.value) return
   savingSeats.value = true
   seatError.value = ''
@@ -219,6 +218,19 @@ async function saveBlockedSeats(next) {
 
     if (selectedScreening.value?.id === id) {
       serverOccupied.value = result.blockedSeats
+      if (generatedSeatChange?.clearAll) {
+        clearedGeneratedSeats.value = new Set(generatedOccupiedSeats.value)
+      } else if (generatedSeatChange?.seat) {
+        const clearedSeats = new Set(clearedGeneratedSeats.value)
+        if (generatedSeatChange.occupied) {
+          clearedSeats.delete(generatedSeatChange.seat)
+        } else if (generatedOccupiedSeats.value.has(generatedSeatChange.seat)) {
+          clearedSeats.add(generatedSeatChange.seat)
+        }
+        clearedGeneratedSeats.value = clearedSeats
+      } else if (generatedSeatChange?.reset) {
+        clearedGeneratedSeats.value = new Set()
+      }
       selectedSeats.value = selectedSeats.value.filter(seat => !next.has(`${seat.row}-${seat.seat}`))
     }
   } catch (error) {
@@ -231,18 +243,19 @@ async function saveBlockedSeats(next) {
 function editSeat(row, seat) {
   const next = new Set(occupiedSeats.value)
   const key = `${row}-${seat}`
+  const occupied = !next.has(key)
 
-  if (next.has(key)) {
+  if (!occupied) {
     next.delete(key)
   } else {
     next.add(key)
   }
 
-  saveBlockedSeats(next)
+  saveBlockedSeats(next, { seat: key, occupied })
 }
 
 function clearAllSeats() {
-  saveBlockedSeats(new Set())
+  saveBlockedSeats(new Set(), { clearAll: true })
 }
 
 function occupyAllSeats() {
@@ -254,7 +267,7 @@ function occupyAllSeats() {
     }
   }
 
-  saveBlockedSeats(seats)
+  saveBlockedSeats(seats, { reset: true })
 }
 
 const totalPrice = computed(() => selectedSeats.value.length * Number(selectedScreening.value?.ticketPrice ?? 0))
@@ -369,9 +382,10 @@ watch(selectedDate, () => {
   selectedSeats.value = []
 })
 
-watch(selectedScreening.value?.id, () => {
+watch(() => selectedScreening.value?.id, () => {
   editorOpen.value = false
   selectedSeats.value = []
+  clearedGeneratedSeats.value = new Set()
   fetchScreeningSeats()
 }, { immediate: true })
 </script>
@@ -488,7 +502,7 @@ watch(selectedScreening.value?.id, () => {
           <div class="seats">
             <div v-for="row in rows" :key="row" class="seat-row">
               <span class="row-number">{{ row }}</span>
-              <button v-for="seat in seatsPerRow" :key="`${row}-${seat}`" class="seat" :class="{ selected: !editorOpen && isSelected(row, seat), occupied: isOccupied(row, seat), editing: editorOpen}" :disabled="loadingSeats || savingSeats || !!seatError || (!editorOpen && isOccupied(row, seat))" :aria-label="`Row ${row}, seat ${seat}`" type="button" @click="editorOpen ? editSeat(row, seat) : toggleSeat(row, seat)">{{ seat }}</button>
+              <button v-for="seat in seatsPerRow" :key="`${row}-${seat}`" class="seat" :class="{ selected: !editorOpen && isSelected(row, seat), occupied: isOccupied(row, seat), editing: editorOpen}" :disabled="loadingSeats || savingSeats || !!seatError || (!editorOpen && isOccupied(row, seat))" :aria-label="`Row ${row}, seat ${seat}${isOccupied(row, seat) ? ', occupied' : ''}`" type="button" @click="editorOpen ? editSeat(row, seat) : toggleSeat(row, seat)">{{ seat }}</button>
               <span class="row-number">{{ row }}</span>
             </div>
           </div>

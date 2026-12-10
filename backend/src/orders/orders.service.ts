@@ -110,7 +110,18 @@ export class OrdersService {
         throw new BadRequestException('This screening is already started');
       }
 
-      const taken = new Set(screening.blockedSeats ?? []);
+      const existingOrders = await tem.find(
+        TicketOrder,
+        { kind: 'ticket', screeningId: screening.id },
+        { fields: ['details'] },
+      );
+      const purchasedSeats = existingOrders.flatMap(order => {
+        const seats = order.details.seats;
+        return Array.isArray(seats)
+          ? seats.filter((seat): seat is string => typeof seat === 'string' && /^[1-7]-(10|[1-9])$/.test(seat))
+          : [];
+      });
+      const taken = new Set([...(screening.blockedSeats ?? []), ...purchasedSeats]);
       if (keys.some(key => taken.has(key))) {
         throw new ConflictException('Some of the selected seats were just taken. Please choose other seats.');
       }
@@ -152,23 +163,20 @@ export class OrdersService {
   }
 
   async scan(code: string) {
-    return this.em.transactional(async em => {
-      const order = await em.findOne(
-        TicketOrder,
-        { code, kind: 'ticket' },
-        { lockMode: LockMode.PESSIMISTIC_WRITE },
-      );
-      if (!order) return { status: 'invalid', reason: 'not-found' };
+    const order = await this.em.fork().findOne(TicketOrder, { code, kind: 'ticket' });
+    if (!order) return { status: 'invalid', reason: 'not-found' };
 
-      const ticket = { code: order.code, title: order.title, details: order.details, total: order.total };
-      if (order.checkedInAt) {
-        return { status: 'invalid', reason: 'already-used', checkedInAt: order.checkedInAt, ticket };
-      }
+    const ticket = { code: order.code, title: order.title, details: order.details, total: order.total };
+    const startsAt = order.details.startsAt;
+    if (typeof startsAt !== 'string' || !Number.isFinite(Date.parse(startsAt))) {
+      return { status: 'invalid', reason: 'invalid-screening-time', ticket };
+    }
 
-      order.checkedInAt = new Date();
-      await em.flush();
-      return { status: 'valid', checkedInAt: order.checkedInAt, ticket };
-    });
+    if (Date.parse(startsAt) <= Date.now()) {
+      return { status: 'invalid', reason: 'expired', ticket };
+    }
+
+    return { status: 'valid', ticket };
   }
 
   private toView(order: TicketOrder) {

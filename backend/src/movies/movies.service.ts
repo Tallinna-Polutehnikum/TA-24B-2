@@ -11,6 +11,7 @@ import { MovieRating } from './movie-rating.entity';
 import { Screening } from './screening.entity';
 import { MovieSeedData } from '../database/seeders/movie-seed-data';
 import { CreateMovieDto, MovieCreatorDto, MovieRatingDto, MovieUpdateDto } from './dto/create-movie.dto';
+import { TicketOrder } from '../orders/ticket-order.entity';
 
 const movieGenres = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Sci-Fi', 'Thriller'];
 
@@ -436,10 +437,30 @@ export class MoviesService {
     }
 
     this.ensureScreeningIsFuture(screening);
+    const blockedSeats = [...new Set([
+      ...(screening.blockedSeats ?? []),
+      ...(await this.findPurchasedSeats(em, id)),
+    ])];
+
     return {
       screeningId: screening.id,
-      blockedSeats: screening.blockedSeats ?? null
+      blockedSeats: blockedSeats.length > 0 ? blockedSeats : null,
     }
+  }
+
+  private async findPurchasedSeats(em: EntityManager, screeningId: number) {
+    const orders = await em.find(
+      TicketOrder,
+      { kind: 'ticket', screeningId },
+      { fields: ['details'] },
+    );
+
+    return orders.flatMap(order => {
+      const seats = order.details.seats;
+      return Array.isArray(seats)
+        ? seats.filter((seat): seat is string => typeof seat === 'string' && /^[1-7]-(10|[1-9])$/.test(seat))
+        : [];
+    });
   }
 
   async setScreeningSeats(id: number, input: unknown) {
@@ -461,20 +482,28 @@ export class MoviesService {
     }
 
     const em = this.em.fork();
-    const screening = await em.findOne(Screening, { id });
 
-    if (!screening) {
-      throw new NotFoundException('Screening not found');
-    }
+    return em.transactional(async tem => {
+      const screening = await tem.findOne(
+        Screening,
+        { id },
+        { lockMode: LockMode.PESSIMISTIC_WRITE },
+      );
 
-    this.ensureScreeningIsFuture(screening);
-    screening.blockedSeats = seats;
-    await em.flush();
+      if (!screening) {
+        throw new NotFoundException('Screening not found');
+      }
 
-    return {
-      screeningId: id,
-      blockedSeats: screening.blockedSeats
-    }
+      this.ensureScreeningIsFuture(screening);
+      const purchasedSeats = await this.findPurchasedSeats(tem, id);
+      screening.blockedSeats = [...new Set([...seats, ...purchasedSeats])];
+      await tem.flush();
+
+      return {
+        screeningId: id,
+        blockedSeats: screening.blockedSeats,
+      };
+    });
   }
 
   async findAll() {
