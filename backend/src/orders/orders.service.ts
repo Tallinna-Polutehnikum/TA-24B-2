@@ -163,10 +163,14 @@ export class OrdersService {
   }
 
   async scan(code: string) {
-    const order = await this.em.fork().findOne(TicketOrder, { code, kind: 'ticket' });
+    const order = await this.em.fork().findOne(TicketOrder, { code });
     if (!order) return { status: 'invalid', reason: 'not-found' };
 
-    const ticket = { code: order.code, title: order.title, details: order.details, total: order.total };
+    const ticket = { code: order.code, kind: order.kind, title: order.title, details: order.details, total: order.total };
+    if (order.kind === 'voucher') {
+      return { status: 'valid', ticket };
+    }
+
     const startsAt = order.details.startsAt;
     if (typeof startsAt !== 'string' || !Number.isFinite(Date.parse(startsAt))) {
       return { status: 'invalid', reason: 'invalid-screening-time', ticket };

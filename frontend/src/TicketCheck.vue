@@ -68,7 +68,7 @@ onMounted(async () => {
   <section class="ticket-check-page" :class="`ticket-check-${status}`">
     <article class="ticket-check-card" aria-live="polite">
       <img class="ticket-check-logo" :src="brandLogo" alt="Bradar Cinema" />
-      <p class="ticket-check-kicker">E-TICKET</p>
+      <p class="ticket-check-kicker">{{ ticket?.kind === 'voucher' ? 'E-VOUCHER' : 'E-TICKET' }}</p>
 
       <div class="ticket-check-status" :class="`ticket-check-status-${status}`">
         <i
@@ -83,10 +83,14 @@ onMounted(async () => {
       <template v-else-if="ticket">
         <h1 class="ticket-check-title">{{ ticket.title }}</h1>
         <p class="ticket-check-message">
-          {{ status === 'valid' ? 'Show your QR-code at the entrance.' : reason === 'expired' ? 'The screening has started; this ticket has expired.' : 'This ticket is invalid to use.' }}
+          {{ status === 'valid' ? (ticket.kind === 'voucher' ? 'Show this QR code when redeeming your voucher.' : 'Show your QR-code at the entrance.') : reason === 'expired' ? 'The screening has started; this ticket has expired.' : 'This ticket is invalid to use.' }}
         </p>
 
         <dl class="ticket-check-details">
+          <div v-if="ticket.details.description">
+            <dt>Description</dt>
+            <dd>{{ ticket.details.description }}</dd>
+          </div>
           <div v-if="ticket.details.cinema">
             <dt>Cinema</dt>
             <dd>{{ ticket.details.cinema }}<span v-if="ticket.details.city">, {{ ticket.details.city }}</span></dd>
