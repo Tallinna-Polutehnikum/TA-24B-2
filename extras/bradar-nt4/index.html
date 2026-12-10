@@ -1,0 +1,518 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <title>Retro Bradar Cinema</title>
+  <link rel="stylesheet" type="text/css" href="nt4.css">
+  <script language="JavaScript">
+<!--
+var movies = new Array(
+  { title:"Crime Patrol", genre:"Action", year:"2024", length:"90", image:"assets/poster1.jpg", description:"A cop rises to Delta Force rank and sets out to save the country from terrorists.", trailer:"" },
+  { title:"Crime Patrol 2: Drug Wars", genre:"Action", year:"2025", length:"90", image:"assets/poster2.jpg", description:"The cartel is spreading drugs across the country. Only you know how to stop them.", trailer:"https://www.youtube.com/watch?v=qZ5h9foGi24" },
+  { title:"Rain Man", genre:"Drama", year:"1988", length:"134", image:"assets/poster3.jpg", description:"Two brothers take a journey together after discovering an unexpected family inheritance.", trailer:"https://www.youtube.com/watch?v=rrTQEP41NL4" },
+  { title:"Pokemon: The First Movie", genre:"Adventure", year:"1998", length:"96", image:"assets/poster4.jpg", description:"Witness the legendary battle between Mewtwo and the mythical Pokemon Mew.", trailer:"https://www.youtube.com/watch?v=hX-NHafvY5I" },
+  { title:"1917", genre:"Drama / War", year:"2019", length:"119", image:"assets/poster5.jpg", description:"Two soldiers cross enemy territory on a mission to save hundreds of lives.", trailer:"https://www.youtube.com/watch?v=UcmZN0Mbl04" },
+  { title:"Re:Zero Tallinn Edition", genre:"Anime", year:"2023", length:"67", image:"assets/poster6.jpg", description:"A special Tallinn edition. Did you say stairs? Feel the aura.", trailer:"" }
+);
+var cinemas = new Array("InterPlex Cinema", "Shaffer Cinema", "In Cinematico", "Apollyon Cinema", "CinemaCubed", "HowToCinema");
+var addresses = new Array("Deckadensa 26", "Fletcher 14", "Corvus 113", "Sabra-Barenza 11", "Great Cinderolla 57", "Havarenko 88");
+var dates = new Array();
+var monthNames = new Array("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");
+var dailyTimes = new Array(
+  new Array("14:00", "17:30", "20:00"),
+  new Array("13:30", "16:45", "19:30"),
+  new Array("14:15", "17:00", "20:15")
+);
+var localRatings = new Array("", "", "", "", "", "");
+
+function element(id) {
+  if (document.all) return document.all[id];
+  if (document.getElementById) return document.getElementById(id);
+  return null;
+}
+
+function drawMovies() {
+  var output = '<table class="movie-grid" width="100%" cellpadding="0" cellspacing="0">';
+  var i;
+  var column;
+  for (i = 0; i < movies.length; i += 2) {
+    output += '<tr>';
+    for (column = 0; column < 2; column++) {
+      var index = i + column;
+      if (index >= movies.length) {
+        output += '<td width="50%">&nbsp;</td>';
+      } else {
+        output += '<td width="50%" valign="top" class="movie-grid-cell">';
+        output += '<table class="movie-card" id="movie' + index + '" width="100%" cellpadding="8" cellspacing="0"><tr>';
+        output += '<td class="poster-cell" width="128" valign="top"><img src="' + movies[index].image + '" width="120" height="175" alt="Movie poster"></td>';
+        output += '<td class="movie-copy" valign="top"><b class="movie-title">' + movies[index].title + '</b><br>';
+        output += '<font class="movie-meta">' + movies[index].genre + ' | ' + movies[index].year + ' | ' + movies[index].length + ' min</font><br>';
+        output += '<font class="movie-rating">' + (localRatings[index] == "" ? 'Not rated yet' : 'Your rating: ' + localRatings[index] + '/10') + '</font>';
+        output += '<p class="movie-description">' + movies[index].description + '</p>';
+        output += '<a class="movie-action-primary" href="#booking" onclick="chooseMovie(' + index + ')">Choose showtime</a><br><br>';
+        output += '<a class="movie-action-secondary" href="#movieDetailPanel" onclick="movieDetails(' + index + ')">Movie details</a>';
+        output += '</td></tr></table></td>';
+      }
+    }
+    output += '</tr>';
+  }
+  output += '</table>';
+  element("movieList").innerHTML = output;
+}
+
+function chooseMovie(index) {
+  var select = element("movieChoice");
+  if (select) select.selectedIndex = index;
+}
+
+function movieDetails(index) {
+  var output = '<b>' + movies[index].title + '</b><br>';
+  output += movies[index].genre + ' | ' + movies[index].year + ' | ' + movies[index].length + ' minutes';
+  output += '<p>' + movies[index].description;
+  output += '<p><b>Your rating:</b> ';
+  output += '<select id="ratingChoice"><option value="">Choose 1 to 10</option>';
+  var score;
+  for (score = 1; score <= 10; score++) {
+    output += '<option value="' + score + '">' + score + ' / 10</option>';
+  }
+  output += '</select> <input type="button" value="Save rating for this visit" onclick="saveMovieRating(' + index + ')">';
+  output += '<div id="ratingMessage">';
+  if (localRatings[index] != "") output += 'Your current local rating: ' + localRatings[index] + '/10.';
+  output += '</div>';
+  if (movies[index].trailer != "") {
+    output += '<p><a href="' + movies[index].trailer + '" target="_blank">Open trailer on YouTube</a>';
+  }
+  output += '<p><a href="#booking" onclick="chooseMovie(' + index + ')">Book this movie</a>';
+  element("movieDetailPanel").innerHTML = output;
+  element("movieDetailPanel").style.display = "block";
+}
+
+function saveMovieRating(index) {
+  var choice = element("ratingChoice");
+  if (!choice || choice.value == "") {
+    alert("Choose a rating from 1 to 10 first.");
+    return;
+  }
+  localRatings[index] = choice.value;
+  element("ratingMessage").innerHTML = "Saved for this visit: " + choice.value + "/10.";
+  drawMovies();
+  filterMovies();
+}
+
+function filterMovies() {
+  var box = element("movieSearch");
+  var query = box.value.toLowerCase();
+  var genre = element("genreChoice").value.toLowerCase();
+  var i;
+  for (i = 0; i < movies.length; i++) {
+    var title = movies[i].title.toLowerCase();
+    var card = element("movie" + i);
+    var movieGenre = movies[i].genre.toLowerCase();
+    var matchesTitle = query == "" || title.indexOf(query) >= 0;
+    var matchesGenre = genre == "all" || movieGenre.indexOf(genre) >= 0;
+    if (card) card.style.display = (matchesTitle && matchesGenre) ? "" : "none";
+  }
+}
+
+function chooseGenre(value) {
+  element("genreChoice").value = value;
+  filterMovies();
+  return false;
+}
+
+function updateCinema() {
+  var cinema = element("cinemaChoice");
+  var address = element("cinemaAddress");
+  if (cinema && address) address.innerHTML = addresses[cinema.selectedIndex];
+}
+
+function setDates() {
+  var dateChoice = element("dateChoice");
+  var i;
+  for (i = 0; i < 3; i++) {
+    var date = new Date();
+    date.setDate(date.getDate() + i);
+    dates[i] = date.getDate() + " " + monthNames[date.getMonth()] + " " + date.getFullYear();
+    dateChoice.options[i].text = dates[i];
+  }
+}
+
+function updateSchedule() {
+  var dateChoice = element("dateChoice");
+  var cinemaChoice = element("cinemaChoice");
+  var dateIndex = dateChoice.selectedIndex;
+  var cinemaIndex = cinemaChoice.selectedIndex;
+  var output = '<b>' + dates[dateIndex] + ' - ' + cinemas[cinemaIndex] + '</b><br>';
+  var i;
+  for (i = 0; i < dailyTimes[dateIndex].length; i++) {
+    output += '<input type="radio" name="showTime" value="' + dailyTimes[dateIndex][i] + '"> ';
+    output += dailyTimes[dateIndex][i] + '&nbsp;&nbsp;';
+  }
+  element("scheduleList").innerHTML = output;
+}
+
+function drawCinemas() {
+  var output = '<table class="cinema-list" width="100%" cellpadding="6" cellspacing="0">';
+  var i;
+  for (i = 0; i < cinemas.length; i++) {
+    output += '<tr><td><b>' + cinemas[i] + '</b><br>Tokmachka</td>';
+    output += '<td>' + addresses[i] + '</td><td>6 halls</td></tr>';
+  }
+  output += '</table>';
+  element("cinemaList").innerHTML = output;
+}
+
+function submitBooking() {
+  var movie = element("movieChoice");
+  var cinema = element("cinemaChoice");
+  var date = element("dateChoice");
+  var selectedTime = "";
+  var selectedSeats = "";
+  var fields = document.forms[0].elements;
+  var i;
+  for (i = 0; i < fields.length; i++) {
+    if (fields[i].name == "showTime" && fields[i].checked) selectedTime = fields[i].value;
+    if (fields[i].name == "seat" && fields[i].checked) {
+      if (selectedSeats != "") selectedSeats += ", ";
+      selectedSeats += fields[i].value;
+    }
+  }
+  if (selectedTime == "" || selectedSeats == "") {
+    alert("Please choose a show time and at least one seat.");
+    return false;
+  }
+  element("bookingResult").innerHTML = "<b>Reservation preview</b><br>" +
+    movies[movie.selectedIndex].title + "<br>" +
+    cinemas[cinema.selectedIndex] + " - " + dates[date.selectedIndex] + " - " + selectedTime + "<br>" +
+    "Seats: " + selectedSeats + "<br><br>This is a local demo. No payment or reservation was made.";
+  element("bookingResult").style.display = "block";
+  return false;
+}
+
+function submitClubApplication() {
+  var name = element("clubName").value;
+  var email = element("clubEmail").value;
+  var atPosition = email.indexOf("@");
+  var dotPosition = email.lastIndexOf(".");
+  if (name.replace(/^\s+|\s+$/g, "") == "" || atPosition < 1 || dotPosition < atPosition + 2 || dotPosition == email.length - 1) {
+    alert("Enter your name and a valid email address.");
+    return false;
+  }
+  element("clubResult").innerHTML = "<b>Application preview complete.</b><br>No information was sent or saved. This is an offline demonstration.";
+  element("clubResult").style.display = "block";
+  return false;
+}
+// -->
+</script>
+</head>
+<body onload="drawMovies(); updateCinema(); setDates(); updateSchedule(); drawCinemas()">
+<a name="top"></a>
+<table class="window" align="center" cellpadding="0" cellspacing="0"
+ width="96%">
+  <tbody>
+    <tr>
+      <td class="titlebar">
+      <table cellpadding="0" cellspacing="0" width="100%">
+        <tbody>
+          <tr>
+            <td><small><span style="font-weight: bold;">Retro Bradar Cinema</span></small><br>
+            </td>
+            <td align="right"><small><span class="window-button">Hide</span>
+            <span class="window-button">Minimize/Maximize</span> <span class="window-button">Close</span></small></td>
+          </tr>
+        </tbody>
+      </table>
+      </td>
+    </tr>
+    <tr>
+      <td class="toolbar">
+      <table cellpadding="2" cellspacing="0" width="100%">
+        <tbody>
+          <tr>
+            <td class="brand-cell" width="245"> <a href="#top"><img src="assets/bradar-logo.png" alt="Bradar logo" height="38" width="38"></a>
+            <a style="font-style: italic;" class="brand-name" href="#top"><span>RETRO</span> BRADAR <span>CINEMA</span></a> </td>
+            <td class="main-navigation" align="right"> <a class="tool-button" href="#movies">Movies</a> <a class="tool-button" href="#booking">Buy tickets</a> <a class="tool-button" href="aboutus.html">About Us</a> <a class="tool-button" href="#club">Bradar Club</a> <a class="tool-button" href="#vouchers">Vouchers</a> </td>
+          </tr>
+        </tbody>
+      </table>
+      </td>
+    </tr>
+    <tr>
+      <td class="content">
+      <table cellpadding="8" cellspacing="0" width="100%">
+        <tbody>
+          <tr>
+            <td valign="top"> <a name="welcome"></a>
+            <table style="width: 1186px; height: 490px;" class="welcome" cellpadding="12" cellspacing="0">
+              <tbody>
+                <tr>
+                  <td class="hero-image"><img style="width: 1182px; height: 273px;" src="assets/banner1.jpg" alt="Bradar Cinema featured movie banner"></td>
+                </tr>
+                <tr>
+                  <td class="hero-copy"> <font class="hero-tag">NOW IN THEATERS</font>
+                  <h1>Bradar Cinema</h1>
+                  <p>Your next movie night starts here. Discover films, find a cinema and choose a showtime.</p>
+                  <a class="primary-button" href="#movies">See movies</a>&nbsp;
+                  <a class="secondary-button" href="#booking">Choose showtime</a> </td>
+                </tr>
+              </tbody>
+            </table>
+            <a name="movies"></a>
+            <table class="section-heading" cellpadding="0" cellspacing="0" width="100%">
+              <tbody>
+                <tr>
+                  <td>
+                  <h2>Top Movies</h2>
+                  </td>
+                  <td class="section-note" align="right">NOW IN CINEMAS<br>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p style="text-align: center;">Search Movies: <input id="movieSearch" size="28" onkeyup="filterMovies()" onchange="filterMovies()" type="text">
+            <select id="genreChoice" onchange="filterMovies()">
+            <option value="all">All genres</option>
+            <option value="action">Action</option>
+            <option value="adventure">Adventure</option>
+            <option value="drama">Drama</option>
+            <option value="war">War</option>
+            <option value="anime">Anime</option>
+            </select>
+            <input value="Clear" onclick="element('movieSearch').value=''; element('genreChoice').selectedIndex=0; filterMovies()" type="button"> </p>
+            <p class="genre-links"> 
+			<a href="#movies" onclick="return chooseGenre('all')">All</a> 
+			<a href="#movies" onclick="return chooseGenre('action')">Action</a> 
+			<a href="#movies" onclick="return chooseGenre('adventure')">Adventure</a> 
+			<a href="#movies" onclick="return chooseGenre('drama')">Drama</a> 
+			<a href="#movies" onclick="return chooseGenre('war')">War</a> 
+			<a href="#movies" onclick="return chooseGenre('anime')">Anime</a> </p>
+            <div style="text-align: center;" id="movieList">
+            <p>Loading movie list...</p>
+            </div>
+            <div id="movieDetailPanel" class="detail-panel" style="display: none;"></div>
+            <a name="classic"></a>
+            <h2>Classic Movies</h2>
+            <table cellpadding="0" cellspacing="8" width="100%">
+              <tbody>
+                <tr>
+                  <td valign="top" width="50%">
+                  <table class="movie-card" cellpadding="8" cellspacing="0" width="100%">
+                    <tbody>
+                      <tr>
+                        <td class="poster-cell" width="128"><img src="assets/poster3.jpg" alt="Rain Man poster" height="175" width="120"></td>
+                        <td valign="top"><b class="movie-title">Rain Man</b><br>
+                        <font class="movie-meta">Drama | 1988 | 134 min</font>
+                        <p class="movie-description">An acclaimed story about two brothers and an unexpected journey.</p>
+                        <div style="text-align: right;"><a class="movie-action-primary" href="#booking" onclick="chooseMovie(2)">Choose showtime</a></div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  </td>
+                  <td valign="top" width="50%">
+                  <table class="movie-card" cellpadding="8" cellspacing="0" width="100%">
+                    <tbody>
+                      <tr>
+                        <td class="poster-cell" width="128"><img src="assets/poster4.jpg" alt="Pokemon poster" height="175" width="120"></td>
+                        <td valign="top"><b class="movie-title">Pokemon: The First Movie</b><br>
+                        <font class="movie-meta">Adventure | 1998 | 96 min</font>
+                        <p class="movie-description">The legendary battle between Mewtwo and Mew.</p>
+                        <div style="text-align: right;"><a class="movie-action-primary" href="#booking" onclick="chooseMovie(3)">Choose showtime</a></div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <a name="booking"></a>
+            <h2>Buy Tickets</h2>
+            <table style="text-align: left; margin-left: auto; margin-right: auto;" class="panel" cellpadding="8" cellspacing="0" width="100%">
+              <tbody>
+                <tr>
+                  <td>
+                  <div style="text-align: center;"> </div>
+                  <form onsubmit="return submitBooking()">
+                    <div style="text-align: center;"> <b>1. Select a movie<br>
+                    </b></div>
+                    <div style="text-align: center;">
+                    <select id="movieChoice">
+                    <option>Crime Patrol</option>
+                    <option>Crime Patrol 2: Drug Wars</option>
+                    <option>Rain Man</option>
+                    <option>Pokemon: The First Movie</option>
+                    <option>1917</option>
+                    <option>Re:Zero Tallinn Edition</option>
+                    </select>
+                    </div>
+                    <div style="text-align: center;"><b><br> 2. Select a cinema</b><br>
+                    </div>
+                    <div style="text-align: center;"> <span id="cinemaAddress">Cinema Address: Deckadensa 26 &nbsp;</span>
+                    <select id="cinemaChoice" onchange="updateCinema(); updateSchedule()">
+                    <option>InterPlex Cinema</option>
+                    <option>Shaffer Cinema</option>
+                    <option>In Cinematico</option>
+                    <option>Apollyon Cinema</option>
+                    <option>CinemaCubed</option>
+                    <option>HowToCinema</option>
+                    </select> &nbsp; <span id="cinemaAddress"></span><b><br>
+                    <br> 3. Select a date</b><br>
+                    </div>
+                    <p style="text-align: center;">
+                    <select id="dateChoice" onchange="updateSchedule()">
+                    <option>06 December 2026</option>
+                    <option>07 December 2026</option>
+                    <option>08 December 2026</option>
+                    <option>09 January 2027</option>
+                    <option>12 January 2027</option>
+                    <option>13 January 2027</option>
+                    </select>
+                    </p>
+                    <p style="text-align: center;"><b>4. Select a show time</b><br>
+                    </p>
+                    <div id="scheduleList"></div>
+                    <div style="text-align: center;"><b>5. Select seats<br>
+                    <br>
+                    </b></div>
+                    <div style="text-align: center;"> <big style="font-weight: bold;"><big><big><font size="2"><big><big><big>SCREEN VIEW</big></big></big></font></big></big></big><br>
+                    </div>
+                    <p>
+                    <table style="width: 1161px; height: 104px;" class="seats" cellpadding="4" cellspacing="3">
+                      <tbody>
+                        <tr>
+                          <td>A</td>
+                          <td style="text-align: center;"><input name="seat" value="A1" type="checkbox">1</td>
+                          <td><input name="seat" value="A2" type="checkbox">2</td>
+                          <td><input name="seat" value="A3" type="checkbox">3</td>
+                          <td><input name="seat" value="A4" type="checkbox">4</td>
+                          <td><input name="seat" value="A5" type="checkbox">5</td>
+                          <td><input name="seat" value="A6" type="checkbox">6</td>
+                          <td><input name="seat" value="A7" type="checkbox">7</td>
+                          <td style="text-align: center;"><input name="seat" value="A8" type="checkbox">8</td>
+                        </tr>
+                        <tr>
+                          <td>B</td>
+                          <td><input name="seat" value="B1" type="checkbox">1</td>
+                          <td><input name="seat" value="B2" type="checkbox">2</td>
+                          <td style="text-align: center;"><input name="seat" value="B3" type="checkbox">3</td>
+                          <td style="text-align: center;"><input name="seat" value="B4" type="checkbox">4</td>
+                          <td style="text-align: center;"><input name="seat" value="B5" type="checkbox">5</td>
+                          <td style="text-align: center;"><input name="seat" value="B6" type="checkbox">6</td>
+                          <td style="text-align: center;"><input name="seat" value="B7" type="checkbox">7</td>
+                          <td style="text-align: center;"><input name="seat" value="B8" type="checkbox">8</td>
+                        </tr>
+                        <tr>
+                          <td>C</td>
+                          <td><input name="seat" value="C1" type="checkbox">1</td>
+                          <td><input name="seat" value="C2" type="checkbox">2</td>
+                          <td style="text-align: center;"><input name="seat" value="C3" type="checkbox">3</td>
+                          <td style="text-align: center;"><input name="seat" value="C4" type="checkbox">4</td>
+                          <td style="text-align: center;"><input name="seat" value="C5" type="checkbox">5</td>
+                          <td style="text-align: center;"><input name="seat" value="C6" type="checkbox">6</td>
+                          <td style="text-align: center;"><input name="seat" value="C7" type="checkbox">7</td>
+                          <td style="text-align: center;"><input name="seat" value="C8" type="checkbox">8</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    </p>
+                    <div style="text-align: center;"> </div>
+                    <p style="text-align: right;"><input class="primary-button" value="Preview reservation" type="submit"> <input value="Clear choices" type="reset"> </p>
+                    <div id="bookingResult" class="result" style="display: none;"></div>
+                  </form>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <a name="vouchers"></a>
+            <h2>Gift Vouchers</h2>
+            <p class="section-note">Give someone a cinema visit with a Bradar gift voucher.</p>
+            <table class="voucher-grid" cellpadding="0" cellspacing="4" width="100%">
+              <tbody>
+                <tr>
+                  <td><img src="assets/10euro.png" alt="10 EUR voucher" height="350" width="100%"><b>10 EUR Gift Card</b></td>
+                  <td><img src="assets/20euro.png" alt="20 EUR voucher" height="350" width="100%"><b>20 EUR Gift Card</b></td>
+                  <td><img src="assets/50euro.png" alt="50 EUR voucher" height="350" width="100%"><b>50 EUR Gift Card</b></td>
+                  <td><img src="assets/family.png" alt="Family voucher" height="350" width="100%"><b>Family Voucher</b></td>
+                </tr>
+                <tr>
+                  <td><img src="assets/friends.png" alt="Friends voucher" height="350" width="100%"><b>Friends Voucher</b></td>
+                  <td><img src="assets/school.png" alt="School voucher" height="350" width="100%"><b>School Voucher</b></td>
+                  <td><img src="assets/lonewanderer.png" alt="Lone Wanderer voucher" height="350" width="100%"><b>A Lone wanderer Voucher</b></td>
+                  <td style="font-weight: bold;" class="voucher-note"><i><br>
+                  <br>
+                  <br>
+                  <br>
+                  <br>
+                  <br>
+                  <br>
+                  <br>
+                  <br>
+                  <br>
+                  <br>
+                  <big><big>Coming Soon new vouchers!<br> Gonna be new releases soon!</big></big></i></td>
+                </tr>
+              </tbody>
+            </table>
+            <a name="club"></a>
+            <h2>Bradar Club</h2>
+            <table class="panel" cellpadding="8" cellspacing="0" width="100%">
+              <tbody>
+                <tr>
+                  <td>
+                  <div style="text-align: center;"><span style="font-weight: bold;"> Bradar Club</span><span style="font-weight: bold;">®</span><span style="font-weight: bold;"> Card</span><span style="font-weight: bold;"></span><span style="font-weight: bold;"> </span>is our cinema membership that provides future to movie services. <br> Members can use a club card and receive special offers from every single movie and other stuff. </div>
+                  <p style="text-align: center;"><big><big><b>Bradar Club Card membership application</b></big></big><br>
+                  </p>
+                  <form onsubmit="return submitClubApplication()">
+                    <div style="text-align: center;"> <span style="font-weight: bold;">Name</span>: <input id="clubName" size="24" type="text"><br>
+                    </div>
+                    <br>
+                    <div style="text-align: center;"> <span style="font-weight: bold;">Email</span>: 
+					<input id="clubEmail" size="24" type="text"><br>
+                    </div>
+                    <br>
+                    <div style="text-align: center;"><span style="font-weight: bold;"> Card type</span>:
+                    <select id="clubCardType">
+                    <option>Digital card (need to wait 2 hours for verification) </option>
+                    <option>Physical card (need to wait 2-3 days for delivery and preparation) </option>
+                    </select>
+                    </div>
+                    <p style="text-align: center; font-weight: bold;"><big><input value="Preview application" type="submit"> </big></p>
+                    <div id="clubResult" class="result" style="display: none;"></div>
+                  </form>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <a name="cinemas"></a>
+            <h2>Cinema Directory</h2>
+            <table style="text-align: left; margin-left: auto; margin-right: auto;" class="panel" cellpadding="8" cellspacing="0" width="100%">
+              <tbody>
+                <tr>
+                  <td>
+                  <div style="text-align: center;"> All six cinemas are listed in the Tokmachka town. <br> 
+				  Select a cinema in the ticket form to view its address and sample showtimes.
+				  </div>
+                  <p></p>
+                  <div id="cinemaList"></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table> 
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      </td>
+    </tr>
+    <tr>
+      <td class="statusbar"><span style="font-weight: bold;">The Retro Version was made by Samir "Miles" Cibis
+	  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+      </span>
+	  <span style="font-weight: bold;">(c) Bradar Cinema 2026. All Rights Received. </span><br>
+      </td>
+    </tr>
+  </tbody>
+</table>
+</body>
+</html>
