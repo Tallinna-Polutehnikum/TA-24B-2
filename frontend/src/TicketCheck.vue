@@ -16,6 +16,7 @@ const qrValue = computed(() => getTicketUrl(String(route.params.code)))
 const statusMessage = computed(() => {
   if (status.value === 'valid') return 'TICKET IS ACTIVE'
   if (reason.value === 'already-used') return 'TICKET HAS BEEN ALREARY USED'
+  if (reason.value === 'expired') return 'TICKET HAS EXPIRED'
   if (status.value === 'invalid') return 'TICKET IS UNAVAILABLE OR INACTIVE'
   if (status.value === 'error') return 'FAILED TO VERIFY TICKET'
   return 'CHECKING TICKET…'
@@ -82,7 +83,7 @@ onMounted(async () => {
       <template v-else-if="ticket">
         <h1 class="ticket-check-title">{{ ticket.title }}</h1>
         <p class="ticket-check-message">
-          {{ status === 'valid' ? 'Show your QR-code at the entrance.' : 'This ticket is invalid to use.' }}
+          {{ status === 'valid' ? 'Show your QR-code at the entrance.' : reason === 'expired' ? 'The screening has started; this ticket has expired.' : 'This ticket is invalid to use.' }}
         </p>
 
         <dl class="ticket-check-details">
