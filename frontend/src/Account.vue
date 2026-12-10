@@ -68,7 +68,7 @@ function formatCode(code) {
 }
 
 function ticketUrl(order) {
-  return order.kind === 'ticket' ? getTicketUrl(order.code) : order.code
+  return getTicketUrl(order.code)
 }
 
 const printingCode = ref('')
