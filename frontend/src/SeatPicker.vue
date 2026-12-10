@@ -369,7 +369,7 @@ watch(selectedDate, () => {
   selectedSeats.value = []
 })
 
-watch(selectedScreening.value?.id, () => {
+watch(() => selectedScreening.value?.id, () => {
   editorOpen.value = false
   selectedSeats.value = []
   fetchScreeningSeats()
@@ -488,7 +488,7 @@ watch(selectedScreening.value?.id, () => {
           <div class="seats">
             <div v-for="row in rows" :key="row" class="seat-row">
               <span class="row-number">{{ row }}</span>
-              <button v-for="seat in seatsPerRow" :key="`${row}-${seat}`" class="seat" :class="{ selected: !editorOpen && isSelected(row, seat), occupied: isOccupied(row, seat), editing: editorOpen}" :disabled="loadingSeats || savingSeats || !!seatError || (!editorOpen && isOccupied(row, seat))" :aria-label="`Row ${row}, seat ${seat}`" type="button" @click="editorOpen ? editSeat(row, seat) : toggleSeat(row, seat)">{{ seat }}</button>
+              <button v-for="seat in seatsPerRow" :key="`${row}-${seat}`" class="seat" :class="{ selected: !editorOpen && isSelected(row, seat), occupied: isOccupied(row, seat), editing: editorOpen}" :disabled="loadingSeats || savingSeats || !!seatError || (!editorOpen && isOccupied(row, seat))" :aria-label="`Row ${row}, seat ${seat}${isOccupied(row, seat) ? ', occupied' : ''}`" type="button" @click="editorOpen ? editSeat(row, seat) : toggleSeat(row, seat)">{{ seat }}</button>
               <span class="row-number">{{ row }}</span>
             </div>
           </div>

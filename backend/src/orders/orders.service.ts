@@ -110,7 +110,18 @@ export class OrdersService {
         throw new BadRequestException('This screening is already started');
       }
 
-      const taken = new Set(screening.blockedSeats ?? []);
+      const existingOrders = await tem.find(
+        TicketOrder,
+        { kind: 'ticket', screeningId: screening.id },
+        { fields: ['details'] },
+      );
+      const purchasedSeats = existingOrders.flatMap(order => {
+        const seats = order.details.seats;
+        return Array.isArray(seats)
+          ? seats.filter((seat): seat is string => typeof seat === 'string' && /^[1-7]-(10|[1-9])$/.test(seat))
+          : [];
+      });
+      const taken = new Set([...(screening.blockedSeats ?? []), ...purchasedSeats]);
       if (keys.some(key => taken.has(key))) {
         throw new ConflictException('Some of the selected seats were just taken. Please choose other seats.');
       }
