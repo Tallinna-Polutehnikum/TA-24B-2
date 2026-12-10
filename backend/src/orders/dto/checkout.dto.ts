@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsDefined,
   IsEmail,
   IsIn,
   IsInt,
@@ -85,6 +86,7 @@ export class CheckoutDto {
   @IsIn(FIXED_VOUCHER_KEYS)
   voucherKey?: (typeof FIXED_VOUCHER_KEYS)[number];
 
+  @IsDefined()
   @ValidateNested()
   @Type(() => CardDto)
   card!: CardDto;
