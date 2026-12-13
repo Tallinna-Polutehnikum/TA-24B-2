@@ -257,4 +257,4 @@
 ## 13.12.2026
 - Extended Bradar Cinema Software CLI with 3 new commands: bc docker, bc restart & bc switch
 - Made e-mail ticket sender with embedded QR-code (Still unfinished and might not work!)
-- Updated 'About Us' page with some info about Bradar Club
+- Updated 'Bradar Club' page with some info about Bradar Club
