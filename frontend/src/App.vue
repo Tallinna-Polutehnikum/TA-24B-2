@@ -124,6 +124,8 @@ const menuTrackIndex = ref(0);
 const menuVolume = ref(0.3);
 const logoAudio = ref(null);
 const musicEnabled = ref(false);
+const musicAutoplayEnabled = ref(true);
+const musicManuallyToggled = ref(false);
 const musicError = ref('');
 const introVisible = ref(true);
 const introFading = ref(false);
@@ -208,6 +210,9 @@ async function startMenuMusic() {
 function toggleMenuMusic() {
   const audio = menuAudio.value;
   if (!audio) return;
+  musicManuallyToggled.value = true;
+  musicAutoplayEnabled.value = !musicEnabled.value;
+  localStorage.setItem('bradar-music-enabled', String(musicAutoplayEnabled.value));
   if (musicEnabled.value) {
     audio.pause();
     musicEnabled.value = false;
@@ -290,7 +295,7 @@ function finishBrandIntro() {
     document.body.style.overflow = introPreviousBodyOverflow.value;
     introBodyLocked.value = false;
     audio?.pause();
-    void startMenuMusic();
+    if (musicAutoplayEnabled.value && !musicManuallyToggled.value) void startMenuMusic();
   }, 900));
 }
 
@@ -757,6 +762,8 @@ onMounted(async () => {
   window.addEventListener('keydown', handleModalKeydown);
   window.addEventListener('keydown', handleArrowNavigation);
   logoStyle.value = localStorage.getItem('bradar-logo-style') === 'old' ? 'old' : 'new';
+  const savedMusicPreference = localStorage.getItem('bradar-music-enabled');
+  musicAutoplayEnabled.value = savedMusicPreference !== 'false';
   if (activePageName.value === 'ticketCheck') {
     introVisible.value = false;
     siteContentVisible.value = true;

@@ -279,3 +279,4 @@
 - Added categories in setting menu.
 - Added music volume mixer with an option to switch music
 - Upgraded Bradar Club Registration design
+- Added local player settings to save mute/play state. 
