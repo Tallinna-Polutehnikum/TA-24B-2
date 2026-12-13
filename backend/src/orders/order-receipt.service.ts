@@ -75,7 +75,15 @@ export class OrderReceiptService {
 
   async send(order: TicketOrder, locale: ReceiptLocale): Promise<'sent' | 'unavailable' | 'failed'> {
     const { SMTP_URL, RECEIPT_FROM, TICKET_BASE_URL } = process.env;
-    if (!SMTP_URL || !RECEIPT_FROM || (order.kind === 'ticket' && !TICKET_BASE_URL)) {
+    const requiredSettings = { SMTP_URL, RECEIPT_FROM };
+    const missingSettings = Object.entries(requiredSettings)
+      .filter(([, value]) => !value?.trim())
+      .map(([name]) => name);
+    if (order.kind === 'ticket' && !TICKET_BASE_URL?.trim()) {
+      missingSettings.push('TICKET_BASE_URL');
+    }
+    if (missingSettings.length) {
+      this.logger.warn(`Receipt delivery unavailable for order #${order.id}. Missing settings: ${missingSettings.join(', ')}`);
       return 'unavailable';
     }
 
@@ -174,7 +182,11 @@ export class OrderReceiptService {
       });
       return result.accepted.length ? 'sent' : 'failed';
     } catch (error) {
-      this.logger.warn(`Receipt delivery failed for order #${order.id} (${error instanceof Error ? error.name : 'unknown error'})`);
+      const code = error instanceof Error && 'code' in error ? error.code : undefined;
+      const reason = typeof code === 'string' && /^[A-Z0-9_]+$/.test(code)
+        ? code
+        : error instanceof Error ? error.name : 'unknown error';
+      this.logger.warn(`Receipt delivery failed for order #${order.id} (${reason})`);
       return 'failed';
     }
   }

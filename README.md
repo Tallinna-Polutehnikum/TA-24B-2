@@ -88,12 +88,13 @@ npm link
 Bradar Cinema CLI commands:
 ```text
 bc start   Open the mode selector
+bc docker  Open Docker Desktop (for Windows and macOS)
 bc dev     Start Developer Mode
 bc build   Start Build Mode
 bc stop    Stop the project
 bc restart Stop and relaunch the project in its last mode
 bc switch  Stop and relaunch the project in the other mode (build or dev)
-bc help    Show available commands
+bc help    Show all available commands
 ```
 
 The launcher saves the selected mode when the backend starts. Before using
@@ -101,6 +102,8 @@ The launcher saves the selected mode when the backend starts. Before using
 `bc start`, `bc dev`, or `bc build` to save a mode.
 
 If `bc` is not recognized after linking, open a new terminal and try again.
+
+Run `bc docker` and wait for Docker Desktop to show that the engine is running before starting the project.
 
 Run `npm run db:generate` from `backend` after changing entity definitions. Use
 `npm run db:check` to verify that the committed schema snapshot matches the entities.
@@ -179,4 +182,3 @@ npm run preview
 
 - [Software Requirements Specification](documentations/SRS%20Documentation.md)
 - [Update Log](update-log.md)
-- [Notes](documentations/notes.md)

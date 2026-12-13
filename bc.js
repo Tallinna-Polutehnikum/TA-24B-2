@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const command = process.argv[2] || "help";
@@ -38,6 +38,35 @@ function launch(mode) {
             console.error("Unsupported operating system.");
             process.exitCode = 1;
         }
+}
+
+function openDockerDesktop() {
+    if (platform === "darwin") {
+        run("open", ["-a", "Docker"]);
+        return;
+    }
+
+    if (platform !== "win32") {
+        reportError(new Error("bc docker is supported on Windows and macOS only."));
+        return;
+    }
+
+    const executable = [
+        process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Programs", "DockerDesktop"),
+        process.env.ProgramFiles && path.join(process.env.ProgramFiles, "Docker", "Docker")
+    ]
+        .filter(Boolean)
+        .map(directory => path.join(directory, "Docker Desktop.exe"))
+        .find(file => fs.existsSync(file));
+
+    if (!executable) {
+        reportError(new Error("Docker Desktop was not found in the default installation folders."));
+        return;
+    }
+
+    const desktop = spawn(executable, { detached: true, stdio: "ignore" });
+    desktop.once("error", reportError);
+    desktop.unref();
 }
 
 async function stop() {
@@ -130,6 +159,10 @@ switch (command) {
         launch("dev");
         break;
 
+    case "docker":
+        openDockerDesktop();
+        break;
+
     case "stop":
         stop().catch(reportError);
         break;
@@ -146,6 +179,7 @@ Bradar Cinema Software CLI
 Available commands:
 
 bc help     Show available commands
+bc docker   Open Docker Desktop (for Windows and macOS)
 bc start    Open the launcher
 bc build    Start Build Mode
 bc dev      Start Developer Mode
