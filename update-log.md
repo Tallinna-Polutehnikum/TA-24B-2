@@ -269,7 +269,7 @@
 
 ## 13.12.2026
 - Extended Bradar Cinema Software CLI with 3 new commands: bc docker, bc restart & bc switch
-- Made e-mail ticket sender with embedded QR-code (Still unfinished and might not work!)
+- Made e-mail ticket sender with embedded QR-code 
 - Updated 'Bradar Club' page with some info about Bradar Club
 - Refreshed 3D spinning card
 - Updated receipt page after the transaction
@@ -280,3 +280,4 @@
 - Added music volume mixer with an option to switch music
 - Upgraded Bradar Club Registration design
 - Added local player settings to save mute/play state. 
+- Made small graphical changes
