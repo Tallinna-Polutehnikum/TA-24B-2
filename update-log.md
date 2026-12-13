@@ -275,6 +275,7 @@
 - Updated receipt page after the transaction
 - Made some visual fixes
 - Added New Bradar Cinema startup screen
-- In settings, you now can choose between the old and new startup.
+- In settings, you now can choose between the old and new startup
 - Added categories in setting menu.
 - Added music volume mixer with an option to switch music
+- Upgraded Bradar Club Registration design

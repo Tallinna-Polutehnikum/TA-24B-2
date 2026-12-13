@@ -1,87 +1,214 @@
 .application-page {
-  max-width: 1000px;
+  width: min(100% - 48px, 960px);
   margin: 0 auto;
-  padding: 48px 24px 64px;
+  padding: clamp(32px, 6vw, 72px) 0 80px;
   color: var(--cinema-text);
   font-family: var(--cinema-font-body);
 }
+
 .application-header {
-  margin-bottom: 32px;
+  max-width: 760px;
+  margin-bottom: 36px;
 }
+
 .application-back {
   display: inline-flex;
   align-items: center;
-  margin-bottom: 24px;
+  gap: 6px;
+  margin-bottom: clamp(32px, 5vw, 52px);
   padding: 5px 10px;
-  border: 2px solid var(--cinema-muted);
+  border: 2px solid #aaa;
   border-radius: 8px;
-  background: transparent;
-  color: var(--cinema-text);
+  background: none;
+  color: #aaa;
   font: inherit;
   text-decoration: none;
-  transition: border-color .2s, color .2s;
-}
-.application-back:hover {
-  border-color: var(--cinema-text);
-  color: var(--cinema-text);
-}
-.application-header h1 {
-  margin: 0 0 8px;
-  font-family: var(--cinema-font-heading);
-}
-.application-header p {
-  margin: 0;
-  color: var(--cinema-muted);
+  transition: color .2s ease, border-color .2s ease;
 }
 
-.attention {
-  color: var(--cinema-muted);
-  margin:0;
-  font-size: small;
+.application-back span {
+  color: inherit;
+  transition: transform .2s ease;
 }
+
+.application-back:hover {
+  border-color: #fff;
+  color: #fff;
+}
+
+.application-back:hover span {
+  transform: translateX(-3px);
+}
+
+:root[data-theme="light"] .application-back {
+  border-color: var(--cinema-border);
+  color: var(--cinema-text);
+}
+
+:root[data-theme="light"] .application-back:hover {
+  border-color: var(--cinema-border);
+  background: #e9edf5;
+  color: var(--cinema-text);
+}
+
+.application-eyebrow,
+.application-step {
+  margin: 0;
+  color: #3d77f3;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.application-eyebrow {
+  margin-bottom: 14px;
+}
+
+.application-eyebrow span,
+.application-step span {
+  color: var(--cinema-muted);
+  opacity: .7;
+}
+
+.application-header h1 {
+  max-width: 700px;
+  margin: 0;
+  font-family: var(--cinema-font-heading);
+  font-size: clamp(38px, 6.5vw, 68px);
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.application-header h1 span {
+  color: var(--cinema-accent);
+}
+
+.application-header .manual {
+  max-width: 52ch;
+  margin: 18px 0 0;
+  color: var(--cinema-muted);
+  font-size: clamp(15px, 1.8vw, 17px);
+  line-height: 1.65;
+}
+
 .application-form {
   display: grid;
-  gap: 20px;
-  box-sizing: border-box;
+  gap: 30px;
   width: 100%;
-  max-width: 890px;
-  height: auto;
-  padding: 28px;
+  padding: clamp(22px, 4vw, 40px);
   border: 1px solid var(--cinema-border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--cinema-surface);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 18%);
 }
-.application-form label {
+
+.application-form-heading {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.application-step {
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+
+.application-form-heading h2 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 28px);
+  letter-spacing: -.025em;
+}
+
+.application-fields {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 18px;
+}
+
+.application-fields label {
+  display: grid;
+  min-width: 0;
+  gap: 9px;
   color: var(--cinema-text);
   font-size: 14px;
+  font-weight: 600;
 }
-.application-form input {
+
+.field-label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+}
+
+.field-required {
+  color: #ef4444;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.field-optional {
+  margin-left: auto;
+  color: var(--cinema-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.application-form input:not([type="radio"]) {
   width: 100%;
-  box-sizing: border-box;
-  padding: 12px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 14px;
   border: 1px solid var(--cinema-border);
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--cinema-page);
   color: var(--cinema-text);
   font: inherit;
-}
-.application-form input:focus {
-  outline: 2px solid var(--cinema-accent);
-  outline-offset: 1px;
-}
-.application-form .continue-button {
-  justify-self: start;
-}
-.application-notice {
-  margin: 0;
-  color: var(--cinema-muted);
-  font-size: 14px;
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
 }
 
-.application-form .group-label {
-  display: block;
+.application-form input::placeholder {
+  color: var(--cinema-muted);
+  opacity: .65;
+}
+
+.application-form input:not([type="radio"]):hover {
+  border-color: color-mix(in srgb, var(--cinema-accent) 55%, var(--cinema-border));
+}
+
+.application-form input:not([type="radio"]):focus {
+  border-color: var(--cinema-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cinema-accent) 22%, transparent);
+}
+
+.application-card-options {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.application-card-options legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--cinema-text);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.attention {
+  margin: 0 0 8px;
+  color: var(--cinema-muted);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .radio-group {
@@ -90,115 +217,198 @@
   gap: 12px;
 }
 
-.manual {
-  gap: 12px;
-}
-
 .radio-label {
+  position: relative;
   display: flex;
   align-items: center;
+  gap: 13px;
   min-width: 0;
-  min-height: 44px;
-  box-sizing: border-box;
-  padding: 12px;
+  min-height: 80px;
+  padding: 16px;
   border: 1px solid var(--cinema-border);
-  border-radius: 4px;
+  border-radius: 10px;
   background: var(--cinema-page);
   color: var(--cinema-text);
-  font: inherit;
   cursor: pointer;
-  user-select: none;
-  transition: border-color .2s ease, background-color .2s ease;
-}
-.application-form .radio-label {
-  display: flex;
+  transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
 }
 
-.radio-label input {
+.application-form .radio-label input[type="radio"] {
   position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
   opacity: 0;
-  cursor: pointer;
+  clip: rect(0, 0, 0, 0);
 }
-.radio-label:focus-within {
-  outline: 2px solid var(--cinema-accent);
-  outline-offset: 2px;
-}
+
 .radio-label:has(input:checked) {
   border-color: var(--cinema-accent);
+  background: color-mix(in srgb, var(--cinema-accent) 12%, var(--cinema-page));
+  box-shadow: inset 0 0 0 1px var(--cinema-accent);
 }
+
 .radio-label:hover {
   border-color: var(--cinema-accent);
 }
 
+.radio-label:focus-within {
+  outline: 2px solid var(--cinema-accent);
+  outline-offset: 3px;
+}
+
 .custom-radio {
-  height: 18px;
-  width: 18px;
-  flex: 0 0 18px;
-  box-sizing: border-box;
-  background-color: var(--cinema-page);
-  border: 1px solid var(--cinema-border);
-  border-radius: 50%;
-  margin-right: 8px;
-  display: inline-block;
   position: relative;
-}
-
-.radio-label:hover input ~ .custom-radio {
-  border-color: var(--cinema-accent);
-}
-
-.radio-label input:checked ~ .custom-radio {
-  background-color: var(--cinema-accent);
-  border-color: var(--cinema-accent);
-}
-
-.custom-radio:after {
-  content: "";
-  position: absolute;
-  display: none;
-  top: 5px;
-  left: 5px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: white;
-}
-
-.radio-label input:checked ~ .custom-radio:after {
   display: block;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  border: 1px solid var(--cinema-muted);
+  border-radius: 50%;
 }
-@media (max-width: 500px) {
-  .application-page {
-    padding: 32px 16px 48px;
-  }
-  .application-form {
-    padding: 20px 16px;
-  }
+
+.radio-label:has(input:checked) .custom-radio {
+  border: 5px solid var(--cinema-accent);
+  background: var(--cinema-text);
 }
-@media (max-width: 600px) {
+
+.card-option-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.card-option-copy strong {
+  font-size: 14px;
+}
+
+.card-option-copy > span {
+  color: var(--cinema-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.card-option-tag {
+  align-self: flex-start;
+  margin-left: auto;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cinema-accent) 20%, var(--cinema-surface));
+  color: var(--cinema-text);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.application-notice {
+  margin: -12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--cinema-accent) 45%, var(--cinema-border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cinema-accent) 12%, var(--cinema-surface));
+  color: var(--cinema-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.application-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 22px;
+  border-top: 1px solid var(--cinema-border);
+}
+
+.application-form-footer p {
+  margin: 0;
+  color: var(--cinema-muted);
+  font-size: 13px;
+}
+
+.application-form .continue-button {
+  gap: 12px;
+  min-height: 50px;
+  padding-inline: 22px;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+
+.application-form .continue-button span {
+  font-size: 18px;
+  transition: transform .2s ease;
+}
+
+.application-form .continue-button:hover span {
+  transform: translateX(3px);
+}
+
+@media (max-width: 650px) {
   .application-page {
-    padding: 28px 14px 40px;
+    width: min(100% - 32px, 560px);
+    padding: 28px 0 48px;
   }
+
   .application-header {
-    margin-bottom: 24px;
+    margin-bottom: 26px;
   }
-  .application-header h1 {
-    font-size: clamp(30px, 9vw, 40px);
-    overflow-wrap: anywhere;
+
+  .application-back {
+    margin-bottom: 36px;
   }
+
   .application-form {
-    gap: 16px;
-    padding: 20px 14px;
+    gap: 24px;
+    padding: 22px 18px;
+    border-radius: 14px;
   }
+
+  .application-fields,
   .radio-group {
     grid-template-columns: minmax(0, 1fr);
   }
-  .radio-label input {
-    width: 1px;
-    height: 1px;
-    padding: 0;
+
+  .application-fields {
+    gap: 18px;
   }
+
+  .application-form-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
   .application-form .continue-button {
     width: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  .application-page {
+    width: min(100% - 24px, 560px);
+  }
+
+  .application-form-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .radio-label {
+    gap: 10px;
+    padding: 14px 12px;
+  }
+
+  .card-option-tag {
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .application-back,
+  .application-back span,
+  .application-form input,
+  .radio-label,
+  .application-form .continue-button span {
+    transition: none;
   }
 }
