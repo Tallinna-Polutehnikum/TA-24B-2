@@ -258,3 +258,4 @@
 - Extended Bradar Cinema Software CLI with 3 new commands: bc docker, bc restart & bc switch
 - Made e-mail ticket sender with embedded QR-code (Still unfinished and might not work!)
 - Updated 'Bradar Club' page with some info about Bradar Club
+- Refreshed 3D spinning card

@@ -16,14 +16,15 @@ justify-content: center;
 perspective: 1200px;
 }
 .card-3d {
---card-thickness: 8px;
---card-color: #4573e5;
-position: relative;
-width: 300px;
-height: 187.5px;
-aspect-ratio: 1.6 / 1;
-transform-style: preserve-3d;
-animation: card-spinning 8s ease-in-out infinite;
+    --card-thickness: 5px;
+    --card-radius: 14px;
+    --card-color: #3478ed;
+    position: relative;
+    width: 300px;
+    height: 187.5px;
+    aspect-ratio: 1.6 / 1;
+    transform-style: preserve-3d;
+    animation: card-spinning 8s ease-in-out infinite;
 }
 .card-face {
 position: absolute;
@@ -37,58 +38,43 @@ box-shadow: none;
 filter: none;
 outline: none;
 }
+.card-layer {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--card-radius);
+    background: var(--card-color);
+
+    transform: translateZ(
+        calc(var(--layer) * var(--card-thickness) / 10)
+    );
+}
+.card-face {
+    border-radius: var(--card-radius);
+    box-shadow: inset 0 0 0 1px #6b9fff;
+}
 .card-front {
-background-image: url("./assets/other/bradarclubcard-front.jpg");
-transform: translateZ(calc(var(--card-thickness) / 2));
+    background-image: url("./assets/other/bradarclubcard-front.png");
+    transform: translateZ(
+        calc(var(--card-thickness) / 2 + 0.1px)
+    );
 }
 .card-back {
-background-image: url("./assets/other/bradarclubcard-back.jpg");
-transform: rotateY(180deg) translateZ(calc(var(--card-thickness) / 2));
-}
-.card-edge {
-position: absolute;
-background: var(--card-color);
-box-sizing: border-box;
-border-radius: 0;
-box-shadow: none;
-filter: none;
-backface-visibility: visible;
-}
-.card-edge-top {
-width: calc(100%);
-height: calc(var(--card-thickness));
-top: 50%;
-left: 50%;
-transform: translate(-50%, -50%) rotateX(90deg) translateZ(93.75px);
-}
-.card-edge-bottom {
-width: calc(100%);
-height: calc(var(--card-thickness));
-top: 50%;
-left: 50%;
-transform: translate(-50%, -50%) rotateX(90deg) translateZ(-93.75px);
-}
-.card-edge-left {
-width: calc(var(--card-thickness));
-height: calc(100%);
-top: 50%;
-left: 50%;
-transform: translate(-50%, -50%) rotateY(90deg) translateZ(-150px);
-}
-.card-edge-right {
-width: calc(var(--card-thickness));
-height: calc(100% );
-top: 50%;
-left: 50%;
-transform: translate(-50%, -50%) rotateY(90deg) translateZ(150px);
+    background-image: url("./assets/other/bradarclubcard-back.png");
+    transform: rotateY(180deg) translateZ(
+        calc(var(--card-thickness) / 2 + 0.1px)
+    );
 }
 @keyframes card-spinning {
-from {
-    transform: rotateX(-10deg) rotateY(0deg);
-}
-to {
-    transform: rotateX(-10deg) rotateY(360deg);
-}
+    from {
+        transform:
+            rotateX(-10deg)
+            rotateY(0deg);
+    }
+    to {
+        transform:
+            rotateX(-10deg)
+            rotateY(360deg);
+    }
 }
 .club-intro {
   padding: clamp(24px, 5vw, 56px) 18px 0;
@@ -593,4 +579,36 @@ padding: 20px;
     flex-direction: column;
     gap: 4px;
   }
+}
+.card-container {
+    position: relative;
+    isolation: isolate;
+}
+.card-container::before {
+    content: "";
+    position: absolute;
+
+    width: 65%;
+    height: 35%;
+
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 50%;
+    filter: blur(24px);
+
+    transform: translate(15px, 30px) rotate(-12deg);
+    animation: card-shadow 8s ease-in-out infinite;
+
+    z-index: -1;
+    pointer-events: none;
+}
+@keyframes card-shadow {
+    0%, 50%, 100% {
+        opacity: 0.65;
+        scale: 1 1;
+    }
+
+    25%, 75% {
+        opacity: 0.3;
+        scale: 0.2 1;
+    }
 }

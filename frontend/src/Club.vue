@@ -19,16 +19,9 @@
       <section class="club-slide">
         <div class="card-container">
           <div class="card-3d" role="img" aria-label="Bradar Club card">
-            <div class="card-fill card-fill-top"></div>
-            <div class="card-fill card-fill-bottom"></div>
-            <div class="card-fill card-fill-left"></div>
-            <div class="card-fill card-fill-right"></div>
+            <div v-for="layer in 11" :key="layer" class="card-layer" :style="{ '--layer': layer - 6 }"></div>
             <div class="card-face card-front"></div>
             <div class="card-face card-back"></div>
-            <div class="card-edge card-edge-top"></div>
-            <div class="card-edge card-edge-bottom"></div>
-            <div class="card-edge card-edge-left"></div>
-            <div class="card-edge card-edge-right"></div>
           </div>
         </div>
       </section>
