@@ -13,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  IsOptional,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
@@ -26,6 +27,9 @@ export const FIXED_VOUCHER_KEYS = [
   'gift-card-20',
   'gift-card-50',
 ] as const;
+
+export const RECEIPT_LOCALES = ['en', 'et', 'ru'] as const;
+export type ReceiptLocale = (typeof RECEIPT_LOCALES)[number];
 
 export class CardDto {
   @IsString()
@@ -64,6 +68,10 @@ export class CheckoutDto {
   @IsEmail()
   @MaxLength(255)
   email!: string;
+
+  @IsOptional()
+  @IsIn(RECEIPT_LOCALES)
+  receiptLocale?: ReceiptLocale;
 
   @ValidateIf(o => o.type === 'ticket')
   @IsInt()

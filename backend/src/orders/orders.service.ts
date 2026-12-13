@@ -8,6 +8,7 @@ import { Screening } from '../movies/screening.entity';
 import { VoucherOffer } from '../vouchers/voucher-offer.entity';
 import { CardDto, CheckoutDto, FIXED_VOUCHER_KEYS } from './dto/checkout.dto';
 import { TicketOrder } from './ticket-order.entity';
+import { OrderReceiptService } from './order-receipt.service';
 
 const fixedVoucherOffers = {
   'family-voucher': {
@@ -49,7 +50,10 @@ const fixedVoucherOffers = {
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly em: EntityManager) {}
+  constructor(
+    private readonly em: EntityManager,
+    private readonly receipts: OrderReceiptService,
+  ) {}
 
   private authorizeCard(card: CardDto): string {
     const digits = card.number.replace(/\s+/g, '');
@@ -68,7 +72,8 @@ export class OrdersService {
     const order = input.type === 'voucher'
       ? await this.buyVoucher(input, lastDigits)
       : await this.buyTickets(input, lastDigits);
-    return this.toView(order);
+    const receiptStatus = await this.receipts.send(order, input.receiptLocale ?? 'en');
+    return { ...this.toView(order), receiptStatus };
   }
 
   private async buyVoucher(input: CheckoutDto, lastDigits: string) {
@@ -85,7 +90,7 @@ export class OrdersService {
     const order = em.create(TicketOrder, {
       code: this.newCode(),
       kind: 'voucher',
-      customerEmail: input.email.trim().toLowerCase(),
+      customerEmail: input.email,
       cardholderName: input.card.holder.trim(),
       cardLastDigits: lastDigits,
       screeningId: null,
@@ -134,7 +139,7 @@ export class OrdersService {
       const order = tem.create(TicketOrder, {
         code: this.newCode(),
         kind: 'ticket',
-        customerEmail: input.email.trim().toLowerCase(),
+        customerEmail: input.email,
         cardholderName: input.card.holder.trim(),
         cardLastDigits: lastDigits,
         screeningId: screening.id,

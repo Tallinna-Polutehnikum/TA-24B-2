@@ -190,7 +190,8 @@ color: var(--cinema-text);
   color: var(--cinema-muted);
   font-size: 13px;
 }
-.pay-field input {
+.pay-field input,
+.pay-field select {
   width: 100%;
   box-sizing: border-box;
   padding: 12px 14px;
@@ -201,7 +202,8 @@ color: var(--cinema-text);
   font: inherit;
   font-size: 16px;
 }
-.pay-field input:focus-visible {
+.pay-field input:focus-visible,
+.pay-field select:focus-visible {
   outline: 2px solid var(--cinema-accent);
   outline-offset: 1px;
 }

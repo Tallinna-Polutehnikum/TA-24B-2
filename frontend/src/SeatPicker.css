@@ -158,8 +158,8 @@
 }
 .seat.occupied {
   border-color: #292929;
-  background: #292929;
-  color: #555;
+  background: #801010;
+  color: white;
   cursor: not-allowed;
 }
 .legend {

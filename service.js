@@ -95,7 +95,18 @@ function registerService() {
         fs.mkdirSync(state);
     }
 
-    fs.writeFileSync(ownerFile, String(process.pid), { flag: "wx" });
+    try {
+        fs.writeFileSync(ownerFile, String(process.pid), { flag: "wx" });
+
+        if (role === "backend") {
+            const pendingMode = path.join(state, "mode");
+            fs.writeFileSync(pendingMode, mode);
+            fs.renameSync(pendingMode, path.join(runtime, "last-mode"));
+        }
+    } catch (error) {
+        fs.rmSync(state, { recursive: true, force: true });
+        throw error;
+    }
 }
 
 registerService();
