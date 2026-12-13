@@ -18,7 +18,8 @@ import familyVoucher from './assets/vouchers/family.png';
 import friendsVoucher from './assets/vouchers/friends.png';
 import loneWandererVoucher from './assets/vouchers/lonewanderer.png';
 import menuMusic from './assets/music/menu.mp3';
-import logoMusic from './assets/music/logo.mp3';
+import logoMusic from './assets/music/logo2.mp3';
+import oldLogoMusic from './assets/music/logo.mp3';
 const movies = ref([]);
 const selectedGenre = ref('');
 const genreOptions = computed(() => [...new Set(movies.value.flatMap(movie => String(movie.genre || '').split(/[,/;|]/).map(genre => genre.trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b)));
@@ -115,6 +116,7 @@ const posters = [poster1, poster2, poster3, poster4, poster5, poster6];
 const theme = ref('dark');
 const invertColors = ref(false);
 const arrowNavigation = ref(false);
+const logoStyle = ref('new');
 const menuAudio = ref(null);
 const logoAudio = ref(null);
 const musicEnabled = ref(false);
@@ -152,6 +154,12 @@ function setInvertColors(value) {
 function setArrowNavigation(value) {
   arrowNavigation.value = value;
   localStorage.setItem('bradar-arrow-navigation', String(value));
+}
+
+function setLogoStyle(value) {
+  if (value !== 'old' && value !== 'new') return;
+  logoStyle.value = value;
+  localStorage.setItem('bradar-logo-style', value);
 }
 
 function handleArrowNavigation(event) {
@@ -210,6 +218,7 @@ async function startBrandIntro() {
     document.body.style.overflow = 'hidden';
     introBodyLocked.value = true;
   }
+  await nextTick();
   const audio = logoAudio.value;
   if (audio) {
     audio.volume = 0.85;
@@ -232,9 +241,10 @@ async function startBrandIntro() {
   introStep.value = 0;
   introFading.value = false;
   siteContentVisible.value = false;
-  introTimers.push(window.setTimeout(() => { introStep.value = 1; }, 250));
-  introTimers.push(window.setTimeout(() => { introStep.value = 2; }, 1450));
-  introTimers.push(window.setTimeout(finishBrandIntro, 3600));
+  const isOldLogo = logoStyle.value === 'old';
+  introTimers.push(window.setTimeout(() => { introStep.value = 1; }, isOldLogo ? 250 : 2000));
+  introTimers.push(window.setTimeout(() => { introStep.value = 2; }, isOldLogo ? 1450 : 2700));
+  introTimers.push(window.setTimeout(finishBrandIntro, isOldLogo ? 3600 : 5900));
 }
 
 function finishBrandIntro() {
@@ -729,6 +739,7 @@ async function refreshCatalog() {
 onMounted(async () => {
   window.addEventListener('keydown', handleModalKeydown);
   window.addEventListener('keydown', handleArrowNavigation);
+  logoStyle.value = localStorage.getItem('bradar-logo-style') === 'old' ? 'old' : 'new';
   if (activePageName.value === 'ticketCheck') {
     introVisible.value = false;
     siteContentVisible.value = true;
@@ -776,9 +787,9 @@ onUnmounted(() => {
 
 <template>
   <div class="page" id="bradarcinema.ee">
-    <audio ref="logoAudio" class="site-audio" :src="logoMusic" preload="auto" aria-hidden="true"></audio>
+    <audio ref="logoAudio" class="site-audio" :src="logoStyle === 'old' ? oldLogoMusic : logoMusic" preload="auto" aria-hidden="true"></audio>
     <audio ref="menuAudio" class="site-audio" :src="menuMusic" loop preload="auto" aria-hidden="true"></audio>
-    <div class="site-content" :class="{ 'site-content-visible': siteContentVisible }" :inert="introVisible" :aria-hidden="introVisible">
+    <div class="site-content" :class="{ 'site-content-visible': siteContentVisible, 'site-content-legacy-intro': introVisible && logoStyle === 'old' }" :inert="introVisible" :aria-hidden="introVisible">
     <header v-if="activePageName !== 'ticketCheck'" class="topbar">
       <div class="brand">
         <a href="/" class="logo" aria-label="Go to main screen" @click.prevent="goHome">BRADAR <span>CINEMA</span></a>
@@ -838,8 +849,8 @@ onUnmounted(() => {
             class="music-toggle"
             :class="{ 'music-toggle-enabled': activePageName === 'settings' }"
             type="button"
-            aria-label="Accessibility settings"
-            title="Accessibility settings"
+            aria-label="Settings"
+            title="Settings"
             :aria-current="activePageName === 'settings' ? 'page' : undefined"
             @click="openSettings"
           >
@@ -859,8 +870,10 @@ onUnmounted(() => {
         v-if="activePageName === 'settings'"
         :invert-colors="invertColors"
         :arrow-navigation="arrowNavigation"
+        :logo-style="logoStyle"
         @change-invert-colors="setInvertColors"
         @change-arrow-navigation="setArrowNavigation"
+        @change-logo-style="setLogoStyle"
       />
       <component
         :is="activePage"
@@ -1372,19 +1385,48 @@ onUnmounted(() => {
       <div
         v-if="introVisible"
         class="brand-intro"
-        :class="{ 'brand-intro-fading': introFading }"
+        :class="{ 'brand-intro-fading': introFading, 'brand-intro-legacy': logoStyle === 'old' }"
         role="status"
         aria-label="Bradar Cinema"
       >
+        <div v-if="logoStyle === 'new'" class="brand-intro-whiteout" aria-hidden="true"></div>
         <div class="brand-intro-content">
-          <div class="brand-intro-wordmark" aria-hidden="true">
-            <span v-if="introStep >= 1" class="brand-intro-word brand-intro-word-bradar">BRADAR</span>
-            <span v-if="introStep >= 2" class="brand-intro-word brand-intro-word-cinema">CINEMA</span>
+          <div
+            class="brand-intro-wordmark"
+            :class="{ 'brand-intro-wordmark-old': logoStyle === 'old' }"
+            aria-hidden="true"
+          >
+            <span
+              v-if="introStep >= (logoStyle === 'new' ? 2 : 1)"
+              class="brand-intro-name"
+              :class="logoStyle === 'old' ? 'brand-intro-name-old brand-intro-name-old-bradar' : 'brand-intro-name-bradar'"
+            >BRADAR</span>
+            <svg v-if="introStep >= 1 && logoStyle === 'new'" class="brand-intro-diamond" viewBox="0 0 180 180">
+              <defs>
+                <linearGradient id="brand-diamond-blue" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#8ab7ff"/>
+                  <stop offset="1" stop-color="#2356c7"/>
+                </linearGradient>
+                <linearGradient id="brand-diamond-white" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#ffffff"/>
+                  <stop offset="1" stop-color="#aebfdf"/>
+                </linearGradient>
+              </defs>
+              <polygon points="90,8 90,172 8,90" fill="url(#brand-diamond-blue)"/>
+              <polygon points="90,8 172,90 90,172" fill="url(#brand-diamond-white)"/>
+              <path d="M90 8 172 90 90 172 8 90Z" fill="none" stroke="#f4f8ff" stroke-opacity=".86" stroke-width="2"/>
+              <path d="M90 8v164" fill="none" stroke="#ffffff" stroke-opacity=".72" stroke-width="2"/>
+            </svg>
+            <span
+              v-if="introStep >= 2"
+              class="brand-intro-name"
+              :class="logoStyle === 'old' ? 'brand-intro-name-old brand-intro-name-old-cinema' : 'brand-intro-name-cinema'"
+            >CINEMA</span>
           </div>
-          <button v-if="introSoundBlocked" class="brand-intro-start" type="button" @click="startBrandIntro">
+          <button v-if="introSoundBlocked" class="brand-intro-start brand-intro-start-audio" type="button" @click="startBrandIntro">
             Start intro
           </button>
-          <button class="brand-intro-start" type="button" @click="finishBrandIntro">
+          <button class="brand-intro-start brand-intro-skip" type="button" @click="finishBrandIntro">
             Skip intro
           </button>
           <p v-if="musicError" class="brand-intro-error" role="status">{{ musicError }}</p>

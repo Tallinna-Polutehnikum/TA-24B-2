@@ -254,6 +254,18 @@
 - Fixed accebility in 400% zoom
 - Added search bar into Buy Tickets page
 
+## 10.12.2026
+- Added QR-code span function into vouchers; now you can scan your qr code and go to the tickets page on your device
+- Fixed card TypeError in checkout backend
+- Syncronized ticket expiration to real date and time
+- Connected randomized seats with booked seats together
+- Connected ticket database to seats and save already purchased seats for optimization
+- Add original English localization back to tickets page
+- Fixed session regenaration conflicts between save and generator
+
+## 11.12.2026
+- Added extra page with Easter Egg
+
 ## 13.12.2026
 - Extended Bradar Cinema Software CLI with 3 new commands: bc docker, bc restart & bc switch
 - Made e-mail ticket sender with embedded QR-code (Still unfinished and might not work!)
@@ -261,3 +273,6 @@
 - Refreshed 3D spinning card
 - Updated receipt page after the transaction
 - Made some visual fixes
+- Added New Bradar Cinema startup screen
+- In settings, you now can choose between the old and new startup.
+- Added categories in setting menu.

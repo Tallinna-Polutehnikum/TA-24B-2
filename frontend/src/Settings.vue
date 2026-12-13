@@ -1,5 +1,6 @@
 <script setup>
 import './Settings.css';
+import { ref } from 'vue';
 
 defineProps({
   invertColors: {
@@ -10,19 +11,44 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  logoStyle: {
+    type: String,
+    default: 'new',
+  },
 });
 
-const emit = defineEmits(['change-invert-colors', 'change-arrow-navigation']);
+const emit = defineEmits(['change-invert-colors', 'change-arrow-navigation', 'change-logo-style']);
+const activeCategory = ref('accessibility');
 </script>
 
 <template>
   <div class="settings-page">
     <header class="settings-heading">
       <p class="settings-eyebrow">PERSONALIZE YOUR EXPERIENCE</p>
-      <h1>Accessibility settings</h1>
-      <p>Choose the options that will able to make your experience better in Bradar Cinema. Accessibility features can help people to use the site everywhere for everyone.</p>
+      <h1>Settings</h1>
+      <p>Manage accessibility preferences and choose the logo shown during the startup intro.</p>
     </header>
 
+    <nav class="settings-categories" aria-label="Settings categories">
+      <button
+        class="settings-category-button"
+        type="button"
+        :aria-pressed="activeCategory === 'accessibility'"
+        @click="activeCategory = 'accessibility'"
+      >
+        Accessibility settings
+      </button>
+      <button
+        class="settings-category-button"
+        type="button"
+        :aria-pressed="activeCategory === 'logo'"
+        @click="activeCategory = 'logo'"
+      >
+        Logo Settings
+      </button>
+    </nav>
+
+    <template v-if="activeCategory === 'accessibility'">
     <section class="settings-section" aria-labelledby="display-settings-heading">
       <h2 id="display-settings-heading">Color Display</h2>
       <label class="settings-option">
@@ -68,6 +94,46 @@ const emit = defineEmits(['change-invert-colors', 'change-arrow-navigation']);
       <h2 id="zoom-settings-heading">Page zoom</h2>
       <p>Use your browser’s zoom controls to enlarge the page to 250%–400%. The layout adapts to the narrower view, and you can still scroll normally.</p>
       <p class="settings-zoom-shortcut">On Windows or Linux, press <kbd>Ctrl</kbd> and <kbd>+</kbd> to zoom in, or <kbd>Ctrl</kbd> and <kbd>-</kbd> to zoom out. On macOS, use <kbd>Command</kbd> and <kbd>+</kbd> or <kbd>Command</kbd> and <kbd>-</kbd> instead.</p>
+    </section>
+    </template>
+
+    <section v-else class="settings-section" aria-labelledby="logo-settings-heading">
+      <h2 id="logo-settings-heading">Logo Settings</h2>
+      <p>Choose the logo shown during the startup intro.</p>
+      <div class="settings-logo-options" role="radiogroup" aria-labelledby="logo-settings-heading">
+        <label
+          class="settings-logo-choice"
+          :class="{ 'settings-logo-choice-selected': logoStyle === 'old' }"
+        >
+          <input
+            type="radio"
+            name="startup-logo"
+            value="old"
+            :checked="logoStyle === 'old'"
+            @change="emit('change-logo-style', $event.target.value)"
+          />
+          <span class="settings-logo-choice-copy">
+            <strong>Old logo</strong>
+            <span>Original side-by-side BRADAR CINEMA startup with its original sound.</span>
+          </span>
+        </label>
+        <label
+          class="settings-logo-choice"
+          :class="{ 'settings-logo-choice-selected': logoStyle === 'new' }"
+        >
+          <input
+            type="radio"
+            name="startup-logo"
+            value="new"
+            :checked="logoStyle === 'new'"
+            @change="emit('change-logo-style', $event.target.value)"
+          />
+          <span class="settings-logo-choice-copy">
+            <strong>New logo</strong>
+            <span>BRADAR above the blue-and-white diamond, with CINEMA below.</span>
+          </span>
+        </label>
+      </div>
     </section>
   </div>
 </template>

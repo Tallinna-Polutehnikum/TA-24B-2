@@ -24,13 +24,16 @@ a {
   min-height: 100vh;
   flex: 1;
   flex-direction: column;
-  opacity: 1;
+  opacity: 0;
   pointer-events: none;
   transition: opacity .9s ease;
 }
 .site-content-visible {
   opacity: 1;
   pointer-events: auto;
+}
+.site-content-legacy-intro {
+  opacity: 1;
 }
 .site-audio {
   display: none;
@@ -42,14 +45,25 @@ a {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: rgba(0, 0, 0, .28);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: #000;
   opacity: 1;
   transition: opacity .9s ease;
 }
 .brand-intro-fading {
   opacity: 0;
+}
+.brand-intro-legacy {
+  background: rgba(0, 0, 0, .28);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.brand-intro-whiteout {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  animation: brand-intro-whiteout-fade .95s ease-out forwards;
 }
 .brand-intro-content {
   position: relative;
@@ -57,21 +71,46 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
 }
 .brand-intro-wordmark {
   position: relative;
   z-index: 1;
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   align-items: center;
-  gap: .2em;
-  padding: 20px;
+  gap: 0;
+  padding: 24px;
   text-align: center;
   white-space: nowrap;
 }
-.brand-intro-word {
+.brand-intro-wordmark-old {
+  flex-direction: row;
+  gap: .2em;
+  padding: 20px;
+}
+.brand-intro-name {
+  position: relative;
+  z-index: 1;
   font-family: "Outfit", sans-serif;
+  font-size: clamp(2.2rem, 7vw, 6.6rem);
+  font-weight: 900;
+  letter-spacing: .16em;
+  line-height: .9;
+  text-shadow:
+    0 0 24px rgba(61, 119, 243, .4),
+    0 4px 0 rgba(0, 0, 0, .8);
+  animation: brand-intro-name-flash .42s ease-out both;
+}
+.brand-intro-name-bradar {
+  color: #6290ff;
+}
+.brand-intro-name-cinema {
+  padding-left: .16em;
+  color: #f0f4fc;
+  font-weight: 400;
+  letter-spacing: .16em;
+}
+.brand-intro-name-old {
   font-size: clamp(30px, 9vw, 120px);
   font-weight: 900;
   letter-spacing: .16em;
@@ -79,37 +118,69 @@ a {
   opacity: 0;
   text-shadow: 0 0 26px rgba(61, 119, 243, .4);
   transform: translateY(28px) scale(.82);
+  animation: brand-intro-old-word-hit .8s cubic-bezier(.2, .8, .2, 1) forwards;
 }
-.brand-intro-word-bradar {
+.brand-intro-name-old-bradar {
   color: #3d77f3;
-  animation: brand-intro-hit .8s cubic-bezier(.2, .8, .2, 1) forwards;
 }
-.brand-intro-word-cinema {
+.brand-intro-name-old-cinema {
   color: #e2dfdf;
   font-weight: 400;
   letter-spacing: .08em;
-  animation: brand-intro-hit .8s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+.brand-intro-diamond {
+  display: block;
+  width: clamp(260px, 39vw, 460px);
+  max-height: min(52vh, 470px);
+  margin-block: clamp(12px, 2vh, 20px);
+  overflow: visible;
+  animation: brand-intro-diamond-appear .6s ease-out both;
 }
 .brand-intro-start {
-  min-width: 150px;
-  padding: 11px 20px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  position: fixed;
+  left: 50%;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, .18);
   border-radius: 24px;
-  background: rgba(25, 30, 45, 0.2);
-  color: #fff;
+  background: rgba(4, 7, 15, .55);
+  color: rgba(255, 255, 255, .72);
   cursor: pointer;
   font: inherit;
+  font-size: .8rem;
+  letter-spacing: .08em;
+  transform: translateX(-50%);
+  transition: border-color .2s ease, color .2s ease, background .2s ease;
+}
+.brand-intro-start-audio {
+  bottom: max(72px, calc(env(safe-area-inset-bottom) + 56px));
+}
+.brand-intro-skip {
+  bottom: max(24px, env(safe-area-inset-bottom));
 }
 .brand-intro-start:hover {
   border-color: #3d77f3;
-  background: rgba(61, 119, 243, 0.2);
+  background: rgba(24, 48, 105, .5);
+  color: #fff;
 }
 .brand-intro-error {
+  position: fixed;
+  bottom: max(124px, calc(env(safe-area-inset-bottom) + 108px));
+  left: 50%;
   margin: 0;
   color: #ff9e9e;
   text-align: center;
+  transform: translateX(-50%);
 }
-@keyframes brand-intro-hit {
+@keyframes brand-intro-name-flash {
+  0% {
+    filter: brightness(3);
+    text-shadow: 0 0 32px #fff, 0 0 68px rgba(105, 155, 255, .95);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+@keyframes brand-intro-old-word-hit {
   0% {
     opacity: 0;
     filter: blur(10px);
@@ -124,6 +195,22 @@ a {
     opacity: 1;
     filter: blur(0);
     transform: translateY(0) scale(1);
+  }
+}
+@keyframes brand-intro-diamond-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes brand-intro-whiteout-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 .topbar { 
