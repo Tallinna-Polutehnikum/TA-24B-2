@@ -2,11 +2,13 @@
 import './Checkout.css';
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { createOrder } from './services/api'
+import { createOrder, getTicketUrl } from './services/api'
 import { getLastEmail, saveCode, saveLastEmail } from './services/myOrders'
+import QrCode from './QrCode.vue'
 
 const router = useRouter()
 const booking = ref(null)
+const paidOrder = ref(null)
 
 try {
   const savedBooking = sessionStorage.getItem('pendingBooking')
@@ -41,6 +43,13 @@ function returnToCinema() {
 }
 
 const email = ref(getLastEmail())
+const receiptLanguages = {
+  en: { name: 'English', label: 'Receipt language' },
+  et: { name: 'Eesti', label: 'Kviitungi keel' },
+  ru: { name: 'Русский', label: 'Язык квитанции' },
+}
+const pageLanguage = document.documentElement.lang.toLowerCase().split('-')[0]
+const receiptLocale = ref(Object.hasOwn(receiptLanguages, pageLanguage) ? pageLanguage : 'en')
 const holder = ref('')
 const cardNumber = ref('')
 const expiry = ref('')
@@ -87,6 +96,7 @@ async function pay() {
   const payload = {
     type: isVoucher ? 'voucher' : 'ticket',
     email: email.value.trim(),
+    receiptLocale: receiptLocale.value,
     card: { number: cardNumber.value, expiry: expiry.value, cvc: cvc.value, holder: holder.value.trim() },
     ...(isVoucher
       ? booking.value.voucher.imageKey
@@ -98,10 +108,10 @@ async function pay() {
   paying.value = true
   try {
     const order = await createOrder(payload)
+    paidOrder.value = order
     saveCode(order.code)
-    saveLastEmail(email.value.trim())
+    saveLastEmail(order.email)
     sessionStorage.removeItem('pendingBooking')
-    await router.push({ path: '/account', query: { new: order.code } })
   } catch (error) {
     payError.value = error.message || 'Payment failed'
   } finally {
@@ -127,7 +137,20 @@ function formatTime(value) {
 </script>
 
 <template>
-  <div v-if="booking?.type === 'voucher' || (booking?.movie && booking?.screening)" class="checkout-page">
+  <div v-if="paidOrder" class="checkout-page">
+    <header class="checkout-header">
+      <h1>Test payment successful</h1>
+      <p>{{ paidOrder.title }}</p>
+    </header>
+    <section class="checkout-total" aria-label="Order confirmation">
+      <QrCode :value="paidOrder.kind === 'ticket' ? getTicketUrl(paidOrder.code) : paidOrder.code" :size="170" />
+      <code>{{ paidOrder.code }}</code>
+      <p v-if="paidOrder.receiptStatus === 'sent'" role="status">Receipt sent to {{ paidOrder.email }}.</p>
+      <p v-else role="status">The receipt could not be sent to {{ paidOrder.email }}. Your QR code is ready to use.</p>
+      <button type="button" class="continue-button" @click="router.push({ path: '/account', query: { new: paidOrder.code } })">My tickets</button>
+    </section>
+  </div>
+  <div v-else-if="booking?.type === 'voucher' || (booking?.movie && booking?.screening)" class="checkout-page">
     <header class="checkout-header">
       <button type="button" class="checkout-back" @click="returnToCinema">← Back to cinema</button>
       <span class="section-label">{{ booking.type === 'voucher' ? 'VOUCHERS' : 'TICKETS' }}</span>
@@ -166,6 +189,13 @@ function formatTime(value) {
             <span>E-mail (your tickets will appear in My account)</span>
             <input v-model="email" type="email" autocomplete="email" placeholder="you@example.com" :aria-invalid="touched && !!errors.email" />
             <small v-if="touched && errors.email">{{ errors.email }}</small>
+          </label>
+
+          <label class="pay-field">
+            <span :lang="receiptLocale">{{ receiptLanguages[receiptLocale].label }}</span>
+            <select v-model="receiptLocale" :disabled="paying">
+              <option v-for="(language, code) in receiptLanguages" :key="code" :value="code" :lang="code">{{ language.name }}</option>
+            </select>
           </label>
 
           <label class="pay-field">

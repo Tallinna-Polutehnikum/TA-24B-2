@@ -3,10 +3,11 @@ import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { TicketOrder } from './ticket-order.entity';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
+import { OrderReceiptService } from './order-receipt.service';
 
 @Module({
   imports: [MikroOrmModule.forFeature([TicketOrder])],
   controllers: [OrdersController],
-  providers: [OrdersService],
+  providers: [OrdersService, OrderReceiptService],
 })
 export class OrdersModule {}

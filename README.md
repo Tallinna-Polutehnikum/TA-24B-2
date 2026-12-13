@@ -16,6 +16,7 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 - MySQL 8.4
 - Vue 3 + Vite
 - PrimeVue
+- Faker
 
 ## What already works
 - NestJS backend starts on port 3000.
@@ -27,12 +28,13 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 - Faker-generated movies can be created with a single terminal command and are displayed on the main page.
 - Movie cards show each movie's title, genre, duration, rating, description, and cast. Click **Movie details** to view the trailer. The **Choose showtime** button opens the **Buy tickets** page.
 - On the **Buy tickets** page, users choose a movie, cinema, date, screening (time, hall, and language) and seat/-s. The checkout displays the selected details.
+- In build mode, users can see how the website looks from regular side.
 - In developer mode (`npm run dev`), administrators can add, edit, and delete movies and banners on the main page. They can also edit occupied seats for a screening on the **Buy tickets** page.
 
 ## Feature list
 
 ### Done
-- Movie list with movie cards
+- Movie lists with movie cards
 - Slideshow banners on the home page
 - Screening selection and seat picker
 - Options to add, edit and delete movies and banners in developer mode
@@ -44,7 +46,6 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 - Checkout and ticket payments
 - Sending tickets by email or as QR codes
 - Bradar club benefits and application
-- Movie lists by genre
 
 ### Undone or planned
 - Different languages
@@ -90,8 +91,14 @@ bc start   Open the mode selector
 bc dev     Start Developer Mode
 bc build   Start Build Mode
 bc stop    Stop the project
+bc restart Stop and relaunch the project in its last mode
+bc switch  Stop and relaunch the project in the other mode (build or dev)
 bc help    Show available commands
 ```
+
+The launcher saves the selected mode when the backend starts. Before using
+`bc restart` or `bc switch` for the first time, launch the project with
+`bc start`, `bc dev`, or `bc build` to save a mode.
 
 If `bc` is not recognized after linking, open a new terminal and try again.
 

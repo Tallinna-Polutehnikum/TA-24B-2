@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const command = process.argv[2] || "help";
 const platform = process.platform;
+const runtime = path.join(__dirname, ".bc-runtime");
 
 function run(program, args = []) {
     const result = spawnSync(program, args, {
@@ -40,7 +41,6 @@ function launch(mode) {
 }
 
 async function stop() {
-    const runtime = path.join(__dirname, ".bc-runtime");
     const roles = ["frontend", "backend"];
     console.log("Stopping Bradar Cinema Software...\n");
 
@@ -92,6 +92,31 @@ async function stop() {
     }
 }
 
+async function restart(switchMode) {
+    let mode;
+    try {
+        mode = fs.readFileSync(path.join(runtime, "last-mode"), "utf8").trim();
+    } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+    }
+
+    if (mode !== "build" && mode !== "dev") {
+        console.error("No saved launch mode. Start the project with 'bc build' or 'bc dev' first.");
+        process.exitCode = 1;
+        return;
+    }
+
+    if (switchMode) mode = mode === "dev" ? "build" : "dev";
+
+    await stop();
+    if (process.exitCode === 0) launch(mode);
+}
+
+function reportError(error) {
+    console.error(error.message);
+    process.exitCode = 1;
+}
+
 switch (command) {
     case "start":
         launch();
@@ -106,10 +131,12 @@ switch (command) {
         break;
 
     case "stop":
-        stop().catch(error => {
-            console.error(error.message);
-            process.exitCode = -1;
-        });
+        stop().catch(reportError);
+        break;
+
+    case "restart":
+    case "switch":
+        restart(command === "switch").catch(reportError);
         break;
 
     case "help":
@@ -123,6 +150,8 @@ bc start    Open the launcher
 bc build    Start Build Mode
 bc dev      Start Developer Mode
 bc stop     Stop Bradar Cinema Software
+bc restart  Restart in the last launch mode
+bc switch   Restart in the other mode (build or dev)
         `);
         break;
 

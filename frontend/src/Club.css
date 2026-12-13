@@ -376,9 +376,6 @@ margin-left: auto;
 margin-right: auto;
 margin-left: auto;
 }
-.club-slide:nth-child(2) {
-border-left: 1px solid var(--cinema-border);
-}
 .club-slide .card-container {
 width: 100%;
 flex: none;
