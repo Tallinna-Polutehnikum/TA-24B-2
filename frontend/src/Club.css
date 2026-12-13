@@ -90,15 +90,16 @@ to {
     transform: rotateX(-10deg) rotateY(360deg);
 }
 }
-.offers-content {
-flex: 1;
-padding-left: 32px;
-border-left: 1px solid var(--cinema-border);
+.club-intro {
+  padding: clamp(24px, 5vw, 56px) 18px 0;
+  text-align: center;
 }
 .club-name {
-text-align: center;
-padding-top: 25px;
-margin: 0 0 24px;
+  margin: 0 0 14px;
+  color: var(--cinema-text);
+  font-size: clamp(32px, 6vw, 64px);
+  line-height: 1.1;
+  text-wrap: balance;
 }
 .tutorial {
 text-align: center;
@@ -195,33 +196,40 @@ border-top: 1px solid var(--cinema-border);
 font-size: 12px;
 }
 .commentclub {
-max-width: 760px;
+max-width: 56ch;
 margin: 0 auto;
 line-height: 1.8;
 text-align: center;
 color: var(--cinema-muted);
 }
-.offers {
-margin: 0 0 20px;
-color: var(--cinema-text);
-}
 .offers-list {
-list-style: disc;
-margin: 0;
-padding-left: 22px;
-display: flex;
-flex-direction: column;
-gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 .club-cta {
-margin-top: 24px;
-text-decoration: none;
+  display: block;
+  margin-top: 20px;
+  text-align: center;
+  text-decoration: none;
 }
 .offers-list li {
-color: var(--cinema-text);
-line-height: 1.5;
-text-align: left;
-opacity: 0.88;
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--cinema-border);
+  color: var(--cinema-text);
+  line-height: 1.5;
+}
+.offers-list li::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  justify-self: center;
+  border-radius: 50%;
+  background: #5b8def;
 }
 @media (max-width: 700px) {
 .tutorial-content {
@@ -239,14 +247,8 @@ opacity: 0.88;
     flex-direction: column;
     gap: 24px;
 }
-.card-container,
-.offers-content {
+.card-container {
     width: 100%;
-}
-.offers-content {
-    padding: 24px 0 0;
-    border-top: 1px solid var(--cinema-border);
-    border-left: 0;
 }
 }
 .card-fill {
@@ -291,43 +293,61 @@ justify-content: center;
 padding: 28px 35px;
 min-height: 500px;
 }
-.club-slide:nth-child(3) {
-flex: 0 0 100%;
-min-height: auto;
-border-left: 0;
-border-top: 1px solid var(--cinema-border);
+.club-slide.club-accordion-slide {
+  --accordion-padding: clamp(14px, 3vw, 28px);
+  flex: 0 0 100%;
+  min-height: 0;
+  margin-bottom: 10px;
+  padding: 0;
 }
-.club-slide.usage-accordion-slide {
-flex: 0 0 100%;
-min-height: auto;
-border-left: 0;
-border-top: 1px solid var(--cinema-border);
+.club-accordion-slide,
+.club-benefits-slide .offers-content {
+  border: 1px solid var(--cinema-border);
+  border-inline-start: 4px solid #5b8def;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cinema-accent) 7%, var(--cinema-surface));
+}
+.club-accordion-slide:last-child {
+  margin-bottom: 0;
 }
 .club-slide .usage-accordion {
 width: 100%;
 }
-.club-slide .club-accordion-trigger {
-display: block;
-width: 100%;
-position: relative;
-padding: 0 32px;
-border: 0;
-background: transparent;
-color: inherit;
-font: inherit;
-text-align: center;
-cursor: pointer;
+.club-accordion-trigger {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(12px, 2vw, 20px);
+  width: 100%;
+  min-height: 64px;
+  padding: 16px var(--accordion-padding);
+  border: 0;
+  border-radius: 4px 7px 7px 4px;
+  background: transparent;
+  color: var(--cinema-text);
+  font: 700 clamp(16px, 2.2vw, 22px) / 1.3 var(--cinema-font-heading);
+  text-align: start;
+  cursor: pointer;
 }
-.club-slide .club-accordion-trigger::after {
-position: absolute;
-top: 50%;
-right: 0;
-transform: translateY(-50%);
-content: "+";
-transition: transform 250ms ease;
+.club-accordion-trigger:hover,
+.club-accordion-trigger:focus-visible {
+  background: color-mix(in srgb, var(--cinema-accent) 12%, var(--cinema-surface-raised));
 }
-.club-slide .club-accordion-trigger[aria-expanded="true"]::after {
-transform: translateY(-50%) rotate(45deg);
+.club-accordion-trigger:focus-visible {
+  outline: 2px solid var(--cinema-text);
+  outline-offset: -4px;
+}
+.club-accordion-trigger::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 14px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 14px no-repeat;
+  transition: transform 250ms ease;
+}
+.club-accordion-trigger[aria-expanded="true"]::before {
+  transform: rotate(45deg);
 }
 .club-accordion-panel {
 display: grid;
@@ -339,6 +359,9 @@ opacity: 1;
 min-height: 0;
 overflow: hidden;
 padding-top: 24px;
+}
+.club-accordion-panel-inner > :first-child {
+  padding: 0 var(--accordion-padding) var(--accordion-padding);
 }
 .club-accordion-enter-active,
 .club-accordion-leave-active {
@@ -361,60 +384,135 @@ opacity: 1;
   .club-accordion-leave-active {
     transition-duration: 180ms;
   }
-  .club-slide .club-accordion-trigger::after {
+  .club-accordion-trigger::before {
     transition-duration: 180ms;
   }
 }
 .usage-accordion-content {
-width: calc(50% - 35px);
-padding-top: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 24px 36px;
 }
-.usage-accordion-content-right {
-margin-left: auto;
+.usage-accordion-intro {
+  font-size: clamp(17px, 2vw, 22px);
+  line-height: 1.6;
 }
-.usage-accordion-content-centered {
-margin-right: auto;
-margin-left: auto;
+.usage-accordion-part {
+  display: grid;
+  align-self: start;
+  gap: 12px;
+}
+.usage-accordion-content .tutorial-copy.usage-accordion-part {
+  padding: clamp(14px, 2.5vw, 22px);
+  opacity: 1;
+}
+.usage-accordion-part h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: clamp(1rem, 2.2vw, 1.25rem);
+  line-height: 1.35;
+}
+.usage-accordion-part h2,
+.usage-accordion-content .usage-accordion-part p,
+.usage-accordion-part ol {
+  margin: 0;
+}
+.usage-accordion-part ol {
+  display: grid;
+  gap: 10px;
+  padding-inline-start: 1.5em;
+}
+.usage-accordion-part li::marker {
+  color: #5b8def;
+  font-weight: 700;
+}
+.club-setup-steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.club-setup-steps > li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 14px;
+}
+.club-setup-steps > li,
+.usage-accordion-part {
+  border: 1px solid var(--cinema-border);
+  border-radius: 8px;
+  background: var(--cinema-surface);
+  color: var(--cinema-text);
+}
+.club-step-label {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--cinema-accent);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.club-setup-steps p {
+  margin: 0;
+  line-height: 1.55;
+}
+.club-setup-note {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: max-content minmax(0, 1fr);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--cinema-accent) 15%, var(--cinema-surface-raised));
+}
+.club-setup-note strong {
+  display: grid;
+  place-items: center;
+  padding: 8px clamp(8px, 1.5vw, 16px);
+  border-radius: 6px 0 0 6px;
+  background: var(--cinema-accent);
+  color: #fff;
+  font-size: clamp(1.25rem, 3vw, 2rem);
+}
+.club-setup-note p {
+  align-self: center;
+  padding: 12px;
+}
+.usage-accordion-phone {
+  display: block;
+  justify-self: center;
+  width: min(120%, 600px);
+  height: auto;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
 }
 .club-slide .card-container {
 width: 100%;
 flex: none;
 }
-.club-slide .offers-content {
-width: 100%;
-max-width: 620px;
-flex: none;
-padding: 0;
-border: none;
+.club-slide.club-benefits-slide {
+  padding-inline-end: 0;
 }
-.club-slide:nth-child(2) .offers-content {
-align-self: stretch;
-position: relative;
-}
-.club-slide:nth-child(2) .offers-details {
-position: absolute;
-inset: 54px 0 0;
-display: flex;
-flex-direction: column;
-justify-content: center;
+.club-benefits-slide .offers-content {
+  box-sizing: border-box;
+  width: 100%;
+  padding: clamp(16px, 2.6vw, 28px);
 }
 .club-slide .tutorial-section {
 width: 100%;
 min-width: 0;
 align-self: stretch;
 }
-.club-slide .offers,
-.club-slide .tutorial {
-color: var(--cinema-text);
-text-align: center;
-margin: 0 0 24px;
-padding: 0;
-font-size: 25px;
-font-weight: 700;
-line-height: 1.2;
-}
-.club-slide .tutorial.club-accordion-trigger {
-margin: 0;
+.club-benefits-slide .offers {
+  margin: 0 0 12px;
+  color: var(--cinema-text);
+  font-size: clamp(20px, 2.5vw, 26px);
+  line-height: 1.25;
+  text-wrap: balance;
 }
 .club-slide .tutorial-content {
 display: grid;
@@ -441,13 +539,6 @@ padding: 20px;
     min-height: 400px;
     padding: 20px 16px;
 }
-.club-slide:nth-child(2) {
-    border-left: 0;
-    border-top: 1px solid var(--cinema-border);
-}
-.club-slide:nth-child(3) {
-    border-top: 1px solid var(--cinema-border);
-}
 .club-slide .tutorial-content {
     grid-template-columns: 1fr;
     gap: 18px;
@@ -455,34 +546,29 @@ padding: 20px;
 .club-slide .tutorial-copy {
     padding: 0;
 }
-.club-slide .tutorial {
-    font-size: 21px;
-}
 .usage-accordion-content {
-    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
 }
 .club-slide .levels-panel {
     padding: 16px;
 }
 }
 @media (max-width: 600px) {
-  .club-name {
-    padding: 24px 16px 0;
-    font-size: clamp(30px, 9vw, 42px);
-  }
   .commentclub {
-    padding: 0 18px;
     font-size: 14px;
   }
   .offers-slider {
     width: calc(100% - 24px);
     margin: 24px auto;
   }
-  .club-slide,
-  .club-slide:nth-child(3) {
+  .club-slide {
     flex-basis: 100%;
     min-height: 0;
     padding: 24px 16px;
+  }
+  .club-slide.club-benefits-slide {
+    padding-inline-start: 0;
   }
   .club-slide .card-container {
     min-height: 0;
@@ -493,23 +579,8 @@ padding: 20px;
     height: auto;
     aspect-ratio: 1.6 / 1;
   }
-  .club-slide:nth-child(2) .offers-content,
-  .club-slide:nth-child(2) .offers-details {
-    position: static;
-    inset: auto;
-  }
-  .club-slide .offers,
-  .club-slide .tutorial {
-    margin-bottom: 18px;
-    font-size: 22px;
-  }
   .club-slide .offers-list {
-    padding-left: 20px;
     font-size: 14px;
-  }
-  .club-slide .club-cta {
-    display: block;
-    text-align: center;
   }
   .club-slide .tutorial-content {
     gap: 16px;
