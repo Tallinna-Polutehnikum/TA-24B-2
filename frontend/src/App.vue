@@ -810,6 +810,7 @@ onUnmounted(() => {
         <div class="header-controls">
           <button
             class="music-toggle"
+            :class="{ 'music-toggle-enabled': musicEnabled }"
             type="button"
             :aria-label="musicEnabled ? 'Mute background music' : 'Play background music'"
             :aria-pressed="musicEnabled"

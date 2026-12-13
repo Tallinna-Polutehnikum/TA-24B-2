@@ -1239,6 +1239,10 @@ button.vouchers-button:focus-visible {
 .theme-toggle:hover {
   background: #333;
 }
+.music-toggle-enabled {
+  border-color: #3d77f3;
+  color: #8db1ff;
+}
 .theme-toggle {
   position: static;
   border: 1px solid #555;
@@ -1509,6 +1513,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 :root[data-theme="light"] .music-toggle:hover {
   background: #e9edf5;
+}
+:root[data-theme="light"] .music-toggle-enabled[aria-pressed="true"] {
+  border-color: #3d77f3;
+  color: #8db1ff;
 }
 :root[data-theme="light"] .theme-toggle:hover {
   background: #e9edf5;
