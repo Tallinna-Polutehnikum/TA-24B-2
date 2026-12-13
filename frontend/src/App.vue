@@ -810,14 +810,17 @@ onUnmounted(() => {
         <div class="header-controls">
           <button
             class="music-toggle"
-            :class="{ 'music-toggle-enabled': musicEnabled }"
             type="button"
             :aria-label="musicEnabled ? 'Mute background music' : 'Play background music'"
             :aria-pressed="musicEnabled"
             :title="musicError || (musicEnabled ? 'Mute background music' : 'Play background music')"
             @click="toggleMenuMusic"
           >
-            <i :class="musicEnabled ? 'pi pi-volume-up' : 'pi pi-volume-off'" aria-hidden="true"></i>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9h4l5-4v14l-5-4H3z" />
+              <path v-if="musicEnabled" d="M16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12" />
+              <path v-else d="m16 9 6 6m0-6-6 6" />
+            </svg>
           </button>
           <button
             class="music-toggle"

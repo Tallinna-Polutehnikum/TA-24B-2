@@ -2,13 +2,36 @@
 import './Checkout.css';
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { createOrder, getTicketUrl } from './services/api'
+import { createOrder, getAssetUrl, getTicketUrl } from './services/api'
 import { getLastEmail, saveCode, saveLastEmail } from './services/myOrders'
 import QrCode from './QrCode.vue'
 
 const router = useRouter()
 const booking = ref(null)
 const paidOrder = ref(null)
+const movieImages = import.meta.glob(['./assets/posters/*.jpg', './assets/banners/*.jpg'], {
+  eager: true,
+  import: 'default',
+  query: '?url',
+})
+const receiptImage = computed(() => {
+  if (booking.value?.type === 'voucher') return getAssetUrl(booking.value.voucher.image)
+
+  const movie = booking.value?.movie
+  for (const [image, directory] of [[movie?.posterUrl, 'posters'], [movie?.bannerUrl, 'banners']]) {
+    if (!image) continue
+    if (/^(https?:\/\/|\/uploads\/)/.test(image)) return getAssetUrl(image)
+
+    const bundledImage = movieImages[`./assets/${directory}/${image.split('/').pop()}`]
+    if (bundledImage) return bundledImage
+  }
+  return null
+})
+const receiptImageFailed = ref(false)
+const receiptTotal = computed(() => new Intl.NumberFormat(undefined, {
+  style: 'currency',
+  currency: 'EUR',
+}).format(Number(paidOrder.value.total)))
 
 try {
   const savedBooking = sessionStorage.getItem('pendingBooking')
@@ -137,18 +160,65 @@ function formatTime(value) {
 </script>
 
 <template>
-  <div v-if="paidOrder" class="checkout-page">
-    <header class="checkout-header">
+  <div v-if="paidOrder" class="checkout-page receipt-page">
+    <header class="checkout-header receipt-header">
+      <i class="pi pi-check receipt-check" aria-hidden="true"></i>
       <h1>Test payment successful</h1>
-      <p>{{ paidOrder.title }}</p>
     </header>
-    <section class="checkout-total" aria-label="Order confirmation">
-      <QrCode :value="paidOrder.kind === 'ticket' ? getTicketUrl(paidOrder.code) : paidOrder.code" :size="170" />
-      <code>{{ paidOrder.code }}</code>
-      <p v-if="paidOrder.receiptStatus === 'sent'" role="status">Receipt sent to {{ paidOrder.email }}.</p>
-      <p v-else role="status">The receipt could not be sent to {{ paidOrder.email }}. Your QR code is ready to use.</p>
-      <button type="button" class="continue-button" @click="router.push({ path: '/account', query: { new: paidOrder.code } })">My tickets</button>
-    </section>
+    <div class="receipt-layout">
+      <section class="receipt-summary" aria-labelledby="receipt-title">
+        <div class="receipt-selection">
+          <img
+            v-if="receiptImage && !receiptImageFailed"
+            class="receipt-artwork"
+            :class="{ 'receipt-artwork-voucher': paidOrder.kind === 'voucher' }"
+            :src="receiptImage"
+            alt=""
+            @error="receiptImageFailed = true"
+          />
+          <div class="receipt-title">
+            <p class="receipt-label">{{ paidOrder.kind === 'voucher' ? 'Gift voucher' : 'Movie tickets' }}</p>
+            <h2 id="receipt-title">{{ paidOrder.title }}</h2>
+            <p v-if="paidOrder.kind === 'ticket' && booking.movie" class="receipt-meta">
+              {{ [booking.movie.genre, booking.movie.duration && `${booking.movie.duration} min`].filter(Boolean).join(' · ') }}
+            </p>
+            <p v-else-if="paidOrder.kind === 'voucher'" class="receipt-meta">{{ paidOrder.details.description }}</p>
+          </div>
+        </div>
+        <dl v-if="paidOrder.kind === 'ticket'" class="checkout-facts receipt-facts">
+          <div>
+            <dt>Cinema</dt>
+            <dd>{{ paidOrder.details.cinema }}<span class="receipt-address">{{ paidOrder.details.address }}, {{ paidOrder.details.city }}</span></dd>
+          </div>
+          <div><dt>Date</dt><dd>{{ formatDate(paidOrder.details.startsAt) }}</dd></div>
+          <div><dt>Time</dt><dd>{{ formatTime(paidOrder.details.startsAt) }} · Hall {{ paidOrder.details.hallNumber }}</dd></div>
+          <div v-if="paidOrder.details.language"><dt>Language</dt><dd>{{ paidOrder.details.language }}</dd></div>
+          <div>
+            <dt>Seats</dt>
+            <dd class="receipt-seats">
+              <span v-for="seat in paidOrder.details.seats" :key="seat">{{ seat }}</span>
+            </dd>
+          </div>
+        </dl>
+        <div class="receipt-payment">
+          <div>
+            <span class="receipt-label">Total paid</span>
+            <span v-if="paidOrder.cardLastDigits" class="receipt-meta">Card •••• {{ paidOrder.cardLastDigits }}</span>
+          </div>
+          <strong>{{ receiptTotal }}</strong>
+        </div>
+      </section>
+
+      <section class="checkout-total receipt-pass" aria-labelledby="receipt-pass-title">
+        <h2 id="receipt-pass-title">{{ paidOrder.kind === 'ticket' ? 'Your ticket' : 'Your voucher' }}</h2>
+        <QrCode :value="paidOrder.kind === 'ticket' ? getTicketUrl(paidOrder.code) : paidOrder.code" :size="158" role="img" aria-label="Order QR code" />
+        <code>{{ paidOrder.code }}</code>
+        <p v-if="paidOrder.receiptStatus === 'sent'" role="status">Receipt sent to {{ paidOrder.email }}.</p>
+        <p v-else role="status">The receipt could not be sent to {{ paidOrder.email }}. Your QR code is ready to use.</p>
+        <RouterLink :to="{ path: '/account', query: { new: paidOrder.code } }" class="continue-button">My tickets</RouterLink>
+        <RouterLink to="/" class="continue-button receipt-home-link">Back to main page</RouterLink>
+      </section>
+    </div>
   </div>
   <div v-else-if="booking?.type === 'voucher' || (booking?.movie && booking?.screening)" class="checkout-page">
     <header class="checkout-header">
