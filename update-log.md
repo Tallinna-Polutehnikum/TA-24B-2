@@ -265,6 +265,7 @@
 
 ## 11.12.2026
 - Added extra page with Easter Egg
+- Fixed icon in music button
 
 ## 13.12.2026
 - Extended Bradar Cinema Software CLI with 3 new commands: bc docker, bc restart & bc switch
