@@ -8,6 +8,7 @@ const receiptCopy = {
   en: {
     locale: 'en-GB',
     subject: 'Your Bradar Cinema receipt',
+    greeting: 'Hello',
     thanks: 'Thank you for your purchase!',
     heading: 'Order receipt',
     order: 'Order number',
@@ -25,6 +26,7 @@ const receiptCopy = {
   et: {
     locale: 'et-EE',
     subject: 'Sinu Bradar Cinema ostukviitung',
+    greeting: 'Tere',
     thanks: 'Täname ostu eest!',
     heading: 'Ostukviitung',
     order: 'Tellimuse number',
@@ -42,6 +44,7 @@ const receiptCopy = {
   ru: {
     locale: 'ru-RU',
     subject: 'Ваша квитанция Bradar Cinema',
+    greeting: 'Здравствуйте',
     thanks: 'Спасибо за покупку!',
     heading: 'Квитанция о покупке',
     order: 'Номер заказа',
@@ -93,6 +96,8 @@ export class OrderReceiptService {
         : order.code;
       const qr = await toBuffer(qrValue, { width: 256, margin: 4 });
       const copy = receiptCopy[locale];
+      const cardholderName = order.cardholderName?.trim();
+      const greeting = cardholderName ? `${copy.greeting}, ${cardholderName}!` : `${copy.greeting}!`;
       const date = new Intl.DateTimeFormat(copy.locale, {
         timeZone: 'Europe/Tallinn',
         dateStyle: 'medium',
@@ -107,9 +112,12 @@ export class OrderReceiptService {
         [copy.date, date.format(order.createdAt)],
       ];
       if (order.kind === 'ticket') {
-        const { cinema, city, hallNumber, startsAt, seats } = order.details;
+        const { cinema, address, city, hallNumber, startsAt, seats } = order.details;
+        const cinemaLocation = [cinema, address, city]
+          .filter(part => typeof part === 'string' && part.trim())
+          .join(', ');
         details.push(
-          [copy.cinema, `${cinema}, ${city}`],
+          [copy.cinema, cinemaLocation],
           [copy.hall, String(hallNumber)],
           [copy.screening, date.format(new Date(String(startsAt)))],
           [copy.seats, Array.isArray(seats) ? seats.join(', ') : String(seats)],
@@ -134,7 +142,7 @@ export class OrderReceiptService {
         to: { name: '', address: order.customerEmail },
         subject: copy.subject,
         text: [
-          copy.thanks, order.title, description,
+          greeting, copy.thanks, order.title, description,
           ...details.map(([label, value]) => `${label}: ${value}`),
           `${copy.total}: ${total}`, copy.testPayment, qrHint,
         ].filter(Boolean).join('\n'),
@@ -151,6 +159,7 @@ export class OrderReceiptService {
                     <p style="margin:6px 0 0;font-size:14px;color:#c5d5f7">${copy.heading}</p>
                   </td></tr>
                   <tr><td style="padding:24px">
+                    <p style="margin:0 0 8px;font-size:16px">${escapeHtml(greeting)}</p>
                     <h1 style="margin:0 0 12px;font-size:28px;line-height:1.2">${copy.thanks}</h1>
                     <p style="margin:0 0 16px;font-size:19px;font-weight:bold">${escapeHtml(order.title)}</p>
                     ${description ? `<p style="margin:0 0 16px">${escapeHtml(description)}</p>` : ''}

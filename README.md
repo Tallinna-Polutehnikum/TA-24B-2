@@ -97,18 +97,13 @@ bc switch  Stop and relaunch the project in the other mode (build or dev)
 bc help    Show all available commands
 ```
 
-The launcher saves the selected mode when the backend starts. Before using
-`bc restart` or `bc switch` for the first time, launch the project with
-`bc start`, `bc dev`, or `bc build` to save a mode.
+The launcher saves the selected mode when the backend starts. Before using `bc restart` or `bc switch` for the first time, launch the project with `bc start`, `bc dev`, or `bc build` to save a mode.
 
 If `bc` is not recognized after linking, open a new terminal and try again.
 
 Run `bc docker` and wait for Docker Desktop to show that the engine is running before starting the project.
 
-Run `npm run db:generate` from `backend` after changing entity definitions. Use
-`npm run db:check` to verify that the committed schema snapshot matches the entities.
-Applying migrations adds any missing built-in movies and banners. For SQL query
-logging, set `DB_DEBUG=true` in the backend environment.
+Run `npm run db:generate` from `backend` after changing entity definitions. Use `npm run db:check` to verify that the committed schema snapshot matches the entities. Applying migrations adds any missing built-in movies and banners. For SQL query logging, set `DB_DEBUG=true` in the backend environment.
 
 ### 3. Manual project run
 
