@@ -18,6 +18,7 @@ import familyVoucher from './assets/vouchers/family.png';
 import friendsVoucher from './assets/vouchers/friends.png';
 import loneWandererVoucher from './assets/vouchers/lonewanderer.png';
 import menuMusic from './assets/music/menu.mp3';
+import menuMusic2 from './assets/music/menu2.mp3';
 import logoMusic from './assets/music/logo2.mp3';
 import oldLogoMusic from './assets/music/logo.mp3';
 const movies = ref([]);
@@ -118,6 +119,9 @@ const invertColors = ref(false);
 const arrowNavigation = ref(false);
 const logoStyle = ref('new');
 const menuAudio = ref(null);
+const menuTracks = [menuMusic, menuMusic2];
+const menuTrackIndex = ref(0);
+const menuVolume = ref(0.3);
 const logoAudio = ref(null);
 const musicEnabled = ref(false);
 const musicError = ref('');
@@ -188,12 +192,12 @@ async function startMenuMusic() {
   const audio = menuAudio.value;
   if (!audio) return;
   musicError.value = '';
-  audio.volume = 0.3;
-  audio.muted = false;
+  audio.volume = menuVolume.value;
   try {
     await audio.play();
     musicEnabled.value = true;
   } catch (error) {
+    if (error?.name === 'AbortError') return;
     musicEnabled.value = false;
     if (error?.name !== 'NotAllowedError') {
       musicError.value = 'Could not play background music.';
@@ -205,10 +209,23 @@ function toggleMenuMusic() {
   const audio = menuAudio.value;
   if (!audio) return;
   if (musicEnabled.value) {
-    audio.muted = true;
+    audio.pause();
     musicEnabled.value = false;
     return;
   }
+  void startMenuMusic();
+}
+
+function setMenuVolume(event) {
+  menuVolume.value = Number(event.target.value);
+  if (menuAudio.value) menuAudio.value.volume = menuVolume.value;
+}
+
+function switchMenuTrack(direction) {
+  const audio = menuAudio.value;
+  if (!audio) return;
+  menuTrackIndex.value = (menuTrackIndex.value + direction + menuTracks.length) % menuTracks.length;
+  audio.src = menuTracks[menuTrackIndex.value];
   void startMenuMusic();
 }
 
@@ -790,7 +807,7 @@ onUnmounted(() => {
     <audio ref="logoAudio" class="site-audio" :src="logoStyle === 'old' ? oldLogoMusic : logoMusic" preload="auto" aria-hidden="true"></audio>
     <audio ref="menuAudio" class="site-audio" :src="menuMusic" loop preload="auto" aria-hidden="true"></audio>
     <div class="site-content" :class="{ 'site-content-visible': siteContentVisible, 'site-content-legacy-intro': introVisible && logoStyle === 'old' }" :inert="introVisible" :aria-hidden="introVisible">
-    <header v-if="activePageName !== 'ticketCheck'" class="topbar">
+    <header v-if="activePageName !== 'ticketCheck'" class="topbar" :class="{ 'topbar-music-playing': musicEnabled }">
       <div class="brand">
         <a href="/" class="logo" aria-label="Go to main screen" @click.prevent="goHome">BRADAR <span>CINEMA</span></a>
         <div v-if="showHeaderSearch" class="header-search">
@@ -819,13 +836,33 @@ onUnmounted(() => {
           <Button class="nav-button" :class="{ 'nav-active': activePageName === 'vouchers' }" label="Vouchers" size="small" text @click="openVouchers()"/>
         </nav>
         <div class="header-controls">
+          <div v-if="musicEnabled" class="music-panel" role="group" aria-label="Background music controls">
+            <input
+              class="music-volume"
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              :value="menuVolume"
+              :style="{ '--music-volume-fill': `${menuVolume * 100}%` }"
+              aria-label="Music volume"
+              :aria-valuetext="`${Math.round(menuVolume * 100)}%`"
+              @input="setMenuVolume"
+            />
+            <button class="music-track-button" type="button" aria-label="Previous track" title="Previous track" @click="switchMenuTrack(-1)">
+              <i class="pi pi-chevron-left" aria-hidden="true"></i>
+            </button>
+            <button class="music-track-button" type="button" aria-label="Next track" title="Next track" @click="switchMenuTrack(1)">
+              <i class="pi pi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>
           <button
             class="music-toggle"
             :class="{ 'music-toggle-enabled': musicEnabled }"
             type="button"
-            :aria-label="musicEnabled ? 'Mute background music' : 'Play background music'"
+            :aria-label="musicEnabled ? 'Pause background music' : 'Play background music'"
             :aria-pressed="musicEnabled"
-            :title="musicError || (musicEnabled ? 'Mute background music' : 'Play background music')"
+            :title="musicError || (musicEnabled ? 'Pause background music' : 'Play background music')"
             @click="toggleMenuMusic"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

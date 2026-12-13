@@ -81,12 +81,30 @@
 .settings-help li {
   color: var(--cinema-muted);
 }
-.settings-option input {
+.settings-option input[type="checkbox"] {
   width: 24px;
   height: 24px;
   flex: 0 0 24px;
   accent-color: var(--cinema-accent);
   cursor: pointer;
+}
+.settings-option input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--cinema-text);
+  outline-offset: 3px;
+}
+@media (forced-colors: none) {
+  .settings-option input[type="checkbox"] {
+    appearance: none;
+    box-sizing: border-box;
+    border: 1px solid var(--cinema-muted);
+    border-radius: 5px;
+    background: var(--cinema-surface);
+  }
+  .settings-option input[type="checkbox"]:checked {
+    border-color: var(--cinema-accent);
+    background: var(--cinema-accent) center / 16px 16px no-repeat
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3.25 3.25L13 4.5' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
 }
 .settings-logo-options {
   display: grid;
