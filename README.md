@@ -97,6 +97,8 @@ bc switch  Stop and relaunch the project in the other mode (build or dev)
 bc help    Show all available commands
 ```
 
+#### Attention!
+
 The launcher saves the selected mode when the backend starts. Before using `bc restart` or `bc switch` for the first time, launch the project with `bc start`, `bc dev`, or `bc build` to save a mode.
 
 If `bc` is not recognized after linking, open a new terminal and try again.
