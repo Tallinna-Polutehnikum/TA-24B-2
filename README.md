@@ -96,6 +96,7 @@ npm link
 Bradar Cinema CLI commands:
 ```text
 bc start   Open the mode selector
+bc root    Show the project directory used by bc
 bc docker  Open Docker Desktop (for Windows and macOS)
 bc dev     Start Developer Mode
 bc build   Start Build Mode
@@ -104,6 +105,8 @@ bc restart Stop and relaunch the project in its last mode
 bc switch  Stop and relaunch the project in the other mode (build or dev)
 bc help    Show all available commands
 ```
+
+The CLI resolves the project from the current directory or its parent folders, not from the folder where the global `bc` link was installed. Run `bc root` to verify which project a command will use.
 
 #### Attention!
 

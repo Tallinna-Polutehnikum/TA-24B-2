@@ -5,11 +5,39 @@ const fs = require("node:fs");
 const path = require("node:path");
 const command = process.argv[2] || "help";
 const platform = process.platform;
-const runtime = path.join(__dirname, ".bc-runtime");
+const projectRoot = findProjectRoot(process.cwd());
+const runtime = projectRoot ? path.join(projectRoot, ".bc-runtime") : null;
+
+function findProjectRoot(startDirectory) {
+    let current = path.resolve(startDirectory);
+
+    while (true) {
+        if (
+            fs.existsSync(path.join(current, "service.js")) &&
+            fs.existsSync(path.join(current, "start.bat")) &&
+            fs.existsSync(path.join(current, "backend", "package.json")) &&
+            fs.existsSync(path.join(current, "frontend", "package.json"))
+        ) {
+            return current;
+        }
+
+        const parent = path.dirname(current);
+        if (parent === current) return null;
+        current = parent;
+    }
+}
+
+function requireProjectRoot() {
+    if (projectRoot) return true;
+
+    console.error("Run this command from inside a Bradar Cinema project.");
+    process.exitCode = 1;
+    return false;
+}
 
 function run(program, args = []) {
     const result = spawnSync(program, args, {
-        cwd: __dirname,
+        cwd: projectRoot || process.cwd(),
         stdio: "inherit"
     });
 
@@ -22,6 +50,8 @@ function run(program, args = []) {
 }
 
 function launch(mode) {
+    if (!requireProjectRoot()) return;
+
     const args = mode ? [mode] : [];
 
     switch (platform) {
@@ -70,6 +100,8 @@ function openDockerDesktop() {
 }
 
 async function stop() {
+    if (!requireProjectRoot()) return;
+
     const roles = ["frontend", "backend"];
     console.log("Stopping Bradar Cinema Software...\n");
 
@@ -122,6 +154,8 @@ async function stop() {
 }
 
 async function restart(switchMode) {
+    if (!requireProjectRoot()) return;
+
     let mode;
     try {
         mode = fs.readFileSync(path.join(runtime, "last-mode"), "utf8").trim();
@@ -147,6 +181,10 @@ function reportError(error) {
 }
 
 switch (command) {
+    case "root":
+        if (requireProjectRoot()) console.log(projectRoot);
+        break;
+
     case "start":
         launch();
         break;
@@ -180,6 +218,7 @@ Available commands:
 
 bc help     Show available commands
 bc docker   Open Docker Desktop (for Windows and macOS)
+bc root     Show the project directory used by this command
 bc start    Open the launcher
 bc build    Start Build Mode
 bc dev      Start Developer Mode
