@@ -281,3 +281,10 @@
 - Upgraded Bradar Club Registration design
 - Added local player settings to save mute/play state. 
 - Made small graphical changes
+
+## 15.12.2026 
+- Fixed migration system (again) for old laptops.
+- Added dependecies to the project's database for better optimization
+- BC.js launcher now receives full database information from its own path
+- Moved feature list as separate file
+- Made small optimization changes
