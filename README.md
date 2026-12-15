@@ -30,27 +30,6 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 - On the **Buy tickets** page, users choose a movie, cinema, date, screening (time, hall, and language) and seat/-s. The checkout displays the selected details.
 - In build mode, users can see how the website looks from regular side.
 - In developer mode (`npm run dev`), administrators can add, edit, and delete movies and banners on the main page. They can also edit occupied seats for a screening on the **Buy tickets** page.
-
-## Feature list
-
-### Done
-- Movie lists with movie cards
-- Slideshow banners on the home page
-- Screening selection and seat picker
-- Options to add, edit and delete movies and banners in developer mode
-- Option to edit occupied seats for a screening in developer mode
-- Screening schedules
-- Dark and light themes
-- Cross-platform support (Windows, Linux & macOS)
-- Background music and some SFXs on the website
-- Checkout and ticket payments
-- Sending tickets by email or as QR codes
-- Bradar club benefits and application
-
-### Undone or planned
-- Different languages
-- User accounts and customization
-
 ------------------------------------------------------------------------
 
 ## How to setup the project
