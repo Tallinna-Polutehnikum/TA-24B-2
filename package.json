@@ -6,6 +6,10 @@
         "bc": "./bc.js"
     },
     "scripts": {
+        "setup": "node scripts/ensure-dependencies.js backend && node scripts/ensure-dependencies.js frontend",
+        "db:migrate": "npm --prefix backend run db:migrate",
+        "db:generate": "npm --prefix backend run db:generate",
+        "db:check": "npm --prefix backend run db:check",
         "movies:generate": "npm --prefix backend run movies:generate"
     }
 }

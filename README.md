@@ -55,6 +55,14 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 
 ## How to setup the project
 
+From the repository root, install or synchronize dependencies with:
+
+```bash
+npm run setup
+```
+
+This checks each app's `package.json` and lock file, and runs `npm ci` only when dependencies are missing or those files changed. The launcher and app npm commands perform the same check automatically, including after a `git pull`.
+
 ------------------------------------------------------------------------
 
 ## How to run the project:
@@ -105,7 +113,7 @@ If `bc` is not recognized after linking, open a new terminal and try again.
 
 Run `bc docker` and wait for Docker Desktop to show that the engine is running before starting the project.
 
-Run `npm run db:generate` from `backend` after changing entity definitions. Use `npm run db:check` to verify that the committed schema snapshot matches the entities. Applying migrations adds any missing built-in movies and banners. For SQL query logging, set `DB_DEBUG=true` in the backend environment.
+Run `npm run db:generate` from the repository root after changing entity definitions. It creates a migration only when entity definitions differ from the committed schema snapshot; `No changes required, schema is up-to-date` means there is no migration to create. Use `npm run db:check` to verify that the committed schema snapshot matches the entities. Applying migrations adds any missing built-in movies and banners. For SQL query logging, set `DB_DEBUG=true` in the backend environment.
 
 ### 3. Manual project run
 
@@ -173,7 +181,7 @@ npm run preview
 
 1. Keep the terminal open while the project is running, otherwise the project won't work. 
 2. When you are closing the website, the terminal and the Docker container are still working. To stop the project, run `bc stop` in another terminal.
-3. For manual startup, if the dependencies become corrupted, rerun `npm ci` in the affected folder. Also open the frontend and backend folders separatly in two VSC terminals for debugging.
+3. For manual startup, run `npm run setup` from the repository root after a fresh clone or when dependencies need repair. The launcher and app commands also synchronize dependencies automatically. Open the frontend and backend folders separately in two VS Code terminals for debugging.
 
 ## Other Documentation 
 

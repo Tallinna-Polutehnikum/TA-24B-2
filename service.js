@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { networkInterfaces } = require("node:os");
+const ensureDependencies = require("./scripts/ensure-dependencies");
 const role = process.argv[2];
 const mode = process.argv[3];
 const isWindows = process.platform === "win32";
@@ -111,6 +112,11 @@ function registerService() {
 
 registerService();
 
+if (!ensureDependencies(directory, role)) {
+    fs.rmSync(state, { recursive: true, force: true });
+    process.exit(1);
+}
+
 const commands = {
     backend: {
         build: "npm run db:migrate && npm run build && npm start",
@@ -123,10 +129,6 @@ const commands = {
 };
 
 let command = commands[role][mode];
-
-if (!fs.existsSync(path.join(directory, "node_modules"))) {
-    command = `npm ci && ${command}`;
-}
 
 const env = { ...process.env };
 
@@ -147,7 +149,6 @@ if (role === "frontend") {
     if (lanAddress) {
         const port = mode === "dev" ? "5173" : "4173";
         env.VITE_TICKET_BASE_URL = env.VITE_TICKET_BASE_URL || `http://${lanAddress}:${port}`;
-        env.VITE_API_URL = env.VITE_API_URL || `http://${lanAddress}:3000`;
         console.log(`Ticket links for phones: ${env.VITE_TICKET_BASE_URL}`);
     } else {
         console.warn("No LAN address detected. Set BRADAR_PUBLIC_HOST if phones cannot open ticket links.");
