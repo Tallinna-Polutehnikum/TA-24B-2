@@ -316,7 +316,7 @@ export class MoviesService {
       if (
         !seatType ||
         !Number.isInteger(seatType.row) ||
-        seatType.row < 1 ||
+        seatType.row < 0 ||
         seatType.row > 7 ||
         !Number.isInteger(seatType.seat) ||
         seatType.seat < 1 ||
@@ -326,8 +326,11 @@ export class MoviesService {
         throw new BadRequestException('Invalid seat types');
       }
 
-      if (seatType.type === 'double' && seatType.seat >= 10) {
-        throw new BadRequestException('A double seat must have an adjacent seat');
+      if (
+        (seatType.type === 'vip' && (seatType.row !== 0 || seatType.seat > 6)) ||
+        (seatType.type === 'double' && (seatType.row !== 7 || seatType.seat % 2 !== 1 || seatType.seat >= 10))
+      ) {
+        throw new BadRequestException('VIP seats belong in the front row and double seats must pair the last row');
       }
 
       const positions = seatType.type === 'double'
@@ -500,7 +503,7 @@ export class MoviesService {
     return orders.flatMap(order => {
       const seats = order.details.seats;
       return Array.isArray(seats)
-        ? seats.filter((seat): seat is string => typeof seat === 'string' && /^[1-7]-(10|[1-9])$/.test(seat))
+        ? seats.filter((seat): seat is string => typeof seat === 'string' && /^(?:0-[1-6]|[1-7]-(?:10|[1-9]))$/.test(seat))
         : [];
     });
   }
@@ -517,7 +520,7 @@ export class MoviesService {
       throw new BadRequestException('Invalid seat data');
     }
 
-    const validSeats = seats.every(seat => typeof seat === 'string' && /^[1-7]-(10|[1-9])$/.test(seat));
+    const validSeats = seats.every(seat => typeof seat === 'string' && /^(?:0-[1-6]|[1-7]-(?:10|[1-9]))$/.test(seat));
 
     if (!validSeats || seats.length > 70 || new Set(seats).size !== seats.length) {
       throw new BadRequestException('Invalid or duplicated seats');

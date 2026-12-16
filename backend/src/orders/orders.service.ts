@@ -127,21 +127,27 @@ export class OrdersService {
       for (const seat of input.seats!) {
         const key = `${seat.row}-${seat.seat}`;
         const type = seatTypes.get(key) ?? 'standard';
+        if (
+          (seat.row === 0 && (seat.seat > 6 || type !== 'vip')) ||
+          (seat.row > 0 && type === 'vip')
+        ) {
+          throw new BadRequestException('Choose a valid seat from the selected movie layout');
+        }
         const previousSeatType = seatTypes.get(`${seat.row}-${seat.seat - 1}`);
         if (previousSeatType === 'double') {
           throw new BadRequestException('Choose the double seat as a pair');
         }
 
         if (type === 'double') {
-          if (seat.seat >= 10 || selectedKeySet.has(`${seat.row}-${seat.seat + 1}`)) {
+          if (seat.row !== 7 || seat.seat % 2 !== 1 || seat.seat >= 10 || selectedKeySet.has(`${seat.row}-${seat.seat + 1}`)) {
             throw new BadRequestException('Choose a double seat as one selection');
           }
           keys.push(key, `${seat.row}-${seat.seat + 1}`);
-          seatLabels.push(`${key} & ${seat.row}-${seat.seat + 1} (Double)`);
+          seatLabels.push(`${seat.row}-${seat.seat} & ${seat.row}-${seat.seat + 1} (Double)`);
           total += screening.ticketPrice * 2;
         } else {
           keys.push(key);
-          seatLabels.push(type === 'vip' ? `${key} (VIP)` : key);
+          seatLabels.push(type === 'vip' ? `VIP-${seat.seat}` : key);
           total += screening.ticketPrice + (type === 'vip' ? 5 : 0);
         }
       }
@@ -158,7 +164,7 @@ export class OrdersService {
       const purchasedSeats = existingOrders.flatMap(order => {
         const seats = order.details.seats;
         return Array.isArray(seats)
-          ? seats.filter((seat): seat is string => typeof seat === 'string' && /^[1-7]-(10|[1-9])$/.test(seat))
+          ? seats.filter((seat): seat is string => typeof seat === 'string' && /^(?:0-[1-6]|[1-7]-(?:10|[1-9]))$/.test(seat))
           : [];
       });
       const taken = new Set([...(screening.blockedSeats ?? []), ...purchasedSeats]);

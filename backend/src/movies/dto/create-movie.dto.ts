@@ -18,7 +18,7 @@ import {
 
 export class MovieSeatTypeDto {
   @IsInt()
-  @Min(1)
+  @Min(0)
   @Max(7)
   row!: number;
 

@@ -7,10 +7,17 @@ export type MovieSeatType = {
 };
 
 export const DEFAULT_MOVIE_SEAT_TYPES: MovieSeatType[] = [
-  { row: 5, seat: 4, type: 'vip' },
-  { row: 5, seat: 7, type: 'vip' },
-  { row: 7, seat: 2, type: 'double' },
-  { row: 7, seat: 6, type: 'double' },
+  { row: 0, seat: 1, type: 'vip' },
+  { row: 0, seat: 2, type: 'vip' },
+  { row: 0, seat: 3, type: 'vip' },
+  { row: 0, seat: 4, type: 'vip' },
+  { row: 0, seat: 5, type: 'vip' },
+  { row: 0, seat: 6, type: 'vip' },
+  { row: 7, seat: 1, type: 'double' },
+  { row: 7, seat: 3, type: 'double' },
+  { row: 7, seat: 5, type: 'double' },
+  { row: 7, seat: 7, type: 'double' },
+  { row: 7, seat: 9, type: 'double' },
 ];
 
 @Entity()

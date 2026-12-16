@@ -1277,8 +1277,7 @@ button.vouchers-button:focus-visible {
   gap: 5px;
   width: max-content;
 }
-.movie-seat-row > span:first-child,
-.movie-seat-spacer {
+.movie-seat-row > span:first-child {
   display: grid;
   place-items: center;
   width: 24px;
@@ -1286,8 +1285,12 @@ button.vouchers-button:focus-visible {
   color: #888;
   font-size: 12px;
 }
-.movie-seat-spacer {
-  width: 30px;
+.movie-seat-row-vip > span:first-child {
+  width: 40px;
+}
+.movie-seat-row-vip .movie-seat-type-vip {
+  flex-basis: 46px;
+  height: 38px;
 }
 .movie-seat-type {
   flex: 0 0 30px;

@@ -38,8 +38,9 @@ const bookingSeatCount = computed(() => booking.value?.seats?.reduce(
 ) ?? 0)
 
 function describeBookingSeat(seat) {
+  if (seat.type === 'vip') return `VIP-${seat.seat}`
   if (seat.type === 'double') return `${seat.row}-${seat.seat} & ${seat.row}-${seat.seat + 1} (Double)`
-  return `${seat.row}-${seat.seat}${seat.type === 'vip' ? ' (VIP)' : ''}`
+  return `${seat.row}-${seat.seat}`
 }
 
 try {

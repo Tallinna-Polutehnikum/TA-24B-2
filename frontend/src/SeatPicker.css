@@ -146,6 +146,8 @@
   transition: background 0.2s, transform 0.2s, border-color 0.2s, color 0.2s;
 }
 .seat.vip {
+  flex-basis: 58px;
+  height: 46px;
   border-color: #b88628;
   background: #72521b;
   color: #fff2ca;
@@ -155,10 +157,6 @@
   border-color: #7553c7;
   background: #473276;
   color: #fff;
-}
-.seat-pair-spacer {
-  flex: 0 0 40px;
-  height: 36px;
 }
 .seat:hover:not(.occupied) {
   transform: translateY(-3px);
@@ -319,6 +317,9 @@
   }
   .seat-row {
     gap: 7px;
+  }
+  .seat-row-vip .row-number {
+    width: 40px;
   }
   .row-number {
     flex: 0 0 20px;
