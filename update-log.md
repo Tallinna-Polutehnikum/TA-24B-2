@@ -288,3 +288,6 @@
 - BC.js launcher now receives full database information from its own path
 - Moved feature list as separate file
 - Made small optimization changes
+
+## 16.12.2026
+- Changed menu theme placeholder
