@@ -222,12 +222,14 @@ async function saveBlockedSeats(next, generatedSeatChange = null) {
       serverOccupied.value = result.blockedSeats
       if (generatedSeatChange?.clearAll) {
         clearedGeneratedSeats.value = new Set(generatedOccupiedSeats.value)
-      } else if (generatedSeatChange?.seat) {
+      } else if (generatedSeatChange?.seats) {
         const clearedSeats = new Set(clearedGeneratedSeats.value)
-        if (generatedSeatChange.occupied) {
-          clearedSeats.delete(generatedSeatChange.seat)
-        } else if (generatedOccupiedSeats.value.has(generatedSeatChange.seat)) {
-          clearedSeats.add(generatedSeatChange.seat)
+        for (const seat of generatedSeatChange.seats) {
+          if (generatedSeatChange.occupied) {
+            clearedSeats.delete(seat)
+          } else if (generatedOccupiedSeats.value.has(seat)) {
+            clearedSeats.add(seat)
+          }
         }
         clearedGeneratedSeats.value = clearedSeats
       } else if (generatedSeatChange?.reset) {
@@ -244,16 +246,19 @@ async function saveBlockedSeats(next, generatedSeatChange = null) {
 
 function editSeat(row, seat) {
   const next = new Set(occupiedSeats.value)
-  const key = `${row}-${seat}`
-  const occupied = !next.has(key)
+  const keys = [`${row}-${seat}`]
+  if (getSeatType(row, seat) === 'double') keys.push(`${row}-${seat + 1}`)
+  const occupied = !keys.some(key => next.has(key))
 
-  if (!occupied) {
-    next.delete(key)
-  } else {
-    next.add(key)
+  for (const key of keys) {
+    if (occupied) {
+      next.add(key)
+    } else {
+      next.delete(key)
+    }
   }
 
-  saveBlockedSeats(next, { seat: key, occupied })
+  saveBlockedSeats(next, { seats: keys, occupied })
 }
 
 function clearAllSeats() {
@@ -537,7 +542,7 @@ watch(() => selectedScreening.value?.id, () => {
                 <span v-if="row !== 0" class="row-number">{{ row }}</span>
                 <template v-for="seat in getSeatCount(row)" :key="`${row}-${seat}`">
                   <button
-                    v-if="!isDoubleSeatContinuation(row, seat) || editorOpen"
+                    v-if="!isDoubleSeatContinuation(row, seat)"
                     class="seat"
                     :class="{
                       selected: !editorOpen && isSelected(row, seat),
