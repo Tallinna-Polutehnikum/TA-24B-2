@@ -32,6 +32,15 @@ const receiptTotal = computed(() => new Intl.NumberFormat(undefined, {
   style: 'currency',
   currency: 'EUR',
 }).format(Number(paidOrder.value.total)))
+const bookingSeatCount = computed(() => booking.value?.seats?.reduce(
+  (count, seat) => count + (seat.type === 'double' ? 2 : 1),
+  0,
+) ?? 0)
+
+function describeBookingSeat(seat) {
+  if (seat.type === 'double') return `${seat.row}-${seat.seat} & ${seat.row}-${seat.seat + 1} (Double)`
+  return `${seat.row}-${seat.seat}${seat.type === 'vip' ? ' (VIP)' : ''}`
+}
 
 try {
   const savedBooking = sessionStorage.getItem('pendingBooking')
@@ -196,7 +205,7 @@ function formatTime(value) {
           <div>
             <dt>Seats</dt>
             <dd class="receipt-seats">
-              <span v-for="seat in paidOrder.details.seats" :key="seat">{{ seat }}</span>
+              <span v-for="seat in paidOrder.details.seatLabels ?? paidOrder.details.seats" :key="seat">{{ seat }}</span>
             </dd>
           </div>
         </dl>
@@ -233,7 +242,7 @@ function formatTime(value) {
         <div class="checkout-title-row">
           <span>YOUR SELECTION</span>
           <span v-if="booking.type === 'voucher'">1 voucher</span>
-          <span v-else>{{ booking.seats.length }} {{ booking.seats.length === 1 ? 'ticket' : 'tickets' }}</span>
+          <span v-else>{{ bookingSeatCount }} {{ bookingSeatCount === 1 ? 'ticket' : 'tickets' }}</span>
         </div>
         <template v-if="booking.type === 'voucher'">
           <h2>{{ booking.voucher.title }}</h2>
@@ -249,7 +258,7 @@ function formatTime(value) {
           <div><dt>Address</dt><dd>{{ booking.screening.address }}, {{ booking.screening.city }}</dd></div>
           <div><dt>Date</dt><dd>{{ formatDate(booking.screening.startsAt) }}</dd></div>
           <div><dt>Time</dt><dd>{{ formatTime(booking.screening.startsAt) }} · Hall {{ booking.screening.hallNumber }}</dd></div>
-          <div><dt>Seats</dt><dd>{{ booking.seats.map(seat => `${seat.row}-${seat.seat}`).join(', ') }}</dd></div>
+          <div><dt>Seats</dt><dd>{{ booking.seats.map(describeBookingSeat).join(', ') }}</dd></div>
         </dl>
 
         <form id="payment-form" class="payment-form" novalidate @submit.prevent="pay">
@@ -302,7 +311,7 @@ function formatTime(value) {
         <span class="checkout-total-label">TOTAL</span>
         <strong>€{{ Number(booking.type === 'voucher' ? booking.voucher.price : booking.totalPrice).toFixed(2) }}</strong>
         <p v-if="booking.type === 'voucher'">Voucher total</p>
-        <p v-else>€{{ Number(booking.screening.ticketPrice).toFixed(2) }} per seat</p>
+        <p v-else>Standard €{{ Number(booking.screening.ticketPrice).toFixed(2) }}, VIP +€5, double seats charged for two.</p>
         <button type="submit" form="payment-form" class="continue-button" :disabled="paying">
           {{ paying ? 'Processing…' : `Pay €${Number(booking.type === 'voucher' ? booking.voucher.price : booking.totalPrice).toFixed(2)}` }}
         </button>

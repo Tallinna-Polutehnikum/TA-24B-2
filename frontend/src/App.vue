@@ -97,6 +97,7 @@ const creatingMovie = ref(false);
 const savingMovie = ref(false);
 const deletingMovie = ref(false);
 const movieSaveError = ref('');
+const movieSeatTypeError = ref('');
 const movieForm = ref(null);
 const posterFileInput = ref(null);
 const uploadingPoster = ref(false);
@@ -114,6 +115,12 @@ const canEditBanners = import.meta.env.DEV;
 const slides = ref([]);
 const activeSlide = ref(0);
 const posters = [poster1, poster2, poster3, poster4, poster5, poster6];
+const defaultMovieSeatTypes = [
+  { row: 5, seat: 4, type: 'vip' },
+  { row: 5, seat: 7, type: 'vip' },
+  { row: 7, seat: 2, type: 'double' },
+  { row: 7, seat: 6, type: 'double' },
+];
 const theme = ref('dark');
 const invertColors = ref(false);
 const arrowNavigation = ref(false);
@@ -380,8 +387,10 @@ function startMovieCreate() {
     ratingScore: '',
     ratingVoteCount: '',
     creators: [],
+    seatTypes: defaultMovieSeatTypes.map(seatType => ({ ...seatType })),
   };
   movieSaveError.value = '';
+  movieSeatTypeError.value = '';
   creatingMovie.value = true;
   editingMovie.value = true;
   document.body.style.overflow = 'hidden';
@@ -414,8 +423,10 @@ function startMovieEdit(movie) {
     ratingScore: movie.rating ? String(movie.rating.score) : '',
     ratingVoteCount: movie.rating ? String(movie.rating.voteCount) : '',
     creators: (movie.creators ?? []).map(({ name, role }) => ({ name, role })),
+    seatTypes: (movie.seatTypes ?? []).map(seatType => ({ ...seatType })),
   };
   movieSaveError.value = '';
+  movieSeatTypeError.value = '';
   editingMovie.value = true;
 }
 
@@ -440,6 +451,7 @@ function cancelMovieEdit() {
   }
   editingMovie.value = false;
   movieSaveError.value = '';
+  movieSeatTypeError.value = '';
 }
 
 function cancelBannerEdit() {
@@ -451,6 +463,52 @@ function cancelBannerEdit() {
 
 function addCreator() {
   movieForm.value.creators.push({ name: '', role: 'Director' });
+}
+
+function getConfiguredSeatType(row, seat) {
+  return movieForm.value?.seatTypes.find(seatType => seatType.row === row && seatType.seat === seat)?.type ?? 'standard';
+}
+
+function isConfiguredDoubleSeatContinuation(row, seat) {
+  return getConfiguredSeatType(row, seat - 1) === 'double';
+}
+
+function cycleConfiguredSeatType(row, seat) {
+  const form = movieForm.value;
+  if (!form) return;
+  movieSeatTypeError.value = '';
+
+  const current = form.seatTypes.find(seatType => seatType.row === row && seatType.seat === seat);
+  if (current?.type === 'double') {
+    form.seatTypes = form.seatTypes.filter(seatType => seatType !== current);
+    return;
+  }
+  if (isConfiguredDoubleSeatContinuation(row, seat)) return;
+
+  const nextType = current?.type === 'vip' ? 'double' : 'vip';
+  if (nextType === 'double') {
+    if (seat >= 10) {
+      form.seatTypes = form.seatTypes.filter(seatType => seatType !== current);
+      return;
+    }
+    const newPositions = new Set([seat, seat + 1]);
+    const overlaps = form.seatTypes.some(seatType => {
+      if (seatType === current || seatType.row !== row) return false;
+      const existingPositions = seatType.type === 'double'
+        ? [seatType.seat, seatType.seat + 1]
+        : [seatType.seat];
+      return existingPositions.some(position => newPositions.has(position));
+    });
+    if (overlaps) {
+      movieSeatTypeError.value = 'A double seat needs two adjacent seats without another seat type.';
+      return;
+    }
+  }
+
+  form.seatTypes = [
+    ...form.seatTypes.filter(seatType => seatType !== current),
+    { row, seat, type: nextType },
+  ];
 }
 
 async function saveMovieChanges() {
@@ -469,6 +527,7 @@ async function saveMovieChanges() {
       posterUrl: form.posterUrl,
       bannerUrl: form.bannerUrl,
       trailerUrl: form.trailerUrl.trim(),
+      seatTypes: form.seatTypes,
       rating: ratingScore === ''
         ? null
         : { score: Number(ratingScore), voteCount: Number(form.ratingVoteCount) },
@@ -1308,6 +1367,34 @@ onUnmounted(() => {
                 <button class="remove-creator-button" type="button" aria-label="Remove creator" @click="movieForm.creators.splice(creatorIndex, 1)">Remove</button>
               </div>
               <button class="add-creator-button" type="button" @click="addCreator">+ Add creator</button>
+            </fieldset>
+            <fieldset class="edit-seat-types">
+              <legend>Seat layout for all screenings of this movie</legend>
+              <p class="edit-hint">Click a seat to cycle between standard, VIP (+€5), and double (two seats, charged as two tickets). Double seats use the next seat too.</p>
+              <div class="movie-seat-map" aria-label="Configure seat types">
+                <div v-for="row in 7" :key="row" class="movie-seat-row">
+                  <span>{{ row }}</span>
+                  <template v-for="seat in 10" :key="seat">
+                    <span v-if="isConfiguredDoubleSeatContinuation(row, seat)" class="movie-seat-spacer" aria-hidden="true"></span>
+                    <button
+                      v-else
+                      type="button"
+                      class="movie-seat-type"
+                      :class="`movie-seat-type-${getConfiguredSeatType(row, seat)}`"
+                      :aria-label="`Row ${row}, seat ${seat}: ${getConfiguredSeatType(row, seat)}. Click to change.`"
+                      @click="cycleConfiguredSeatType(row, seat)"
+                    >
+                      {{ getConfiguredSeatType(row, seat) === 'vip' ? 'V' : getConfiguredSeatType(row, seat) === 'double' ? '2' : seat }}
+                    </button>
+                  </template>
+                </div>
+              </div>
+              <div class="movie-seat-type-legend">
+                <span><i class="movie-seat-type-standard"></i> Standard</span>
+                <span><i class="movie-seat-type-vip"></i> VIP</span>
+                <span><i class="movie-seat-type-double"></i> Double</span>
+              </div>
+              <p v-if="movieSeatTypeError" class="edit-error" role="alert">{{ movieSeatTypeError }}</p>
             </fieldset>
             <p v-if="movieSaveError" class="edit-error" role="alert">{{ movieSaveError }}</p>
             <div class="edit-actions">

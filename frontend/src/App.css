@@ -1244,7 +1244,7 @@ button.vouchers-button:focus-visible {
 .edit-full-width {
   grid-column: 1 / -1;
 }
-.edit-rating, .edit-creators {
+.edit-rating, .edit-creators, .edit-seat-types {
   display: grid;
   gap: 14px;
   margin: 22px 0 0;
@@ -1255,7 +1255,7 @@ button.vouchers-button:focus-visible {
 .edit-rating {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.edit-rating legend, .edit-creators legend {
+.edit-rating legend, .edit-creators legend, .edit-seat-types legend {
   padding: 0 8px;
   color: #ddd;
 }
@@ -1263,6 +1263,79 @@ button.vouchers-button:focus-visible {
   grid-column: 1 / -1;
   color: #888;
   font-size: 12px;
+}
+.movie-seat-map {
+  display: grid;
+  gap: 6px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 4px 0;
+}
+.movie-seat-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: max-content;
+}
+.movie-seat-row > span:first-child,
+.movie-seat-spacer {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 30px;
+  color: #888;
+  font-size: 12px;
+}
+.movie-seat-spacer {
+  width: 30px;
+}
+.movie-seat-type {
+  flex: 0 0 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #444;
+  border-radius: 5px;
+  background: #181818;
+  color: #ccc;
+  cursor: pointer;
+}
+.movie-seat-type-vip {
+  border-color: #b88628;
+  background: #72521b;
+  color: #fff2ca;
+}
+.movie-seat-row .movie-seat-type-double {
+  flex-basis: 65px;
+  border-color: #7553c7;
+  background: #473276;
+  color: #fff;
+}
+.movie-seat-type-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  color: #aaa;
+  font-size: 12px;
+}
+.movie-seat-type-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.movie-seat-type-legend i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #444;
+  border-radius: 4px;
+  background: #181818;
+}
+.movie-seat-type-legend .movie-seat-type-vip {
+  border-color: #b88628;
+  background: #72521b;
+}
+.movie-seat-type-legend .movie-seat-type-double {
+  border-color: #7553c7;
+  background: #473276;
 }
 .creator-edit-row {
   display: grid;

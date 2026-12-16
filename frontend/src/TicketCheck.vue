@@ -109,7 +109,7 @@ onMounted(async () => {
           </div>
           <div v-if="ticket.details.seats">
             <dt>Seats</dt>
-            <dd>{{ ticket.details.seats.join(', ') }}</dd>
+            <dd>{{ (ticket.details.seatLabels ?? ticket.details.seats).join(', ') }}</dd>
           </div>
           <div>
             <dt>Price</dt>

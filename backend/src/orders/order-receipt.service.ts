@@ -113,6 +113,10 @@ export class OrderReceiptService {
       ];
       if (order.kind === 'ticket') {
         const { cinema, address, city, hallNumber, startsAt, seats } = order.details;
+        const seatLabels = order.details.seatLabels;
+        const seatDisplay = Array.isArray(seatLabels)
+          ? seatLabels.join(', ')
+          : Array.isArray(seats) ? seats.join(', ') : String(seats);
         const cinemaLocation = [cinema, address, city]
           .filter(part => typeof part === 'string' && part.trim())
           .join(', ');
@@ -120,7 +124,7 @@ export class OrderReceiptService {
           [copy.cinema, cinemaLocation],
           [copy.hall, String(hallNumber)],
           [copy.screening, date.format(new Date(String(startsAt)))],
-          [copy.seats, Array.isArray(seats) ? seats.join(', ') : String(seats)],
+          [copy.seats, seatDisplay],
         );
       }
       const description = order.kind === 'voucher' ? String(order.details.description ?? '') : '';

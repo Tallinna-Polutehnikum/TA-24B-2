@@ -270,7 +270,10 @@ function occupyAllSeats() {
   saveBlockedSeats(seats, { reset: true })
 }
 
-const totalPrice = computed(() => selectedSeats.value.length * Number(selectedScreening.value?.ticketPrice ?? 0))
+const totalPrice = computed(() => selectedSeats.value.reduce((total, seat) => {
+  const basePrice = Number(selectedScreening.value?.ticketPrice ?? 0)
+  return total + (seat.type === 'double' ? basePrice * 2 : basePrice + (seat.type === 'vip' ? 5 : 0))
+}, 0))
 const movieIndex = computed(() => props.movies.findIndex(movie => movie.id === selectedMovie.value?.id))
 
 function getImage(movie, index = 0) {
@@ -328,18 +331,29 @@ function selectScreening(screening) {
 }
 
 function isOccupied(row, seat) {
+  const type = getSeatType(row, seat)
   return occupiedSeats.value.has(`${row}-${seat}`)
+    || (type === 'double' && occupiedSeats.value.has(`${row}-${seat + 1}`))
 }
 
 function isSelected(row, seat) {
   return selectedSeats.value.some(selected => selected.row === row && selected.seat === seat)
 }
 
+function getSeatType(row, seat) {
+  return selectedMovie.value?.seatTypes?.find(type => type.row === row && type.seat === seat)?.type ?? 'standard'
+}
+
+function isDoubleSeatContinuation(row, seat) {
+  return getSeatType(row, seat - 1) === 'double'
+}
+
 function toggleSeat(row, seat) {
   if (isOccupied(row, seat)) return
+  const type = getSeatType(row, seat)
   selectedSeats.value = isSelected(row, seat)
     ? selectedSeats.value.filter(selected => selected.row !== row || selected.seat !== seat)
-    : [...selectedSeats.value, { row, seat }]
+    : [...selectedSeats.value, { row, seat, type }]
 }
 
 function continueToCheckout() {
@@ -500,21 +514,42 @@ watch(() => selectedScreening.value?.id, () => {
         <div class="hall">
           <div class="screen"><span>SCREEN</span></div>
           <div class="seats">
-            <div v-for="row in rows" :key="row" class="seat-row">
-              <span class="row-number">{{ row }}</span>
-              <button v-for="seat in seatsPerRow" :key="`${row}-${seat}`" class="seat" :class="{ selected: !editorOpen && isSelected(row, seat), occupied: isOccupied(row, seat), editing: editorOpen}" :disabled="loadingSeats || savingSeats || !!seatError || (!editorOpen && isOccupied(row, seat))" :aria-label="`Row ${row}, seat ${seat}${isOccupied(row, seat) ? ', occupied' : ''}`" type="button" @click="editorOpen ? editSeat(row, seat) : toggleSeat(row, seat)">{{ seat }}</button>
-              <span class="row-number">{{ row }}</span>
-            </div>
+              <div v-for="row in rows" :key="row" class="seat-row">
+                <span class="row-number">{{ row }}</span>
+                <template v-for="seat in seatsPerRow" :key="`${row}-${seat}`">
+                  <span v-if="isDoubleSeatContinuation(row, seat) && !editorOpen" class="seat-pair-spacer" aria-hidden="true"></span>
+                  <button
+                    v-else
+                    class="seat"
+                    :class="{
+                      selected: !editorOpen && isSelected(row, seat),
+                      occupied: isOccupied(row, seat),
+                      editing: editorOpen,
+                      vip: getSeatType(row, seat) === 'vip',
+                      double: getSeatType(row, seat) === 'double',
+                    }"
+                    :disabled="loadingSeats || savingSeats || !!seatError || (!editorOpen && isOccupied(row, seat))"
+                    :aria-label="`Row ${row}, ${getSeatType(row, seat) === 'double' ? `double seat ${seat} and ${seat + 1}` : `seat ${seat}${getSeatType(row, seat) === 'vip' ? ', VIP' : ''}`}${isOccupied(row, seat) ? ', occupied' : ''}`"
+                    type="button"
+                    @click="editorOpen ? editSeat(row, seat) : toggleSeat(row, seat)"
+                  >
+                    {{ getSeatType(row, seat) === 'double' ? `${seat}-${seat + 1}` : seat }}
+                  </button>
+                </template>
+                <span class="row-number">{{ row }}</span>
+              </div>
           </div>
           <div class="legend">
             <div><span class="legend-seat free"></span>Available</div>
+            <div><span class="legend-seat vip"></span>VIP · +€5</div>
+            <div><span class="legend-seat double"></span>Double · 2 tickets</div>
             <div><span class="legend-seat selected"></span>Selected</div>
             <div><span class="legend-seat occupied"></span>Occupied</div>
           </div>
         </div>
       </section>
       <footer v-if="selectedScreening && !editorOpen" class="booking-summary">
-        <div class="selected-info"><span>Selected seats</span><strong>{{ selectedSeats.length ? selectedSeats.map(seat => `${seat.row}-${seat.seat}`).join(', ') : 'Choose at least one seat' }}</strong></div>
+        <div class="selected-info"><span>Selected seats</span><strong>{{ selectedSeats.length ? selectedSeats.map(seat => seat.type === 'double' ? `${seat.row}-${seat.seat} & ${seat.row}-${seat.seat + 1} (Double)` : `${seat.row}-${seat.seat}${seat.type === 'vip' ? ' (VIP)' : ''}`).join(', ') : 'Choose at least one seat' }}</strong></div>
         <div class="price"><span>Total</span><strong>€{{ totalPrice.toFixed(2) }}</strong></div>
         <button class="continue-button" :disabled="selectedSeats.length === 0 || loadingSeats || !!seatError" type="button" @click="continueToCheckout">Continue to checkout <span aria-hidden="true">→</span></button>
       </footer>

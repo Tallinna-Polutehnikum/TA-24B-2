@@ -6,7 +6,7 @@ import { faker } from '@faker-js/faker';
 import { CinemaBuilding } from './cinema-building.entity';
 import { Creator } from './creator.entity';
 import { MovieCreator } from './movie-creator.entity';
-import { Movie } from './movie.entity';
+import { Movie, MovieSeatType } from './movie.entity';
 import { MovieRating } from './movie-rating.entity';
 import { Screening } from './screening.entity';
 import { MovieSeedData } from '../database/seeders/movie-seed-data';
@@ -294,6 +294,9 @@ export class MoviesService {
     ) as MovieUpdateDto;
     if (Object.keys(values).length === 0) throw new BadRequestException('At least one field is required');
     const { rating, creators, ...movieFields } = values;
+    if (movieFields.seatTypes !== undefined) {
+      movieFields.seatTypes = this.validateMovieSeatTypes(movieFields.seatTypes);
+    }
     return {
       movieFields,
       hasRating: Object.hasOwn(values, 'rating'),
@@ -301,6 +304,45 @@ export class MoviesService {
       hasCreators: Object.hasOwn(values, 'creators'),
       creators,
     };
+  }
+
+  private validateMovieSeatTypes(value: unknown): MovieSeatType[] {
+    if (!Array.isArray(value) || value.length > 70) {
+      throw new BadRequestException('Invalid seat types');
+    }
+
+    const occupied = new Set<string>();
+    for (const seatType of value) {
+      if (
+        !seatType ||
+        !Number.isInteger(seatType.row) ||
+        seatType.row < 1 ||
+        seatType.row > 7 ||
+        !Number.isInteger(seatType.seat) ||
+        seatType.seat < 1 ||
+        seatType.seat > 10 ||
+        !['vip', 'double'].includes(seatType.type)
+      ) {
+        throw new BadRequestException('Invalid seat types');
+      }
+
+      if (seatType.type === 'double' && seatType.seat >= 10) {
+        throw new BadRequestException('A double seat must have an adjacent seat');
+      }
+
+      const positions = seatType.type === 'double'
+        ? [seatType.seat, seatType.seat + 1]
+        : [seatType.seat];
+      for (const seat of positions) {
+        const key = `${seatType.row}-${seat}`;
+        if (occupied.has(key)) {
+          throw new BadRequestException('Seat types cannot overlap');
+        }
+        occupied.add(key);
+      }
+    }
+
+    return value as MovieSeatType[];
   }
 
   private async applyMovieRelations(em: EntityManager, movie: Movie, changes: ValidatedMovieChanges, isNew = false) {
@@ -548,6 +590,7 @@ export class MoviesService {
         genre: movie.genre,
         duration: movie.duration,
         description: movie.description,
+        seatTypes: movie.seatTypes ?? [],
         posterUrl: movie.posterUrl,
         bannerUrl: movie.bannerUrl,
         trailerUrl: movie.trailerUrl,

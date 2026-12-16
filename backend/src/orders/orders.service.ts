@@ -105,14 +105,49 @@ export class OrdersService {
 
   private async buyTickets(input: CheckoutDto, lastDigits: string) {
     const em = this.em.fork();
-    const keys = input.seats!.map(seat => `${seat.row}-${seat.seat}`);
-    if (new Set(keys).size !== keys.length) throw new BadRequestException('Duplicated seats');
+    const selectedKeys = input.seats!.map(seat => `${seat.row}-${seat.seat}`);
+    if (new Set(selectedKeys).size !== selectedKeys.length) throw new BadRequestException('Duplicated seats');
 
     return em.transactional(async tem => {
       const screening = await tem.findOne(Screening, { id: input.screeningId! }, { lockMode: LockMode.PESSIMISTIC_WRITE });
       if (!screening) throw new NotFoundException('Screening not found');
       if (screening.startsAt.getTime() <= Date.now()) {
         throw new BadRequestException('This screening is already started');
+      }
+
+      const movie = await tem.findOneOrFail(Movie, screening.movie.id);
+      const seatTypes = new Map((movie.seatTypes ?? []).map(seatType => [
+        `${seatType.row}-${seatType.seat}`,
+        seatType.type,
+      ]));
+      const selectedKeySet = new Set(selectedKeys);
+      const keys: string[] = [];
+      const seatLabels: string[] = [];
+      let total = 0;
+      for (const seat of input.seats!) {
+        const key = `${seat.row}-${seat.seat}`;
+        const type = seatTypes.get(key) ?? 'standard';
+        const previousSeatType = seatTypes.get(`${seat.row}-${seat.seat - 1}`);
+        if (previousSeatType === 'double') {
+          throw new BadRequestException('Choose the double seat as a pair');
+        }
+
+        if (type === 'double') {
+          if (seat.seat >= 10 || selectedKeySet.has(`${seat.row}-${seat.seat + 1}`)) {
+            throw new BadRequestException('Choose a double seat as one selection');
+          }
+          keys.push(key, `${seat.row}-${seat.seat + 1}`);
+          seatLabels.push(`${key} & ${seat.row}-${seat.seat + 1} (Double)`);
+          total += screening.ticketPrice * 2;
+        } else {
+          keys.push(key);
+          seatLabels.push(type === 'vip' ? `${key} (VIP)` : key);
+          total += screening.ticketPrice + (type === 'vip' ? 5 : 0);
+        }
+      }
+
+      if (new Set(keys).size !== keys.length) {
+        throw new BadRequestException('Selected seats overlap');
       }
 
       const existingOrders = await tem.find(
@@ -131,7 +166,6 @@ export class OrdersService {
         throw new ConflictException('Some of the selected seats were just taken. Please choose other seats.');
       }
 
-      const movie = await tem.findOneOrFail(Movie, screening.movie.id);
       const building = await tem.findOneOrFail(CinemaBuilding, screening.building.id);
 
       screening.blockedSeats = [...taken, ...keys];
@@ -152,8 +186,9 @@ export class OrdersService {
           startsAt: screening.startsAt.toISOString(),
           language: screening.language,
           seats: keys,
+          seatLabels,
         },
-        total: Math.round(screening.ticketPrice * keys.length * 100) / 100,
+        total: Math.round(total * 100) / 100,
         createdAt: new Date(),
       });
       return order;

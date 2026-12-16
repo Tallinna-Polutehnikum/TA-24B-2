@@ -117,7 +117,7 @@ onMounted(async () => {
               <div><dt>Cinema</dt><dd>{{ order.details.cinema }}, {{ order.details.city }}</dd></div>
               <div><dt>When</dt><dd>{{ formatDateTime(order.details.startsAt) }}</dd></div>
               <div><dt>Hall</dt><dd>{{ order.details.hallNumber }} · {{ order.details.language }}</dd></div>
-              <div><dt>Seats</dt><dd>{{ order.details.seats.join(', ') }}</dd></div>
+              <div><dt>Seats</dt><dd>{{ (order.details.seatLabels ?? order.details.seats).join(', ') }}</dd></div>
             </dl>
             <p v-else class="order-description">{{ order.details.description }}</p>
             <dl>
@@ -142,7 +142,7 @@ onMounted(async () => {
           <div class="order-info">
             <span class="order-kind">MOVIE TICKETS</span>
             <h3>{{ order.title }}</h3>
-            <p class="order-description">{{ order.details.cinema }} · {{ formatDateTime(order.details.startsAt) }} · seats {{ order.details.seats.join(', ') }}</p>
+            <p class="order-description">{{ order.details.cinema }} · {{ formatDateTime(order.details.startsAt) }} · seats {{ (order.details.seatLabels ?? order.details.seats).join(', ') }}</p>
           </div>
         </article>
       </section>

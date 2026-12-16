@@ -1,5 +1,18 @@
 import { Entity, PrimaryKey, Property } from '@mikro-orm/core';
 
+export type MovieSeatType = {
+  row: number;
+  seat: number;
+  type: 'vip' | 'double';
+};
+
+export const DEFAULT_MOVIE_SEAT_TYPES: MovieSeatType[] = [
+  { row: 5, seat: 4, type: 'vip' },
+  { row: 5, seat: 7, type: 'vip' },
+  { row: 7, seat: 2, type: 'double' },
+  { row: 7, seat: 6, type: 'double' },
+];
+
 @Entity()
 export class Movie {
   @PrimaryKey()
@@ -13,6 +26,9 @@ export class Movie {
 
   @Property({ type: 'text' })
   description!: string;
+
+  @Property({ type: 'json', nullable: true })
+  seatTypes: MovieSeatType[] | null = DEFAULT_MOVIE_SEAT_TYPES.map(seatType => ({ ...seatType }));
 
   @Property()
   duration!: number;
