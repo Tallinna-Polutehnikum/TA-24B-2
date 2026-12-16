@@ -117,6 +117,7 @@ const posters = [poster1, poster2, poster3, poster4, poster5, poster6];
 const theme = ref('dark');
 const invertColors = ref(false);
 const arrowNavigation = ref(false);
+const introEnabled = ref(localStorage.getItem('bradar-intro-enabled') !== 'false');
 const logoStyle = ref('new');
 const menuAudio = ref(null);
 const menuTracks = [menuMusic, menuMusic2];
@@ -127,9 +128,9 @@ const musicEnabled = ref(false);
 const musicAutoplayEnabled = ref(true);
 const musicManuallyToggled = ref(false);
 const musicError = ref('');
-const introVisible = ref(true);
+const introVisible = ref(introEnabled.value);
 const introFading = ref(false);
-const siteContentVisible = ref(false);
+const siteContentVisible = ref(!introEnabled.value);
 const introStep = ref(0);
 const introSoundBlocked = ref(false);
 const introPreviousBodyOverflow = ref('');
@@ -160,6 +161,11 @@ function setInvertColors(value) {
 function setArrowNavigation(value) {
   arrowNavigation.value = value;
   localStorage.setItem('bradar-arrow-navigation', String(value));
+}
+
+function setIntroEnabled(value) {
+  introEnabled.value = value;
+  localStorage.setItem('bradar-intro-enabled', String(value));
 }
 
 function setLogoStyle(value) {
@@ -764,7 +770,7 @@ onMounted(async () => {
   logoStyle.value = localStorage.getItem('bradar-logo-style') === 'old' ? 'old' : 'new';
   const savedMusicPreference = localStorage.getItem('bradar-music-enabled');
   musicAutoplayEnabled.value = savedMusicPreference !== 'false';
-  if (activePageName.value === 'ticketCheck') {
+  if (activePageName.value === 'ticketCheck' || !introEnabled.value) {
     introVisible.value = false;
     siteContentVisible.value = true;
   } else {
@@ -914,9 +920,11 @@ onUnmounted(() => {
         v-if="activePageName === 'settings'"
         :invert-colors="invertColors"
         :arrow-navigation="arrowNavigation"
+        :intro-enabled="introEnabled"
         :logo-style="logoStyle"
         @change-invert-colors="setInvertColors"
         @change-arrow-navigation="setArrowNavigation"
+        @change-intro-enabled="setIntroEnabled"
         @change-logo-style="setLogoStyle"
       />
       <component
