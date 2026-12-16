@@ -299,3 +299,4 @@
 - Fixed Occupy All function to full functional
 - Added shopping cart and developed payment system from card with buttons. For now it works only for movies
 - Assigned a consistent language to each cinema hall and improved hall rotation while preserving scheduled showtimes where capacity allows.
+- Added a button to clear my past screenings permanently

@@ -16,6 +16,11 @@ export function saveCode(code) {
   try { localStorage.setItem(KEY, JSON.stringify(codes.slice(0, 50))); } catch { /* storage blocked */ }
 }
 
+export function removeSavedCodes(codesToRemove) {
+  const removed = new Set(codesToRemove);
+  try { localStorage.setItem(KEY, JSON.stringify(getSavedCodes().filter(code => !removed.has(code)))); } catch { /* storage blocked */ }
+}
+
 export function getLastEmail() {
   try { return localStorage.getItem(EMAIL_KEY) || ''; } catch { return ''; }
 }

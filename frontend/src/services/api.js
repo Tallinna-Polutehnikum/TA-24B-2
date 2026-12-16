@@ -253,6 +253,19 @@ export async function lookupOrders(codes) {
   return response.json();
 }
 
+export async function clearPastTickets(codes) {
+  const response = await fetch(`${API_URL}/orders/clear-past`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ codes }),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.message || 'Could not clear past screenings');
+  }
+  return response.json();
+}
+
 export async function scanOrder(code) {
   const response = await fetch(`${API_URL}/orders/scan`, {
     method: 'POST',

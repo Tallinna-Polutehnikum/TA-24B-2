@@ -264,6 +264,26 @@ export class OrdersService {
     return orders.map(order => this.toView(order));
   }
 
+  async clearPastTickets(codes: string[]) {
+    const unique = [...new Set(codes)];
+    if (unique.length === 0) return { deletedCodes: [] };
+
+    const em = this.em.fork();
+    return em.transactional(async tem => {
+      const orders = await tem.find(TicketOrder, { code: { $in: unique } });
+      const pastTickets = orders.filter(order => {
+        if (order.kind !== 'ticket') return false;
+        const startsAt = order.details.startsAt;
+        return typeof startsAt === 'string' && Number.isFinite(Date.parse(startsAt)) && Date.parse(startsAt) < Date.now();
+      });
+
+      for (const order of pastTickets) tem.remove(order);
+      await tem.flush();
+
+      return { deletedCodes: pastTickets.map(order => order.code) };
+    });
+  }
+
   async scan(code: string) {
     const order = await this.em.fork().findOne(TicketOrder, { code });
     if (!order) return { status: 'invalid', reason: 'not-found' };
