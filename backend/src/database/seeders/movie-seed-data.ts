@@ -122,6 +122,12 @@ export class MovieSeedData {
     return Math.floor(random() * (max - min + 1)) + min;
   }
 
+  private static languageForHall(hallNumber: number) {
+    const languages = ['English', 'Estonian', 'Russian'];
+    const index = ((hallNumber - 1) % languages.length + languages.length) % languages.length;
+    return languages[index];
+  }
+
   private static addDays(date: Date, days: number) {
     const result = new Date(date);
     result.setDate(result.getDate() + days);
@@ -169,23 +175,26 @@ export class MovieSeedData {
       }, { fields: ['screeningId'] })
       : [];
     const bookedScreeningIds = new Set(ticketOrders.map((order) => order.screeningId));
-    const generatedV5 = existingScreenings.filter((screening) => screening.seedKey?.startsWith(`faker-screening-v5-${movie.id}-`));
+    const generatedV7 = existingScreenings.filter((screening) => screening.seedKey?.startsWith(`faker-screening-v7-${movie.id}-`));
 
     for (const screening of existingScreenings) {
+      screening.language = this.languageForHall(screening.hallNumber);
       const isGeneratedScreening =
         screening.seedKey?.startsWith('faker-screening-v1-') ||
         screening.seedKey?.startsWith(`faker-screening-v2-${movie.id}-`) ||
         screening.seedKey?.startsWith(`faker-screening-v3-${movie.id}-`) ||
         screening.seedKey?.startsWith(`faker-screening-v4-${movie.id}-`) ||
-        (refreshExisting && screening.seedKey?.startsWith(`faker-screening-v5-${movie.id}-`));
+        screening.seedKey?.startsWith(`faker-screening-v5-${movie.id}-`) ||
+        screening.seedKey?.startsWith(`faker-screening-v6-${movie.id}-`) ||
+        (refreshExisting && screening.seedKey?.startsWith(`faker-screening-v7-${movie.id}-`));
 
-      if (isGeneratedScreening && !bookedScreeningIds.has(screening.id)) {
+      if (isGeneratedScreening && !bookedScreeningIds.has(screening.id) && !screening.blockedSeats?.length) {
         em.remove(screening);
       }
     }
     await em.flush();
 
-    if (!refreshExisting && generatedV5.length > 0) return;
+    if (!refreshExisting && generatedV7.length > 0) return;
     await this.appendScreenings(em, movie, buildings, new Date());
   }
 
@@ -231,15 +240,16 @@ export class MovieSeedData {
 
       const hallCount = Math.max(1, building.hallCount);
       const occupiedScreenings = await em.createQueryBuilder(Screening, 's')
-        .select(['hallNumber', 'startsAt', raw('m.duration')])
+        .select(['hallNumber', 'startsAt', raw('m.duration'), raw('s.movie_id as movie_id')])
         .join('s.movie', 'm')
         .where({ building, startsAt: { $lt: this.addDays(end, 1) } })
         .andWhere('timestampadd(minute, m.duration + ?, s.starts_at) > ?', [
           screeningBreakMinutes,
           this.addDays(firstDay, -1),
         ])
-        .execute<{ hall_number: number; starts_at: Date | string; duration: number }[]>('all', false);
+        .execute<{ hall_number: number; starts_at: Date | string; duration: number; movie_id: number }[]>('all', false);
       const occupiedByHall = new Map<number, OccupiedSlot[]>();
+      const usedMovieHallsByDate = new Map<string, Set<number>>();
       for (const screening of occupiedScreenings) {
         const startsAt = new Date(screening.starts_at).getTime();
         const endsAt = startsAt + (screening.duration + screeningBreakMinutes) * 60_000;
@@ -248,6 +258,14 @@ export class MovieSeedData {
         const slots = occupiedByHall.get(screening.hall_number) ?? [];
         slots.push({ startsAt, endsAt });
         occupiedByHall.set(screening.hall_number, slots);
+
+        if (screening.movie_id === movie.id) {
+          const date = new Date(screening.starts_at);
+          const dateKey = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+          const usedHalls = usedMovieHallsByDate.get(dateKey) ?? new Set<number>();
+          usedHalls.add(screening.hall_number);
+          usedMovieHallsByDate.set(dateKey, usedHalls);
+        }
       }
 
       let hallIndex = movie.id + building.id;
@@ -255,6 +273,7 @@ export class MovieSeedData {
 
       for (const date of dates) {
         const dateKey = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+        const usedHallsToday = new Set(usedMovieHallsByDate.get(dateKey) ?? []);
         const dailyRandom = this.createSeededRandom(this.hashString(`daily-screenings-v1-${movie.id}-${building.id}-${dateKey}`));
         const minDailyCount = Math.max(1, startTimes.length - 2);
         let dailyCount = this.seededInt(dailyRandom, minDailyCount, startTimes.length);
@@ -274,6 +293,8 @@ export class MovieSeedData {
         for (const startMinutes of dailyStartTimes.sort((first, second) => first - second)) {
           let selectedHall: number | null = null;
           let selectedStart: Date | null = null;
+          let fallbackHall: number | null = null;
+          let fallbackStart: Date | null = null;
           for (let candidateMinutes = startMinutes; candidateMinutes <= lastStartMinutes; candidateMinutes += 10) {
             const candidateStart = new Date(date);
             candidateStart.setHours(Math.floor(candidateMinutes / 60), candidateMinutes % 60, 0, 0);
@@ -281,26 +302,40 @@ export class MovieSeedData {
 
             const startsAt = candidateStart.getTime();
             const endsAt = startsAt + screeningLength;
+            const availableHalls: number[] = [];
             for (let offset = 0; offset < hallCount; offset += 1) {
               const candidateHall = ((hallIndex + offset) % hallCount) + 1;
               const hasConflict = occupiedByHall.get(candidateHall)?.some(
                 slot => startsAt < slot.endsAt && slot.startsAt < endsAt,
               );
 
-              if (!hasConflict) {
-                selectedHall = candidateHall;
-                selectedStart = candidateStart;
-                break;
-              }
+              if (!hasConflict) availableHalls.push(candidateHall);
             }
 
-            if (selectedHall !== null) break;
+            const unusedHall = availableHalls.find(hall => !usedHallsToday.has(hall));
+            if (unusedHall !== undefined) {
+              selectedHall = unusedHall;
+              selectedStart = candidateStart;
+              break;
+            }
+
+            if (fallbackHall === null && availableHalls.length > 0) {
+              fallbackHall = availableHalls[0];
+              fallbackStart = candidateStart;
+            }
+          }
+
+          if (selectedHall === null) {
+            selectedHall = fallbackHall;
+            selectedStart = fallbackStart;
           }
 
           if (selectedHall === null || selectedStart === null) continue;
 
           const hallNumber = selectedHall;
           const startsAt: Date = selectedStart;
+          usedHallsToday.add(hallNumber);
+          hallIndex = hallNumber;
           const screeningDateKey = [
             startsAt.getFullYear(),
             String(startsAt.getMinutes()).padStart(2, '0'),
@@ -308,9 +343,8 @@ export class MovieSeedData {
             String(startsAt.getDate()).padStart(2, '0'),
             String(startsAt.getMonth() + 1).padStart(2, '0'),
           ].join('');
-          const seedKey = `faker-screening-v5-${movie.id}-${building.id}-${hallNumber}-${screeningDateKey}`;
+          const seedKey = `faker-screening-v7-${movie.id}-${building.id}-${hallNumber}-${screeningDateKey}`;
           const screeningRandom = this.createSeededRandom(this.hashString(seedKey));
-          const languages = ['English', 'Estonian', 'Russian'];
           const ticketPrice = (900 + this.seededInt(screeningRandom, 0, 200)) / 100;
           const screening = em.create(Screening, {
             seedKey,
@@ -318,7 +352,7 @@ export class MovieSeedData {
             building,
             hallNumber,
             startsAt,
-            language: languages[this.seededInt(screeningRandom, 0, languages.length - 1)],
+            language: this.languageForHall(hallNumber),
             ticketPrice,
           });
 
