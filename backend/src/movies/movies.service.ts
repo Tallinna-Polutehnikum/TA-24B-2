@@ -522,7 +522,7 @@ export class MoviesService {
 
     const validSeats = seats.every(seat => typeof seat === 'string' && /^(?:0-[1-6]|[1-7]-(?:10|[1-9]))$/.test(seat));
 
-    if (!validSeats || seats.length > 70 || new Set(seats).size !== seats.length) {
+    if (!validSeats || seats.length > 76 || new Set(seats).size !== seats.length) {
       throw new BadRequestException('Invalid or duplicated seats');
     }
 

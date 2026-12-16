@@ -291,3 +291,10 @@
 
 ## 16.12.2026
 - Changed menu theme placeholder
+- Added checkmark for intro settings to hide the intro if is not needed for user.
+- Added VIP seats and Double seats for the seat selection; Now you can buy VIP seats and double seats
+- Recreated and improved migration system for seats and other changes
+- Replaced seats into right places. Before they were in different directions and stayed misplaced
+- Fixed occupied seats editor for new seats
+- Fixed Occupy All function to full functional
+- Added shopping cart and developed payment system from card with buttons. For now it works only for movies

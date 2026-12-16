@@ -61,6 +61,41 @@ export class SeatDto {
   seat!: number;
 }
 
+export class CartTicketGroupDto {
+  @IsInt()
+  @Min(1)
+  screeningId!: number;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(76)
+  @ValidateNested({ each: true })
+  @Type(() => SeatDto)
+  seats!: SeatDto[];
+}
+
+export class CartCheckoutDto {
+  @IsEmail()
+  @MaxLength(255)
+  email!: string;
+
+  @IsOptional()
+  @IsIn(RECEIPT_LOCALES)
+  receiptLocale?: ReceiptLocale;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => CartTicketGroupDto)
+  items!: CartTicketGroupDto[];
+
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => CardDto)
+  card!: CardDto;
+}
+
 export class CheckoutDto {
   @IsIn(['ticket', 'voucher'])
   type!: 'ticket' | 'voucher';
@@ -80,7 +115,7 @@ export class CheckoutDto {
   @ValidateIf(o => o.type === 'ticket')
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(70)
+  @ArrayMaxSize(76)
   @ValidateNested({ each: true })
   @Type(() => SeatDto)
   seats?: SeatDto[];

@@ -1490,6 +1490,26 @@ button.vouchers-button:focus-visible {
   border-color: #3d77f3;
   color: #8db1ff;
 }
+.cart-toggle {
+  position: relative;
+}
+.cart-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  min-width: 17px;
+  height: 17px;
+  place-items: center;
+  padding: 0 3px;
+  border: 2px solid #222;
+  border-radius: 12px;
+  background: #3d77f3;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
 .theme-toggle {
   position: static;
   border: 1px solid #555;

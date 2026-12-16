@@ -7,6 +7,7 @@ import Button from 'primevue/button';
 import Card from 'primevue/card';
 import Tag from 'primevue/tag';
 import { getMovies, updateMovie, createMovie, deleteMovie, uploadMoviePoster, getAssetUrl, getBanners, updateBanner, createBanner, deleteBanner, uploadBannerImage } from './services/api.js';
+import { ticketCart } from './services/ticketCart.js';
 import poster1 from './assets/posters/poster1.jpg';
 import poster2 from './assets/posters/poster2.jpg';
 import poster3 from './assets/posters/poster3.jpg';
@@ -677,6 +678,10 @@ function getBannerImage(image) {
 }
 
 const selectedBookingMovie = ref(null)
+const cartTicketCount = computed(() => ticketCart.value.reduce(
+  (count, item) => count + item.seats.reduce((total, seat) => total + (seat.type === 'double' ? 2 : 1), 0),
+  0,
+))
 
 function goHome() {
   selectedGenre.value = '';
@@ -735,6 +740,10 @@ function openVouchers() {
 
 function openAccount() {
   router.push('/account');
+}
+
+function openCart() {
+  router.push('/cart');
 }
 
 function openSettings() {
@@ -939,6 +948,18 @@ onUnmounted(() => {
             @click="openAccount"
           >
             <i class="pi pi-user" aria-hidden="true"></i>
+          </button>
+          <button
+            class="music-toggle cart-toggle"
+            :class="{ 'music-toggle-enabled': activePageName === 'cart' }"
+            type="button"
+            aria-label="Shopping cart"
+            title="Shopping cart"
+            :aria-current="activePageName === 'cart' ? 'page' : undefined"
+            @click="openCart"
+          >
+            <i class="pi pi-shopping-cart" aria-hidden="true"></i>
+            <span v-if="cartTicketCount" class="cart-count" aria-hidden="true">{{ cartTicketCount }}</span>
           </button>
           <button
             class="music-toggle"

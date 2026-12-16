@@ -1,14 +1,18 @@
 <script setup>
 import './Checkout.css';
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { createOrder, getAssetUrl, getTicketUrl } from './services/api'
+import { useRoute, useRouter } from 'vue-router'
+import { checkoutTicketCart, createOrder, getAssetUrl, getTicketUrl } from './services/api'
 import { getLastEmail, saveCode, saveLastEmail } from './services/myOrders'
+import { addTicketToCart, clearTicketCart, ticketCart } from './services/ticketCart'
 import QrCode from './QrCode.vue'
 
 const router = useRouter()
+const route = useRoute()
+const cartCheckout = computed(() => route.query.cart === 'true')
 const booking = ref(null)
 const paidOrder = ref(null)
+const paidCartOrders = ref(null)
 const movieImages = import.meta.glob(['./assets/posters/*.jpg', './assets/banners/*.jpg'], {
   eager: true,
   import: 'default',
@@ -36,6 +40,15 @@ const bookingSeatCount = computed(() => booking.value?.seats?.reduce(
   (count, seat) => count + (seat.type === 'double' ? 2 : 1),
   0,
 ) ?? 0)
+const cartSeatCount = computed(() => ticketCart.value.reduce(
+  (count, item) => count + item.seats.reduce((total, seat) => total + (seat.type === 'double' ? 2 : 1), 0),
+  0,
+))
+const cartTotal = computed(() => ticketCart.value.reduce((total, item) => total + Number(item.totalPrice), 0))
+const cartReceiptTotal = computed(() => new Intl.NumberFormat(undefined, {
+  style: 'currency',
+  currency: 'EUR',
+}).format(paidCartOrders.value?.reduce((total, order) => total + Number(order.total), 0) ?? 0))
 
 function describeBookingSeat(seat) {
   if (seat.type === 'vip') return `VIP-${seat.seat}`
@@ -51,6 +64,11 @@ try {
 }
 
 onMounted(() => {
+  if (cartCheckout.value) {
+    if (!ticketCart.value.length) router.replace('/cart')
+    return
+  }
+
   if (booking.value?.type === 'voucher') {
     if (!booking.value.voucher?.title || !Number.isFinite(booking.value.voucher?.price) || booking.value.voucher.price <= 0) {
       sessionStorage.removeItem('pendingBooking')
@@ -70,9 +88,23 @@ onMounted(() => {
 })
 
 function returnToCinema() {
-  const returnPath = booking.value?.type === 'voucher' ? '/vouchers' : '/'
+  const returnPath = cartCheckout.value
+    ? '/cart'
+    : booking.value?.type === 'voucher' ? '/vouchers' : '/'
   sessionStorage.removeItem('pendingBooking')
   router.push(returnPath)
+}
+
+function addBookingToCart() {
+  if (!booking.value?.movie || booking.value.type === 'voucher') return
+  payError.value = ''
+  try {
+    addTicketToCart(booking.value)
+    sessionStorage.removeItem('pendingBooking')
+    router.push('/cart')
+  } catch {
+    payError.value = 'Could not save tickets to your cart.'
+  }
 }
 
 const email = ref(getLastEmail())
@@ -124,22 +156,50 @@ async function pay() {
   touched.value = true
   payError.value = ''
   if (Object.keys(errors.value).length || paying.value) return
-
-  const isVoucher = booking.value.type === 'voucher'
-  const payload = {
-    type: isVoucher ? 'voucher' : 'ticket',
-    email: email.value.trim(),
-    receiptLocale: receiptLocale.value,
-    card: { number: cardNumber.value, expiry: expiry.value, cvc: cvc.value, holder: holder.value.trim() },
-    ...(isVoucher
-      ? booking.value.voucher.imageKey
-        ? { voucherKey: booking.value.voucher.imageKey }
-        : { voucherId: Number(booking.value.voucher.id) }
-      : { screeningId: booking.value.screening.id, seats: booking.value.seats.map(seat => ({ row: seat.row, seat: seat.seat })) })
-  }
+  if (cartCheckout.value ? !ticketCart.value.length : !booking.value) return
 
   paying.value = true
   try {
+    if (cartCheckout.value) {
+      const groups = new Map()
+      for (const item of ticketCart.value) {
+        const key = String(item.screening.id)
+        const group = groups.get(key) ?? { screeningId: item.screening.id, seats: [] }
+        group.seats.push(...item.seats.map(({ row, seat }) => ({ row, seat })))
+        groups.set(key, group)
+      }
+
+      const result = await checkoutTicketCart({
+        email: email.value.trim(),
+        receiptLocale: receiptLocale.value,
+        card: { number: cardNumber.value, expiry: expiry.value, cvc: cvc.value, holder: holder.value.trim() },
+        items: [...groups.values()],
+      })
+      if (!Array.isArray(result.orders) || result.orders.length === 0) {
+        throw new Error('Cart checkout returned no orders.')
+      }
+
+      paidCartOrders.value = result.orders
+      result.orders.forEach(order => saveCode(order.code))
+      saveLastEmail(email.value.trim())
+      clearTicketCart()
+      sessionStorage.removeItem('pendingBooking')
+      return
+    }
+
+    const isVoucher = booking.value.type === 'voucher'
+    const payload = {
+      type: isVoucher ? 'voucher' : 'ticket',
+      email: email.value.trim(),
+      receiptLocale: receiptLocale.value,
+      card: { number: cardNumber.value, expiry: expiry.value, cvc: cvc.value, holder: holder.value.trim() },
+      ...(isVoucher
+        ? booking.value.voucher.imageKey
+          ? { voucherKey: booking.value.voucher.imageKey }
+          : { voucherId: Number(booking.value.voucher.id) }
+        : { screeningId: booking.value.screening.id, seats: booking.value.seats.map(seat => ({ row: seat.row, seat: seat.seat })) })
+    }
+
     const order = await createOrder(payload)
     paidOrder.value = order
     saveCode(order.code)
@@ -170,7 +230,37 @@ function formatTime(value) {
 </script>
 
 <template>
-  <div v-if="paidOrder" class="checkout-page receipt-page">
+  <div v-if="paidCartOrders" class="checkout-page receipt-page cart-receipt-page">
+    <header class="checkout-header receipt-header">
+      <i class="pi pi-check receipt-check" aria-hidden="true"></i>
+      <h1>Cart payment successful</h1>
+      <p>Your tickets are ready.</p>
+    </header>
+    <div class="cart-receipt-list">
+      <article v-for="order in paidCartOrders" :key="order.code" class="cart-receipt-order">
+        <div>
+          <p class="receipt-label">Movie tickets</p>
+          <h2>{{ order.title }}</h2>
+          <p>{{ order.details.cinema }} · Hall {{ order.details.hallNumber }}</p>
+          <p>{{ formatDate(order.details.startsAt) }} · {{ formatTime(order.details.startsAt) }}</p>
+          <p>Seats: {{ (order.details.seatLabels ?? order.details.seats).join(', ') }}</p>
+          <strong>€{{ Number(order.total).toFixed(2) }}</strong>
+          <p v-if="order.receiptStatus === 'sent'" role="status">Receipt sent to {{ order.email }}.</p>
+          <p v-else role="status">The receipt could not be sent to {{ order.email }}. The ticket is ready.</p>
+        </div>
+        <div class="cart-receipt-pass">
+          <QrCode :value="getTicketUrl(order.code)" :size="140" role="img" aria-label="Order QR code" />
+          <code>{{ order.code }}</code>
+        </div>
+      </article>
+    </div>
+    <div class="cart-receipt-total"><span>Total paid</span><strong>{{ cartReceiptTotal }}</strong></div>
+    <div class="cart-receipt-links">
+      <RouterLink to="/account" class="continue-button">My tickets</RouterLink>
+      <RouterLink to="/" class="continue-button receipt-home-link">Back to main page</RouterLink>
+    </div>
+  </div>
+  <div v-else-if="paidOrder" class="checkout-page receipt-page">
     <header class="checkout-header receipt-header">
       <i class="pi pi-check receipt-check" aria-hidden="true"></i>
       <h1>Test payment successful</h1>
@@ -230,22 +320,31 @@ function formatTime(value) {
       </section>
     </div>
   </div>
-  <div v-else-if="booking?.type === 'voucher' || (booking?.movie && booking?.screening)" class="checkout-page">
+  <div v-else-if="cartCheckout || booking?.type === 'voucher' || (booking?.movie && booking?.screening)" class="checkout-page">
     <header class="checkout-header">
       <button type="button" class="checkout-back" @click="returnToCinema">← Back to cinema</button>
-      <span class="section-label">{{ booking.type === 'voucher' ? 'VOUCHERS' : 'TICKETS' }}</span>
+      <span class="section-label">{{ cartCheckout ? 'CART' : booking.type === 'voucher' ? 'VOUCHERS' : 'TICKETS' }}</span>
       <h1>Checkout</h1>
-      <p>{{ booking.type === 'voucher' ? 'Review your voucher selection.' : 'Review your movie and seat selection.' }}</p>
+      <p>{{ cartCheckout ? 'Review all tickets in your cart before payment.' : booking.type === 'voucher' ? 'Review your voucher selection.' : 'Review your movie and seat selection.' }}</p>
     </header>
 
     <section class="checkout-layout">
       <div class="checkout-details">
         <div class="checkout-title-row">
-          <span>YOUR SELECTION</span>
-          <span v-if="booking.type === 'voucher'">1 voucher</span>
+          <span>{{ cartCheckout ? 'YOUR CART' : 'YOUR SELECTION' }}</span>
+          <span v-if="cartCheckout">{{ cartSeatCount }} {{ cartSeatCount === 1 ? 'ticket' : 'tickets' }}</span>
+          <span v-else-if="booking.type === 'voucher'">1 voucher</span>
           <span v-else>{{ bookingSeatCount }} {{ bookingSeatCount === 1 ? 'ticket' : 'tickets' }}</span>
         </div>
-        <template v-if="booking.type === 'voucher'">
+        <template v-if="cartCheckout">
+          <article v-for="item in ticketCart" :key="item.id" class="checkout-cart-item">
+            <h2>{{ item.movie.title }}</h2>
+            <p class="checkout-genre">{{ item.screening.building }} · Hall {{ item.screening.hallNumber }} · {{ formatDate(item.screening.startsAt) }} · {{ formatTime(item.screening.startsAt) }}</p>
+            <p>Seats: {{ item.seats.map(describeBookingSeat).join(', ') }}</p>
+            <strong>€{{ Number(item.totalPrice).toFixed(2) }}</strong>
+          </article>
+        </template>
+        <template v-else-if="booking.type === 'voucher'">
           <h2>{{ booking.voucher.title }}</h2>
           <p class="checkout-genre">Gift voucher</p>
           <p class="checkout-voucher-description">{{ booking.voucher.description }}</p>
@@ -254,7 +353,7 @@ function formatTime(value) {
           <h2>{{ booking.movie.title }}</h2>
           <p class="checkout-genre">{{ booking.movie.genre }} · {{ booking.movie.duration }} min</p>
         </template>
-        <dl v-if="booking.type !== 'voucher'" class="checkout-facts">
+        <dl v-if="!cartCheckout && booking?.type !== 'voucher' && booking?.movie" class="checkout-facts">
           <div><dt>Cinema</dt><dd>{{ booking.screening.building }}</dd></div>
           <div><dt>Address</dt><dd>{{ booking.screening.address }}, {{ booking.screening.city }}</dd></div>
           <div><dt>Date</dt><dd>{{ formatDate(booking.screening.startsAt) }}</dd></div>
@@ -310,12 +409,14 @@ function formatTime(value) {
 
       <aside class="checkout-total">
         <span class="checkout-total-label">TOTAL</span>
-        <strong>€{{ Number(booking.type === 'voucher' ? booking.voucher.price : booking.totalPrice).toFixed(2) }}</strong>
-        <p v-if="booking.type === 'voucher'">Voucher total</p>
+        <strong>€{{ cartCheckout ? cartTotal.toFixed(2) : Number(booking.type === 'voucher' ? booking.voucher.price : booking.totalPrice).toFixed(2) }}</strong>
+        <p v-if="cartCheckout">{{ cartSeatCount }} tickets across {{ ticketCart.length }} cart {{ ticketCart.length === 1 ? 'item' : 'items' }}</p>
+        <p v-else-if="booking.type === 'voucher'">Voucher total</p>
         <p v-else>Standard €{{ Number(booking.screening.ticketPrice).toFixed(2) }}, VIP +€5, double seats charged for two.</p>
         <button type="submit" form="payment-form" class="continue-button" :disabled="paying">
-          {{ paying ? 'Processing…' : `Pay €${Number(booking.type === 'voucher' ? booking.voucher.price : booking.totalPrice).toFixed(2)}` }}
+          {{ paying ? 'Processing…' : cartCheckout ? `Pay all €${cartTotal.toFixed(2)}` : `Pay €${Number(booking.type === 'voucher' ? booking.voucher.price : booking.totalPrice).toFixed(2)}` }}
         </button>
+        <button v-if="!cartCheckout && booking?.type !== 'voucher' && booking?.movie" type="button" class="checkout-add-to-cart" :disabled="paying" @click="addBookingToCart">Add to Cart</button>
       </aside>
     </section>
   </div>
