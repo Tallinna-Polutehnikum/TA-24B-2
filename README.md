@@ -50,16 +50,16 @@ This checks each app's `package.json` and lock file, and runs `npm ci` only when
 
 #### Available operational systems:
 
-- **Windows:** open `start.bat` or run `.\start.bat` in the terminal
-- **Linux:** open `start.sh` or run `sh start.sh` in the terminal
-- **macOS:** open `start.command` or run `sh start.command` in the terminal
+- **Windows:** open `launchers/start.bat` or run `.\launchers\start.bat` in the terminal
+- **Linux:** run `sh launchers/start.sh` in the terminal
+- **macOS:** run `zsh launchers/start.command` in the terminal
 
 #### Project run modes:
 
 - **Developer mode:** choose a *'Developer mode'* in the launcher or add `dev` parameter at the end of the command
-- **Build mode:** choose a *'Build mode'* in the launcher or add `dev` parameter at the end of the command
+- **Build mode:** choose a *'Build mode'* in the launcher or add `build` parameter at the end of the command
 
-For example: `.\start.bat dev` - Runs a project in developer mode on Windows
+For example: `.\launchers\start.bat dev` - Runs a project in developer mode on Windows
 
 #### Open scanned tickets on a phone
 

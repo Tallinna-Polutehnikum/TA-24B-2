@@ -215,9 +215,10 @@ TA-24B-2/                                     # Bradar Cinema project
 │   ├── ensure-dependencies.js                # Installs dependencies when package manifests change
 │   └── service.js                            # Runs backend and frontend processes in the selected mode
 ├── SRS Documentation.md                      # Software Requirements Specification documentation
-├── start.bat                                 # Windows project startup script
-├── start.command                             # macOS project startup script
-├── start.sh                                  # Linux project startup script
+├── launchers/
+│   ├── start.bat                             # Windows project startup script
+│   ├── start.command                         # macOS project startup script
+│   └── start.sh                              # Linux project startup script
 └── update-log.md                             # Project changes history
 ```
 

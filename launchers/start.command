@@ -1,8 +1,8 @@
 #!/bin/zsh
 set -eu
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
-cd "$SCRIPT_DIR"
+PROJECT_DIR="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+cd "$PROJECT_DIR"
 
 choose_mode() {
   if command -v osascript >/dev/null 2>&1; then
@@ -27,7 +27,7 @@ APPLESCRIPT
 
 launch_terminal() {
   local command="$1"
-  local shell_command="cd \"$SCRIPT_DIR\" && $command"
+  local shell_command="cd \"$PROJECT_DIR\" && $command"
   local apple_script_command
   apple_script_command="$(printf '%s' "$shell_command" | sed 's/\\/\\\\/g; s/"/\\"/g')"
   osascript <<APPLESCRIPT

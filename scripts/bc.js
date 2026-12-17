@@ -14,7 +14,7 @@ function findProjectRoot(startDirectory) {
     while (true) {
         if (
             fs.existsSync(path.join(current, "scripts", "service.js")) &&
-            fs.existsSync(path.join(current, "start.bat")) &&
+            fs.existsSync(path.join(current, "launchers", "start.bat")) &&
             fs.existsSync(path.join(current, "backend", "package.json")) &&
             fs.existsSync(path.join(current, "frontend", "package.json"))
         ) {
@@ -56,13 +56,13 @@ function launch(mode) {
 
     switch (platform) {
         case "win32":
-            run("cmd.exe", ["/c", "start.bat", ...args]);
+            run("cmd.exe", ["/c", "launchers\\start.bat", ...args]);
             break;
         case "darwin":
-            run("zsh", ["start.command", ...args]);
+            run("zsh", ["launchers/start.command", ...args]);
             break;
         case "linux":
-            run("sh", ["start.sh", ...args]);
+            run("sh", ["launchers/start.sh", ...args]);
             break;
         default:
             console.error("Unsupported operating system.");
