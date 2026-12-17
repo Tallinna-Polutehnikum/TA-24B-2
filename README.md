@@ -30,17 +30,18 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 - On the **Buy tickets** page, users choose a movie, cinema, date, screening (time, hall, and language) and seat/-s. The checkout displays the selected details.
 - In build mode, users can see how the website looks from regular side.
 - In developer mode (`npm run dev`), administrators can add, edit, and delete movies and banners on the main page. They can also edit occupied seats for a screening on the **Buy tickets** page.
+
+## Other documentation 
+
+- [Software Requirements Specification](documentations/SRS%20Documentation.md)
+- [Feature List](documentations/featurelist.md)
+- [Update Log](documentations/update-log.md)
+
 ------------------------------------------------------------------------
 
 ## How to setup the project
 
-From the repository root, install or synchronize dependencies with:
-
-```bash
-npm run setup
-```
-
-This checks each app's `package.json` and lock file, and runs `npm ci` only when dependencies are missing or those files changed. The launcher and app npm commands perform the same check automatically, including after a `git pull`.
+Currently being reworked!
 
 ------------------------------------------------------------------------
 
@@ -164,9 +165,3 @@ npm run preview
 1. Keep the terminal open while the project is running, otherwise the project won't work. 
 2. When you are closing the website, the terminal and the Docker container are still working. To stop the project, run `bc stop` in another terminal.
 3. For manual startup, run `npm run setup` from the repository root after a fresh clone or when dependencies need repair. The launcher and app commands also synchronize dependencies automatically. Open the frontend and backend folders separately in two VS Code terminals for debugging.
-
-## Other Documentation 
-
-- [Software Requirements Specification](documentations/SRS%20Documentation.md)
-- [Update Log](documentations/update-log.md)
-- [Feature List](documentations/featurelist.md)

@@ -82,3 +82,12 @@ The launchers explicitly enable editing only in Developer Mode. Build Mode start
 The project includes six built-in movies, and you can also generate Faker movies for the movie list. To create or refresh the generated movies and add any missing screenings, open a terminal, navigate to the backend folder with `cd backend` and run `npm run movies:generate`.
 
 In the developer mode, you can simply edit or delete faker movies. They work as same as built-in movies on the main page.
+
+
+From the repository root, install or synchronize dependencies with:
+
+```bash
+npm run setup
+```
+
+This checks each app's `package.json` and lock file, and runs `npm ci` only when dependencies are missing or those files changed. The launcher and app npm commands perform the same check automatically, including after a `git pull`.

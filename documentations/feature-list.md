@@ -1,6 +1,6 @@
-## Feature list
+# Feature list
 
-### Done
+## Done
 - Movie lists with movie cards
 - Slideshow banners on the home page
 - Screening selection and seat picker
@@ -14,6 +14,6 @@
 - Sending tickets by email or as QR codes
 - Bradar club benefits and application
 
-### Undone or planned
+## Undone or planned
 - Different languages
 - User accounts and customization
