@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { networkInterfaces } = require("node:os");
-const ensureDependencies = require("./scripts/ensure-dependencies");
+const ensureDependencies = require("./ensure-dependencies");
 const role = process.argv[2];
 const mode = process.argv[3];
 const isWindows = process.platform === "win32";
@@ -47,8 +47,9 @@ if (
     process.exit(1);
 }
 
-const directory = path.join(__dirname, role);
-const runtime = path.join(__dirname, ".bc-runtime");
+const projectRoot = path.resolve(__dirname, "..");
+const directory = path.join(projectRoot, role);
+const runtime = path.join(projectRoot, ".bc-runtime");
 const state = path.join(runtime, role);
 const stopFile = path.join(state, "stop");
 const ownerFile = path.join(state, "owner");

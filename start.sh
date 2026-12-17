@@ -146,9 +146,9 @@ case "$MODE" in
       "(c) Samir Miles Cibis, Aleksander Kartuzov, Daniel Helmrosin 2026, All Rights Reserved."
     sleep 3
     docker compose up -d --wait --wait-timeout 120
-    launch_terminal "Backend - Development" "$SCRIPT_DIR" node service.js backend dev
+    launch_terminal "Backend - Development" "$SCRIPT_DIR" node scripts/service.js backend dev
     wait_for_backend
-    launch_terminal "Frontend - Development" "$SCRIPT_DIR" node service.js frontend dev
+    launch_terminal "Frontend - Development" "$SCRIPT_DIR" node scripts/service.js frontend dev
     wait_for_frontend 5173
     open_site "http://localhost:5173/"
     printf '%s\n' "Developer Mode: http://localhost:5173/" "API: http://localhost:3000"
@@ -158,9 +158,9 @@ case "$MODE" in
       "(c) Samir Miles Cibis, Aleksander Kartuzov, Daniel Helmrosin 2026, All Rights Reserved."
     sleep 3
     docker compose up -d --wait --wait-timeout 120
-    launch_terminal "Backend - Production" "$SCRIPT_DIR" node service.js backend build
+    launch_terminal "Backend - Production" "$SCRIPT_DIR" node scripts/service.js backend build
     wait_for_backend
-    launch_terminal "Frontend - Preview" "$SCRIPT_DIR" node service.js frontend build
+    launch_terminal "Frontend - Preview" "$SCRIPT_DIR" node scripts/service.js frontend build
     wait_for_frontend 4173
     open_site "http://localhost:4173/"
     printf '%s\n' "Main page: http://localhost:4173/" "API: http://localhost:3000"

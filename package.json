@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "private": true,
     "bin": {
-        "bc": "./bc.js"
+        "bc": "./scripts/bc.js"
     },
     "scripts": {
         "setup": "node scripts/ensure-dependencies.js backend && node scripts/ensure-dependencies.js frontend",

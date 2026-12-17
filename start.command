@@ -107,9 +107,9 @@ if [[ "$MODE" == "Developer Mode" ]]; then
 
   docker compose up -d --wait --wait-timeout 120
 
-  launch_terminal "node service.js backend dev" >/dev/null
+  launch_terminal "node scripts/service.js backend dev" >/dev/null
   wait_for_backend
-  launch_terminal "node service.js frontend dev" >/dev/null
+  launch_terminal "node scripts/service.js frontend dev" >/dev/null
   wait_for_frontend 5173
   open_site "http://localhost:5173/"
 
@@ -124,9 +124,9 @@ sleep 3
 
 docker compose up -d --wait --wait-timeout 120
 
-launch_terminal "node service.js backend build" >/dev/null
+launch_terminal "node scripts/service.js backend build" >/dev/null
 wait_for_backend
-launch_terminal "node service.js frontend build" >/dev/null
+launch_terminal "node scripts/service.js frontend build" >/dev/null
 wait_for_frontend 4173
 open_site "http://localhost:4173/"
 

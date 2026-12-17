@@ -120,12 +120,12 @@ docker compose up -d --wait --wait-timeout 120
 if errorlevel 1 exit /b 1
 
 echo [Backend] Starting...
-start "" /b node service.js backend %MODE%
+start "" /b node scripts/service.js backend %MODE%
 call :wait_for_backend
 if errorlevel 1 exit /b 1
 
 echo [Frontend] Starting...
-start "" /b node service.js frontend %MODE%
+start "" /b node scripts/service.js frontend %MODE%
 call :wait_for_frontend %PORT%
 if errorlevel 1 exit /b 1
 

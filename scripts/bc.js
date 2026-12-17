@@ -13,7 +13,7 @@ function findProjectRoot(startDirectory) {
 
     while (true) {
         if (
-            fs.existsSync(path.join(current, "service.js")) &&
+            fs.existsSync(path.join(current, "scripts", "service.js")) &&
             fs.existsSync(path.join(current, "start.bat")) &&
             fs.existsSync(path.join(current, "backend", "package.json")) &&
             fs.existsSync(path.join(current, "frontend", "package.json"))
