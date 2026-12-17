@@ -168,5 +168,5 @@ npm run preview
 ## Other Documentation 
 
 - [Software Requirements Specification](documentations/SRS%20Documentation.md)
-- [Update Log](update-log.md)
-- [Feature List](featurelist.md)
+- [Update Log](documentations/update-log.md)
+- [Feature List](documentations/featurelist.md)

@@ -300,3 +300,8 @@
 - Added shopping cart and developed payment system from card with buttons. For now it works only for movies
 - Assigned a consistent language to each cinema hall and improved hall rotation while preserving scheduled showtimes where capacity allows.
 - Added a button to clear my past screenings permanently
+
+## 17.12.2026
+- Changed 'scripts' folder path in the project
+- Changed 'launchers' folder path in the project
+- Moved `update-log.md` file into the 'documentations' folder
