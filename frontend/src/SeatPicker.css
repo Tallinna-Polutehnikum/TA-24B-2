@@ -145,6 +145,19 @@
   cursor: pointer;
   transition: background 0.2s, transform 0.2s, border-color 0.2s, color 0.2s;
 }
+.seat.vip {
+  flex-basis: 58px;
+  height: 46px;
+  border-color: #b88628;
+  background: #72521b;
+  color: #fff2ca;
+}
+.seat.double {
+  flex-basis: 89px;
+  border-color: #7553c7;
+  background: #473276;
+  color: #fff;
+}
 .seat:hover:not(.occupied) {
   transform: translateY(-3px);
   border-color: #3d77f3;
@@ -191,6 +204,14 @@
 .legend-seat.occupied {
   background: #292929;
 }
+.legend-seat.vip {
+  border: 1px solid #b88628;
+  background: #72521b;
+}
+.legend-seat.double {
+  border: 1px solid #7553c7;
+  background: #473276;
+}
 :root[data-theme="light"] .seat:not(.selected) {
   border-color: #aaa;
   background: #fff;
@@ -200,6 +221,16 @@
   border-color: #b8b8b8;
   background: #b8b8b8;
   color: #666;
+}
+:root[data-theme="light"] .seat.vip:not(.selected) {
+  border-color: #b88628;
+  background: #f3d998;
+  color: #442e05;
+}
+:root[data-theme="light"] .seat.double:not(.selected) {
+  border-color: #7553c7;
+  background: #cbbbf1;
+  color: #271b42;
 }
 :root[data-theme="light"] .legend-seat.free {
   border-color: #aaa;
@@ -286,6 +317,9 @@
   }
   .seat-row {
     gap: 7px;
+  }
+  .seat-row-vip .row-number {
+    width: 40px;
   }
   .row-number {
     flex: 0 0 20px;

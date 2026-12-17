@@ -4,6 +4,7 @@ import AboutUs from '../AboutUs.vue'
 import Club from '../Club.vue'
 import ClubApplication from '../ClubApplication.vue'
 import Checkout from '../Checkout.vue'
+import Cart from '../Cart.vue'
 import Vouchers from '../Vouchers.vue'
 import SeatPicker from '../SeatPicker.vue'
 import Settings from '../Settings.vue'
@@ -26,6 +27,7 @@ export default createRouter({
     { path: '/account', name: 'account', component: App, meta: { page: 'account', view: Account } },
     { path: '/ticket/:code', name: 'ticketCheck', component: App, meta: { page: 'ticketCheck', view: TicketCheck } },
     { path: '/checkout', name: 'checkout', component: App, meta: { page: 'checkout', view: Checkout } },
+    { path: '/cart', name: 'cart', component: App, meta: { page: 'cart', view: Cart } },
     { path: '/seatpicker', redirect: '/buy-tickets' },
     { path: '/about-us', redirect: '/about_us' },
     { path: '/:pathMatch(.*)*', redirect: '/' }

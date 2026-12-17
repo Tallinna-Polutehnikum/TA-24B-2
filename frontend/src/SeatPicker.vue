@@ -1,7 +1,7 @@
 <script setup>
 import './SeatPicker.css';
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
-import { getAssetUrl, getMovieScreenings, getScreeningSeats, updateScreeningSeats } from './services/api'
+import { getAssetUrl, getMovie, getMovieScreenings, getScreeningSeats, updateScreeningSeats } from './services/api'
 import banner from './assets/banners/banner1.jpg'
 import poster1 from './assets/posters/poster1.jpg'
 import poster2 from './assets/posters/poster2.jpg'
@@ -19,6 +19,8 @@ const emit = defineEmits(['close', 'checkout'])
 const movieSearchQuery = ref('')
 const rows = 7
 const seatsPerRow = 10
+const vipSeats = 6
+const seatRows = [0, ...Array.from({ length: rows }, (_, index) => index + 1)]
 const posters = [poster1, poster2, poster3, poster4, poster5, poster6]
 const selectedMovie = ref(props.movie)
 const selectedCinema = ref('')
@@ -220,12 +222,14 @@ async function saveBlockedSeats(next, generatedSeatChange = null) {
       serverOccupied.value = result.blockedSeats
       if (generatedSeatChange?.clearAll) {
         clearedGeneratedSeats.value = new Set(generatedOccupiedSeats.value)
-      } else if (generatedSeatChange?.seat) {
+      } else if (generatedSeatChange?.seats) {
         const clearedSeats = new Set(clearedGeneratedSeats.value)
-        if (generatedSeatChange.occupied) {
-          clearedSeats.delete(generatedSeatChange.seat)
-        } else if (generatedOccupiedSeats.value.has(generatedSeatChange.seat)) {
-          clearedSeats.add(generatedSeatChange.seat)
+        for (const seat of generatedSeatChange.seats) {
+          if (generatedSeatChange.occupied) {
+            clearedSeats.delete(seat)
+          } else if (generatedOccupiedSeats.value.has(seat)) {
+            clearedSeats.add(seat)
+          }
         }
         clearedGeneratedSeats.value = clearedSeats
       } else if (generatedSeatChange?.reset) {
@@ -242,16 +246,19 @@ async function saveBlockedSeats(next, generatedSeatChange = null) {
 
 function editSeat(row, seat) {
   const next = new Set(occupiedSeats.value)
-  const key = `${row}-${seat}`
-  const occupied = !next.has(key)
+  const keys = [`${row}-${seat}`]
+  if (getSeatType(row, seat) === 'double') keys.push(`${row}-${seat + 1}`)
+  const occupied = !keys.some(key => next.has(key))
 
-  if (!occupied) {
-    next.delete(key)
-  } else {
-    next.add(key)
+  for (const key of keys) {
+    if (occupied) {
+      next.add(key)
+    } else {
+      next.delete(key)
+    }
   }
 
-  saveBlockedSeats(next, { seat: key, occupied })
+  saveBlockedSeats(next, { seats: keys, occupied })
 }
 
 function clearAllSeats() {
@@ -261,6 +268,9 @@ function clearAllSeats() {
 function occupyAllSeats() {
   const seats = new Set()
 
+  for (let seat = 1; seat <= vipSeats; seat++) {
+    seats.add(`0-${seat}`)
+  }
   for (let row = 1; row <= rows; row++) {
     for (let seat = 1; seat <= seatsPerRow; seat++) {
       seats.add(`${row}-${seat}`)
@@ -270,7 +280,10 @@ function occupyAllSeats() {
   saveBlockedSeats(seats, { reset: true })
 }
 
-const totalPrice = computed(() => selectedSeats.value.length * Number(selectedScreening.value?.ticketPrice ?? 0))
+const totalPrice = computed(() => selectedSeats.value.reduce((total, seat) => {
+  const basePrice = Number(selectedScreening.value?.ticketPrice ?? 0)
+  return total + (seat.type === 'double' ? basePrice * 2 : basePrice + (seat.type === 'vip' ? 5 : 0))
+}, 0))
 const movieIndex = computed(() => props.movies.findIndex(movie => movie.id === selectedMovie.value?.id))
 
 function getImage(movie, index = 0) {
@@ -306,9 +319,13 @@ async function fetchMovieScreenings(movie = selectedMovie.value, background = fa
 
   loadingScreenings.value = !background
   try {
-    const data = await getMovieScreenings(movie.id)
+    const [data, latestMovie] = await Promise.all([
+      getMovieScreenings(movie.id),
+      getMovie(movie.id),
+    ])
 
     if (request === latestScreeningsRequest && selectedMovie.value?.id === movie.id) {
+      selectedMovie.value = latestMovie
       movieScreenings.value = data
     }
   } catch (error) {
@@ -328,18 +345,39 @@ function selectScreening(screening) {
 }
 
 function isOccupied(row, seat) {
+  const type = getSeatType(row, seat)
   return occupiedSeats.value.has(`${row}-${seat}`)
+    || (type === 'double' && occupiedSeats.value.has(`${row}-${seat + 1}`))
 }
 
 function isSelected(row, seat) {
   return selectedSeats.value.some(selected => selected.row === row && selected.seat === seat)
 }
 
+function getSeatType(row, seat) {
+  return selectedMovie.value?.seatTypes?.find(type => type.row === row && type.seat === seat)?.type ?? 'standard'
+}
+
+function getSeatLabel(row, seat, type = getSeatType(row, seat)) {
+  if (type === 'vip') return `VIP-${seat}`
+  if (type === 'double') return `${row}-${seat} & ${row}-${seat + 1} (Double)`
+  return `${row}-${seat}`
+}
+
+function getSeatCount(row) {
+  return row === 0 ? vipSeats : seatsPerRow
+}
+
+function isDoubleSeatContinuation(row, seat) {
+  return getSeatType(row, seat - 1) === 'double'
+}
+
 function toggleSeat(row, seat) {
   if (isOccupied(row, seat)) return
+  const type = getSeatType(row, seat)
   selectedSeats.value = isSelected(row, seat)
     ? selectedSeats.value.filter(selected => selected.row !== row || selected.seat !== seat)
-    : [...selectedSeats.value, { row, seat }]
+    : [...selectedSeats.value, { row, seat, type }]
 }
 
 function continueToCheckout() {
@@ -500,21 +538,41 @@ watch(() => selectedScreening.value?.id, () => {
         <div class="hall">
           <div class="screen"><span>SCREEN</span></div>
           <div class="seats">
-            <div v-for="row in rows" :key="row" class="seat-row">
-              <span class="row-number">{{ row }}</span>
-              <button v-for="seat in seatsPerRow" :key="`${row}-${seat}`" class="seat" :class="{ selected: !editorOpen && isSelected(row, seat), occupied: isOccupied(row, seat), editing: editorOpen}" :disabled="loadingSeats || savingSeats || !!seatError || (!editorOpen && isOccupied(row, seat))" :aria-label="`Row ${row}, seat ${seat}${isOccupied(row, seat) ? ', occupied' : ''}`" type="button" @click="editorOpen ? editSeat(row, seat) : toggleSeat(row, seat)">{{ seat }}</button>
-              <span class="row-number">{{ row }}</span>
-            </div>
+              <div v-for="row in seatRows" :key="row" class="seat-row" :class="{ 'seat-row-vip': row === 0 }">
+                <span v-if="row !== 0" class="row-number">{{ row }}</span>
+                <template v-for="seat in getSeatCount(row)" :key="`${row}-${seat}`">
+                  <button
+                    v-if="!isDoubleSeatContinuation(row, seat)"
+                    class="seat"
+                    :class="{
+                      selected: !editorOpen && isSelected(row, seat),
+                      occupied: isOccupied(row, seat),
+                      editing: editorOpen,
+                      vip: getSeatType(row, seat) === 'vip',
+                      double: getSeatType(row, seat) === 'double',
+                    }"
+                    :disabled="loadingSeats || savingSeats || !!seatError || (!editorOpen && isOccupied(row, seat))"
+                    :aria-label="`${getSeatLabel(row, seat)}${isOccupied(row, seat) ? ', occupied' : ''}`"
+                    type="button"
+                    @click="editorOpen ? editSeat(row, seat) : toggleSeat(row, seat)"
+                  >
+                    {{ getSeatType(row, seat) === 'double' ? `${seat}-${seat + 1}` : getSeatType(row, seat) === 'vip' ? 'VIP' : seat }}
+                  </button>
+                </template>
+                <span v-if="row !== 0" class="row-number">{{ row }}</span>
+              </div>
           </div>
           <div class="legend">
             <div><span class="legend-seat free"></span>Available</div>
+            <div><span class="legend-seat vip"></span>VIP · +€5</div>
+            <div><span class="legend-seat double"></span>Double · 2 tickets</div>
             <div><span class="legend-seat selected"></span>Selected</div>
             <div><span class="legend-seat occupied"></span>Occupied</div>
           </div>
         </div>
       </section>
       <footer v-if="selectedScreening && !editorOpen" class="booking-summary">
-        <div class="selected-info"><span>Selected seats</span><strong>{{ selectedSeats.length ? selectedSeats.map(seat => `${seat.row}-${seat.seat}`).join(', ') : 'Choose at least one seat' }}</strong></div>
+        <div class="selected-info"><span>Selected seats</span><strong>{{ selectedSeats.length ? selectedSeats.map(seat => getSeatLabel(seat.row, seat.seat, seat.type)).join(', ') : 'Choose at least one seat' }}</strong></div>
         <div class="price"><span>Total</span><strong>€{{ totalPrice.toFixed(2) }}</strong></div>
         <button class="continue-button" :disabled="selectedSeats.length === 0 || loadingSeats || !!seatError" type="button" @click="continueToCheckout">Continue to checkout <span aria-hidden="true">→</span></button>
       </footer>

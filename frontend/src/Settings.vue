@@ -11,13 +11,17 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  introEnabled: {
+    type: Boolean,
+    default: true,
+  },
   logoStyle: {
     type: String,
     default: 'new',
   },
 });
 
-const emit = defineEmits(['change-invert-colors', 'change-arrow-navigation', 'change-logo-style']);
+const emit = defineEmits(['change-invert-colors', 'change-arrow-navigation', 'change-intro-enabled', 'change-logo-style']);
 const activeCategory = ref('accessibility');
 </script>
 
@@ -98,8 +102,21 @@ const activeCategory = ref('accessibility');
     </template>
 
     <section v-else class="settings-section" aria-labelledby="logo-settings-heading">
-      <h2 id="logo-settings-heading">Logo Settings</h2>
+      <h2 id="logo-settings-heading">Intro Settings</h2>
       <p>Choose the logo shown during the startup intro.</p>
+      <label class="settings-option">
+        <span class="settings-option-copy">
+          <strong>Show startup intro</strong>
+          <span>Play the intro when opening the site.</span>
+          <span></span>
+        </span>
+        <input
+          type="checkbox"
+          :checked="introEnabled"
+          aria-label="Show startup intro"
+          @change="emit('change-intro-enabled', $event.target.checked)"
+        />
+      </label>
       <div class="settings-logo-options" role="radiogroup" aria-labelledby="logo-settings-heading">
         <label
           class="settings-logo-choice"
@@ -113,7 +130,7 @@ const activeCategory = ref('accessibility');
             @change="emit('change-logo-style', $event.target.value)"
           />
           <span class="settings-logo-choice-copy">
-            <strong>Old logo</strong>
+            <strong>Old intro</strong>
             <span>Original side-by-side BRADAR CINEMA startup with its original sound.</span>
           </span>
         </label>
@@ -129,7 +146,7 @@ const activeCategory = ref('accessibility');
             @change="emit('change-logo-style', $event.target.value)"
           />
           <span class="settings-logo-choice-copy">
-            <strong>New logo</strong>
+            <strong>New intro</strong>
             <span>BRADAR above the blue-and-white diamond, with CINEMA below.</span>
           </span>
         </label>

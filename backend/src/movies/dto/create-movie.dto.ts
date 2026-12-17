@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   IsDefined,
   IsArray,
+  IsIn,
   IsInt,
   IsNumber,
   IsObject,
@@ -14,6 +15,21 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+
+export class MovieSeatTypeDto {
+  @IsInt()
+  @Min(0)
+  @Max(7)
+  row!: number;
+
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  seat!: number;
+
+  @IsIn(['vip', 'double'])
+  type!: 'vip' | 'double';
+}
 
 export class CreateMovieDto {
   @ValidateIf((_object, value) => value !== undefined)
@@ -59,6 +75,13 @@ export class CreateMovieDto {
   @IsString()
   @MaxLength(500)
   trailerUrl?: string;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray()
+  @ArrayMaxSize(70)
+  @ValidateNested({ each: true })
+  @Type(() => MovieSeatTypeDto)
+  seatTypes?: MovieSeatTypeDto[];
 }
 
 export class MovieUpdateDto extends CreateMovieDto {

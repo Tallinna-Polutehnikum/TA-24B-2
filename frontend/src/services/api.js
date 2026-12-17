@@ -15,6 +15,12 @@ export async function getMovies() {
   return response.json();
 }
 
+export async function getMovie(movieId) {
+  const response = await fetch(`${API_URL}/movies/${movieId}`, { cache: 'no-store' });
+  if (!response.ok) throw new Error('Could not load movie');
+  return response.json();
+}
+
 export async function getMovieScreenings(movieId) {
   const response = await fetch(`${API_URL}/movies/${movieId}/screenings`);
   if (!response.ok) throw new Error('Could not load screenings');
@@ -220,6 +226,23 @@ export async function createOrder(order) {
   return response.json();
 }
 
+export async function checkoutTicketCart(cart) {
+  const response = await fetch(`${API_URL}/orders/cart`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cart),
+  });
+  if (!response.ok) {
+    let message = 'Could not complete cart checkout';
+    try {
+      const body = await response.json();
+      message = Array.isArray(body.message) ? body.message[0] : (body.message || message);
+    } catch { /* keep default message */ }
+    throw new Error(message);
+  }
+  return response.json();
+}
+
 export async function lookupOrders(codes) {
   const response = await fetch(`${API_URL}/orders/lookup`, {
     method: 'POST',
@@ -227,6 +250,19 @@ export async function lookupOrders(codes) {
     body: JSON.stringify({ codes }),
   });
   if (!response.ok) throw new Error('Could not load your orders');
+  return response.json();
+}
+
+export async function clearPastTickets(codes) {
+  const response = await fetch(`${API_URL}/orders/clear-past`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ codes }),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.message || 'Could not clear past screenings');
+  }
   return response.json();
 }
 

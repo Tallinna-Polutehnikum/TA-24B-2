@@ -3,8 +3,8 @@ import './Account.css'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import QrCode from './QrCode.vue'
-import { getTicketUrl, lookupOrders } from './services/api'
-import { getSavedCodes, saveCode } from './services/myOrders'
+import { clearPastTickets, getTicketUrl, lookupOrders } from './services/api'
+import { getSavedCodes, removeSavedCodes, saveCode } from './services/myOrders'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,6 +14,9 @@ const loading = ref(true)
 const loadError = ref('')
 const manualCode = ref('')
 const manualError = ref('')
+const clearPastError = ref('')
+const clearPastMessage = ref('')
+const clearingPast = ref(false)
 const newCode = ref(typeof route.query.new === 'string' ? route.query.new : '')
 
 const upcoming = computed(() => orders.value.filter(order => !isPast(order)))
@@ -57,6 +60,26 @@ async function addByCode() {
   }
 }
 
+async function clearPastOrders() {
+  if (!past.value.length || clearingPast.value) return
+  const confirmed = window.confirm(`Permanently delete ${past.value.length} past ticket order(s)? This cannot be undone.`)
+  if (!confirmed) return
+
+  clearingPast.value = true
+  clearPastError.value = ''
+  clearPastMessage.value = ''
+  try {
+    const { deletedCodes } = await clearPastTickets(past.value.map(order => order.code))
+    removeSavedCodes(deletedCodes)
+    await loadOrders()
+    clearPastMessage.value = `Cleared ${deletedCodes.length} past ticket order(s).`
+  } catch (error) {
+    clearPastError.value = error.message || 'Could not clear past screenings'
+  } finally {
+    clearingPast.value = false
+  }
+}
+
 function formatDateTime(value) {
   return new Intl.DateTimeFormat(undefined, {
     weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -97,6 +120,7 @@ onMounted(async () => {
     <p v-if="newCode && orders.some(order => order.code === newCode)" class="account-success" role="status">
       <i class="pi pi-check-circle" aria-hidden="true"></i> Payment successful. Your QR code is ready below.
     </p>
+    <p v-if="clearPastMessage" class="account-success" role="status">{{ clearPastMessage }}</p>
 
     <p v-if="loading" class="account-empty">Loading…</p>
     <p v-else-if="loadError" class="account-error" role="alert">{{ loadError }} <button type="button" @click="loadOrders">Retry</button></p>
@@ -117,7 +141,7 @@ onMounted(async () => {
               <div><dt>Cinema</dt><dd>{{ order.details.cinema }}, {{ order.details.city }}</dd></div>
               <div><dt>When</dt><dd>{{ formatDateTime(order.details.startsAt) }}</dd></div>
               <div><dt>Hall</dt><dd>{{ order.details.hallNumber }} · {{ order.details.language }}</dd></div>
-              <div><dt>Seats</dt><dd>{{ order.details.seats.join(', ') }}</dd></div>
+              <div><dt>Seats</dt><dd>{{ (order.details.seatLabels ?? order.details.seats).join(', ') }}</dd></div>
             </dl>
             <p v-else class="order-description">{{ order.details.description }}</p>
             <dl>
@@ -137,12 +161,18 @@ onMounted(async () => {
       </section>
 
       <section v-if="past.length" aria-labelledby="past-heading">
-        <h2 id="past-heading">Past screenings</h2>
+        <div class="past-heading-row">
+          <h2 id="past-heading">Past screenings</h2>
+          <button type="button" class="clear-past-button" :disabled="clearingPast" @click="clearPastOrders">
+            {{ clearingPast ? 'Clearing…' : 'Clear past screenings' }}
+          </button>
+        </div>
+        <p v-if="clearPastError" class="account-error" role="alert">{{ clearPastError }}</p>
         <article v-for="order in past" :key="order.code" class="order-card order-past">
           <div class="order-info">
             <span class="order-kind">MOVIE TICKETS</span>
             <h3>{{ order.title }}</h3>
-            <p class="order-description">{{ order.details.cinema }} · {{ formatDateTime(order.details.startsAt) }} · seats {{ order.details.seats.join(', ') }}</p>
+            <p class="order-description">{{ order.details.cinema }} · {{ formatDateTime(order.details.startsAt) }} · seats {{ (order.details.seatLabels ?? order.details.seats).join(', ') }}</p>
           </div>
         </article>
       </section>

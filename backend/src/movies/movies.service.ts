@@ -6,7 +6,7 @@ import { faker } from '@faker-js/faker';
 import { CinemaBuilding } from './cinema-building.entity';
 import { Creator } from './creator.entity';
 import { MovieCreator } from './movie-creator.entity';
-import { Movie } from './movie.entity';
+import { Movie, MovieSeatType } from './movie.entity';
 import { MovieRating } from './movie-rating.entity';
 import { Screening } from './screening.entity';
 import { MovieSeedData } from '../database/seeders/movie-seed-data';
@@ -294,6 +294,9 @@ export class MoviesService {
     ) as MovieUpdateDto;
     if (Object.keys(values).length === 0) throw new BadRequestException('At least one field is required');
     const { rating, creators, ...movieFields } = values;
+    if (movieFields.seatTypes !== undefined) {
+      movieFields.seatTypes = this.validateMovieSeatTypes(movieFields.seatTypes);
+    }
     return {
       movieFields,
       hasRating: Object.hasOwn(values, 'rating'),
@@ -301,6 +304,48 @@ export class MoviesService {
       hasCreators: Object.hasOwn(values, 'creators'),
       creators,
     };
+  }
+
+  private validateMovieSeatTypes(value: unknown): MovieSeatType[] {
+    if (!Array.isArray(value) || value.length > 70) {
+      throw new BadRequestException('Invalid seat types');
+    }
+
+    const occupied = new Set<string>();
+    for (const seatType of value) {
+      if (
+        !seatType ||
+        !Number.isInteger(seatType.row) ||
+        seatType.row < 0 ||
+        seatType.row > 7 ||
+        !Number.isInteger(seatType.seat) ||
+        seatType.seat < 1 ||
+        seatType.seat > 10 ||
+        !['vip', 'double'].includes(seatType.type)
+      ) {
+        throw new BadRequestException('Invalid seat types');
+      }
+
+      if (
+        (seatType.type === 'vip' && (seatType.row !== 0 || seatType.seat > 6)) ||
+        (seatType.type === 'double' && (seatType.row !== 7 || seatType.seat % 2 !== 1 || seatType.seat >= 10))
+      ) {
+        throw new BadRequestException('VIP seats belong in the front row and double seats must pair the last row');
+      }
+
+      const positions = seatType.type === 'double'
+        ? [seatType.seat, seatType.seat + 1]
+        : [seatType.seat];
+      for (const seat of positions) {
+        const key = `${seatType.row}-${seat}`;
+        if (occupied.has(key)) {
+          throw new BadRequestException('Seat types cannot overlap');
+        }
+        occupied.add(key);
+      }
+    }
+
+    return value as MovieSeatType[];
   }
 
   private async applyMovieRelations(em: EntityManager, movie: Movie, changes: ValidatedMovieChanges, isNew = false) {
@@ -458,7 +503,7 @@ export class MoviesService {
     return orders.flatMap(order => {
       const seats = order.details.seats;
       return Array.isArray(seats)
-        ? seats.filter((seat): seat is string => typeof seat === 'string' && /^[1-7]-(10|[1-9])$/.test(seat))
+        ? seats.filter((seat): seat is string => typeof seat === 'string' && /^(?:0-[1-6]|[1-7]-(?:10|[1-9]))$/.test(seat))
         : [];
     });
   }
@@ -475,9 +520,9 @@ export class MoviesService {
       throw new BadRequestException('Invalid seat data');
     }
 
-    const validSeats = seats.every(seat => typeof seat === 'string' && /^[1-7]-(10|[1-9])$/.test(seat));
+    const validSeats = seats.every(seat => typeof seat === 'string' && /^(?:0-[1-6]|[1-7]-(?:10|[1-9]))$/.test(seat));
 
-    if (!validSeats || seats.length > 70 || new Set(seats).size !== seats.length) {
+    if (!validSeats || seats.length > 76 || new Set(seats).size !== seats.length) {
       throw new BadRequestException('Invalid or duplicated seats');
     }
 
@@ -548,6 +593,7 @@ export class MoviesService {
         genre: movie.genre,
         duration: movie.duration,
         description: movie.description,
+        seatTypes: movie.seatTypes ?? [],
         posterUrl: movie.posterUrl,
         bannerUrl: movie.bannerUrl,
         trailerUrl: movie.trailerUrl,

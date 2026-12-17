@@ -6,7 +6,7 @@ import { CinemaBuilding } from '../movies/cinema-building.entity';
 import { Movie } from '../movies/movie.entity';
 import { Screening } from '../movies/screening.entity';
 import { VoucherOffer } from '../vouchers/voucher-offer.entity';
-import { CardDto, CheckoutDto, FIXED_VOUCHER_KEYS } from './dto/checkout.dto';
+import { CardDto, CartCheckoutDto, CheckoutDto, FIXED_VOUCHER_KEYS, SeatDto } from './dto/checkout.dto';
 import { TicketOrder } from './ticket-order.entity';
 import { OrderReceiptService } from './order-receipt.service';
 
@@ -48,6 +48,11 @@ const fixedVoucherOffers = {
   },
 } satisfies Record<(typeof FIXED_VOUCHER_KEYS)[number], { title: string; description: string; price: number }>;
 
+interface TicketGroupInput {
+  screeningId: number;
+  seats: SeatDto[];
+}
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -74,6 +79,25 @@ export class OrdersService {
       : await this.buyTickets(input, lastDigits);
     const receiptStatus = await this.receipts.send(order, input.receiptLocale ?? 'en');
     return { ...this.toView(order), receiptStatus };
+  }
+
+  async checkoutCart(input: CartCheckoutDto) {
+    const lastDigits = this.authorizeCard(input.card);
+    const orders = await this.buyTicketGroups(
+      input.items,
+      input.email,
+      input.card.holder.trim(),
+      lastDigits,
+    );
+    const orderViews = await Promise.all(orders.map(async order => ({
+      ...this.toView(order),
+      receiptStatus: await this.receipts.send(order, input.receiptLocale ?? 'en'),
+    })));
+
+    return {
+      orders: orderViews,
+      total: Math.round(orders.reduce((total, order) => total + order.total, 0) * 100) / 100,
+    };
   }
 
   private async buyVoucher(input: CheckoutDto, lastDigits: string) {
@@ -104,59 +128,132 @@ export class OrdersService {
   }
 
   private async buyTickets(input: CheckoutDto, lastDigits: string) {
+    const [order] = await this.buyTicketGroups(
+      [{ screeningId: input.screeningId!, seats: input.seats! }],
+      input.email,
+      input.card.holder.trim(),
+      lastDigits,
+    );
+    return order;
+  }
+
+  private async buyTicketGroups(
+    items: TicketGroupInput[],
+    email: string,
+    cardholderName: string,
+    lastDigits: string,
+  ) {
+    const seatsByScreening = new Map<number, SeatDto[]>();
+    for (const item of items) {
+      const seats = seatsByScreening.get(item.screeningId) ?? [];
+      seats.push(...item.seats);
+      seatsByScreening.set(item.screeningId, seats);
+    }
+
+    const groups = [...seatsByScreening.entries()].sort(([firstId], [secondId]) => firstId - secondId);
     const em = this.em.fork();
-    const keys = input.seats!.map(seat => `${seat.row}-${seat.seat}`);
-    if (new Set(keys).size !== keys.length) throw new BadRequestException('Duplicated seats');
 
     return em.transactional(async tem => {
-      const screening = await tem.findOne(Screening, { id: input.screeningId! }, { lockMode: LockMode.PESSIMISTIC_WRITE });
-      if (!screening) throw new NotFoundException('Screening not found');
-      if (screening.startsAt.getTime() <= Date.now()) {
-        throw new BadRequestException('This screening is already started');
+      const orders: TicketOrder[] = [];
+
+      for (const [screeningId, seats] of groups) {
+        const selectedKeys = seats.map(seat => `${seat.row}-${seat.seat}`);
+        if (new Set(selectedKeys).size !== selectedKeys.length) {
+          throw new BadRequestException('Duplicated seats in cart');
+        }
+
+        const screening = await tem.findOne(Screening, { id: screeningId }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+        if (!screening) throw new NotFoundException('Screening not found');
+        if (screening.startsAt.getTime() <= Date.now()) {
+          throw new BadRequestException('This screening is already started');
+        }
+
+        const movie = await tem.findOneOrFail(Movie, screening.movie.id);
+        const seatTypes = new Map((movie.seatTypes ?? []).map(seatType => [
+          `${seatType.row}-${seatType.seat}`,
+          seatType.type,
+        ]));
+        const selectedKeySet = new Set(selectedKeys);
+        const keys: string[] = [];
+        const seatLabels: string[] = [];
+        let total = 0;
+        for (const seat of seats) {
+          const key = `${seat.row}-${seat.seat}`;
+          const type = seatTypes.get(key) ?? 'standard';
+          if (
+            (seat.row === 0 && (seat.seat > 6 || type !== 'vip')) ||
+            (seat.row > 0 && type === 'vip')
+          ) {
+            throw new BadRequestException('Choose a valid seat from the selected movie layout');
+          }
+          const previousSeatType = seatTypes.get(`${seat.row}-${seat.seat - 1}`);
+          if (previousSeatType === 'double') {
+            throw new BadRequestException('Choose the double seat as a pair');
+          }
+
+          if (type === 'double') {
+            if (seat.row !== 7 || seat.seat % 2 !== 1 || seat.seat >= 10 || selectedKeySet.has(`${seat.row}-${seat.seat + 1}`)) {
+              throw new BadRequestException('Choose a double seat as one selection');
+            }
+            keys.push(key, `${seat.row}-${seat.seat + 1}`);
+            seatLabels.push(`${seat.row}-${seat.seat} & ${seat.row}-${seat.seat + 1} (Double)`);
+            total += screening.ticketPrice * 2;
+          } else {
+            keys.push(key);
+            seatLabels.push(type === 'vip' ? `VIP-${seat.seat}` : key);
+            total += screening.ticketPrice + (type === 'vip' ? 5 : 0);
+          }
+        }
+
+        if (new Set(keys).size !== keys.length) {
+          throw new BadRequestException('Selected seats overlap');
+        }
+
+        const existingOrders = await tem.find(
+          TicketOrder,
+          { kind: 'ticket', screeningId: screening.id },
+          { fields: ['details'] },
+        );
+        const purchasedSeats = existingOrders.flatMap(order => {
+          const orderSeats = order.details.seats;
+          return Array.isArray(orderSeats)
+            ? orderSeats.filter((seat): seat is string => typeof seat === 'string' && /^(?:0-[1-6]|[1-7]-(?:10|[1-9]))$/.test(seat))
+            : [];
+        });
+        const taken = new Set([...(screening.blockedSeats ?? []), ...purchasedSeats]);
+        if (keys.some(key => taken.has(key))) {
+          throw new ConflictException('Some of the selected seats were just taken. Please choose other seats.');
+        }
+
+        const building = await tem.findOneOrFail(CinemaBuilding, screening.building.id);
+
+        screening.blockedSeats = [...taken, ...keys];
+
+        orders.push(tem.create(TicketOrder, {
+          code: this.newCode(),
+          kind: 'ticket',
+          customerEmail: email,
+          cardholderName,
+          cardLastDigits: lastDigits,
+          screeningId: screening.id,
+          title: movie.title,
+          details: {
+            cinema: building.name,
+            address: building.address,
+            city: building.city,
+            hallNumber: screening.hallNumber,
+            startsAt: screening.startsAt.toISOString(),
+            language: screening.language,
+            seats: keys,
+            seatLabels,
+          },
+          total: Math.round(total * 100) / 100,
+          createdAt: new Date(),
+        }));
       }
 
-      const existingOrders = await tem.find(
-        TicketOrder,
-        { kind: 'ticket', screeningId: screening.id },
-        { fields: ['details'] },
-      );
-      const purchasedSeats = existingOrders.flatMap(order => {
-        const seats = order.details.seats;
-        return Array.isArray(seats)
-          ? seats.filter((seat): seat is string => typeof seat === 'string' && /^[1-7]-(10|[1-9])$/.test(seat))
-          : [];
-      });
-      const taken = new Set([...(screening.blockedSeats ?? []), ...purchasedSeats]);
-      if (keys.some(key => taken.has(key))) {
-        throw new ConflictException('Some of the selected seats were just taken. Please choose other seats.');
-      }
-
-      const movie = await tem.findOneOrFail(Movie, screening.movie.id);
-      const building = await tem.findOneOrFail(CinemaBuilding, screening.building.id);
-
-      screening.blockedSeats = [...taken, ...keys];
-
-      const order = tem.create(TicketOrder, {
-        code: this.newCode(),
-        kind: 'ticket',
-        customerEmail: input.email,
-        cardholderName: input.card.holder.trim(),
-        cardLastDigits: lastDigits,
-        screeningId: screening.id,
-        title: movie.title,
-        details: {
-          cinema: building.name,
-          address: building.address,
-          city: building.city,
-          hallNumber: screening.hallNumber,
-          startsAt: screening.startsAt.toISOString(),
-          language: screening.language,
-          seats: keys,
-        },
-        total: Math.round(screening.ticketPrice * keys.length * 100) / 100,
-        createdAt: new Date(),
-      });
-      return order;
+      await tem.flush();
+      return orders;
     });
   }
 
@@ -165,6 +262,26 @@ export class OrdersService {
     if (unique.length === 0) return [];
     const orders = await this.em.fork().find(TicketOrder, { code: { $in: unique } }, { orderBy: { createdAt: 'DESC' } });
     return orders.map(order => this.toView(order));
+  }
+
+  async clearPastTickets(codes: string[]) {
+    const unique = [...new Set(codes)];
+    if (unique.length === 0) return { deletedCodes: [] };
+
+    const em = this.em.fork();
+    return em.transactional(async tem => {
+      const orders = await tem.find(TicketOrder, { code: { $in: unique } });
+      const pastTickets = orders.filter(order => {
+        if (order.kind !== 'ticket') return false;
+        const startsAt = order.details.startsAt;
+        return typeof startsAt === 'string' && Number.isFinite(Date.parse(startsAt)) && Date.parse(startsAt) < Date.now();
+      });
+
+      for (const order of pastTickets) tem.remove(order);
+      await tem.flush();
+
+      return { deletedCodes: pastTickets.map(order => order.code) };
+    });
   }
 
   async scan(code: string) {

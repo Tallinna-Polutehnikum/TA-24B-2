@@ -7,6 +7,7 @@ import Button from 'primevue/button';
 import Card from 'primevue/card';
 import Tag from 'primevue/tag';
 import { getMovies, updateMovie, createMovie, deleteMovie, uploadMoviePoster, getAssetUrl, getBanners, updateBanner, createBanner, deleteBanner, uploadBannerImage } from './services/api.js';
+import { ticketCart } from './services/ticketCart.js';
 import poster1 from './assets/posters/poster1.jpg';
 import poster2 from './assets/posters/poster2.jpg';
 import poster3 from './assets/posters/poster3.jpg';
@@ -114,9 +115,24 @@ const canEditBanners = import.meta.env.DEV;
 const slides = ref([]);
 const activeSlide = ref(0);
 const posters = [poster1, poster2, poster3, poster4, poster5, poster6];
+const movieSeatRows = [0, 1, 2, 3, 4, 5, 6, 7];
+const defaultMovieSeatTypes = [
+  { row: 0, seat: 1, type: 'vip' },
+  { row: 0, seat: 2, type: 'vip' },
+  { row: 0, seat: 3, type: 'vip' },
+  { row: 0, seat: 4, type: 'vip' },
+  { row: 0, seat: 5, type: 'vip' },
+  { row: 0, seat: 6, type: 'vip' },
+  { row: 7, seat: 1, type: 'double' },
+  { row: 7, seat: 3, type: 'double' },
+  { row: 7, seat: 5, type: 'double' },
+  { row: 7, seat: 7, type: 'double' },
+  { row: 7, seat: 9, type: 'double' },
+];
 const theme = ref('dark');
 const invertColors = ref(false);
 const arrowNavigation = ref(false);
+const introEnabled = ref(localStorage.getItem('bradar-intro-enabled') !== 'false');
 const logoStyle = ref('new');
 const menuAudio = ref(null);
 const menuTracks = [menuMusic, menuMusic2];
@@ -127,9 +143,9 @@ const musicEnabled = ref(false);
 const musicAutoplayEnabled = ref(true);
 const musicManuallyToggled = ref(false);
 const musicError = ref('');
-const introVisible = ref(true);
+const introVisible = ref(introEnabled.value);
 const introFading = ref(false);
-const siteContentVisible = ref(false);
+const siteContentVisible = ref(!introEnabled.value);
 const introStep = ref(0);
 const introSoundBlocked = ref(false);
 const introPreviousBodyOverflow = ref('');
@@ -160,6 +176,11 @@ function setInvertColors(value) {
 function setArrowNavigation(value) {
   arrowNavigation.value = value;
   localStorage.setItem('bradar-arrow-navigation', String(value));
+}
+
+function setIntroEnabled(value) {
+  introEnabled.value = value;
+  localStorage.setItem('bradar-intro-enabled', String(value));
 }
 
 function setLogoStyle(value) {
@@ -374,6 +395,7 @@ function startMovieCreate() {
     ratingScore: '',
     ratingVoteCount: '',
     creators: [],
+    seatTypes: defaultMovieSeatTypes.map(seatType => ({ ...seatType })),
   };
   movieSaveError.value = '';
   creatingMovie.value = true;
@@ -408,6 +430,7 @@ function startMovieEdit(movie) {
     ratingScore: movie.rating ? String(movie.rating.score) : '',
     ratingVoteCount: movie.rating ? String(movie.rating.voteCount) : '',
     creators: (movie.creators ?? []).map(({ name, role }) => ({ name, role })),
+    seatTypes: (movie.seatTypes ?? []).map(seatType => ({ ...seatType })),
   };
   movieSaveError.value = '';
   editingMovie.value = true;
@@ -447,6 +470,34 @@ function addCreator() {
   movieForm.value.creators.push({ name: '', role: 'Director' });
 }
 
+function getConfiguredSeatType(row, seat) {
+  return movieForm.value?.seatTypes.find(seatType => seatType.row === row && seatType.seat === seat)?.type ?? 'standard';
+}
+
+function getConfiguredSeatCount(row) {
+  return row === 0 ? 6 : 10;
+}
+
+function isConfiguredDoubleSeatContinuation(row, seat) {
+  return getConfiguredSeatType(row, seat - 1) === 'double';
+}
+
+function cycleConfiguredSeatType(row, seat) {
+  const form = movieForm.value;
+  if (!form) return;
+  if ((row === 0 && seat > 6) || (row === 7 && seat % 2 === 0) || (row > 0 && row < 7)) return;
+
+  const current = form.seatTypes.find(seatType => seatType.row === row && seatType.seat === seat);
+  if (current) {
+    form.seatTypes = form.seatTypes.filter(seatType => seatType !== current);
+    return;
+  }
+  form.seatTypes = [
+    ...form.seatTypes,
+    { row, seat, type: row === 0 ? 'vip' : 'double' },
+  ];
+}
+
 async function saveMovieChanges() {
   if ((!creatingMovie.value && !selectedMovie.value) || !movieForm.value || savingMovie.value || deletingMovie.value || uploadingPoster.value) return;
   savingMovie.value = true;
@@ -463,6 +514,7 @@ async function saveMovieChanges() {
       posterUrl: form.posterUrl,
       bannerUrl: form.bannerUrl,
       trailerUrl: form.trailerUrl.trim(),
+      seatTypes: form.seatTypes,
       rating: ratingScore === ''
         ? null
         : { score: Number(ratingScore), voteCount: Number(form.ratingVoteCount) },
@@ -626,6 +678,10 @@ function getBannerImage(image) {
 }
 
 const selectedBookingMovie = ref(null)
+const cartTicketCount = computed(() => ticketCart.value.reduce(
+  (count, item) => count + item.seats.reduce((total, seat) => total + (seat.type === 'double' ? 2 : 1), 0),
+  0,
+))
 
 function goHome() {
   selectedGenre.value = '';
@@ -684,6 +740,10 @@ function openVouchers() {
 
 function openAccount() {
   router.push('/account');
+}
+
+function openCart() {
+  router.push('/cart');
 }
 
 function openSettings() {
@@ -764,7 +824,7 @@ onMounted(async () => {
   logoStyle.value = localStorage.getItem('bradar-logo-style') === 'old' ? 'old' : 'new';
   const savedMusicPreference = localStorage.getItem('bradar-music-enabled');
   musicAutoplayEnabled.value = savedMusicPreference !== 'false';
-  if (activePageName.value === 'ticketCheck') {
+  if (activePageName.value === 'ticketCheck' || !introEnabled.value) {
     introVisible.value = false;
     siteContentVisible.value = true;
   } else {
@@ -890,6 +950,18 @@ onUnmounted(() => {
             <i class="pi pi-user" aria-hidden="true"></i>
           </button>
           <button
+            class="music-toggle cart-toggle"
+            :class="{ 'music-toggle-enabled': activePageName === 'cart' }"
+            type="button"
+            aria-label="Shopping cart"
+            title="Shopping cart"
+            :aria-current="activePageName === 'cart' ? 'page' : undefined"
+            @click="openCart"
+          >
+            <i class="pi pi-shopping-cart" aria-hidden="true"></i>
+            <span v-if="cartTicketCount" class="cart-count" aria-hidden="true">{{ cartTicketCount }}</span>
+          </button>
+          <button
             class="music-toggle"
             :class="{ 'music-toggle-enabled': activePageName === 'settings' }"
             type="button"
@@ -914,9 +986,11 @@ onUnmounted(() => {
         v-if="activePageName === 'settings'"
         :invert-colors="invertColors"
         :arrow-navigation="arrowNavigation"
+        :intro-enabled="introEnabled"
         :logo-style="logoStyle"
         @change-invert-colors="setInvertColors"
         @change-arrow-navigation="setArrowNavigation"
+        @change-intro-enabled="setIntroEnabled"
         @change-logo-style="setLogoStyle"
       />
       <component
@@ -1300,6 +1374,33 @@ onUnmounted(() => {
                 <button class="remove-creator-button" type="button" aria-label="Remove creator" @click="movieForm.creators.splice(creatorIndex, 1)">Remove</button>
               </div>
               <button class="add-creator-button" type="button" @click="addCreator">+ Add creator</button>
+            </fieldset>
+            <fieldset class="edit-seat-types">
+              <legend>Seat layout for all screenings of this movie</legend>
+              <p class="edit-hint">VIP seats are in the new front row. The last row is divided into five double seats. Click those seats to toggle them for this movie.</p>
+              <div class="movie-seat-map" aria-label="Configure seat types">
+                <div v-for="row in movieSeatRows" :key="row" class="movie-seat-row" :class="{ 'movie-seat-row-vip': row === 0 }">
+                  <span>{{ row === 0 ? 'VIP' : row }}</span>
+                  <template v-for="seat in getConfiguredSeatCount(row)" :key="seat">
+                    <button
+                      v-if="!isConfiguredDoubleSeatContinuation(row, seat)"
+                      type="button"
+                      class="movie-seat-type"
+                      :class="`movie-seat-type-${getConfiguredSeatType(row, seat)}`"
+                      :disabled="(row > 0 && row < 7) || (row === 7 && seat % 2 === 0)"
+                      :aria-label="row === 0 ? `VIP seat ${seat}` : row === 7 && getConfiguredSeatType(row, seat) === 'double' ? `Row 7, double seats ${seat} and ${seat + 1}` : `Row ${row}, seat ${seat}: standard`"
+                      @click="cycleConfiguredSeatType(row, seat)"
+                    >
+                      {{ getConfiguredSeatType(row, seat) === 'vip' ? `VIP ${seat}` : getConfiguredSeatType(row, seat) === 'double' ? `${seat}-${seat + 1}` : seat }}
+                    </button>
+                  </template>
+                </div>
+              </div>
+              <div class="movie-seat-type-legend">
+                <span><i class="movie-seat-type-standard"></i> Standard</span>
+                <span><i class="movie-seat-type-vip"></i> VIP</span>
+                <span><i class="movie-seat-type-double"></i> Double</span>
+              </div>
             </fieldset>
             <p v-if="movieSaveError" class="edit-error" role="alert">{{ movieSaveError }}</p>
             <div class="edit-actions">
