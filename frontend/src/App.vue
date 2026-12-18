@@ -42,7 +42,7 @@ const topMovies = computed(() => movies.value
   .sort((a, b) => Number(b.rating?.score ?? 0) - Number(a.rating?.score ?? 0) || Number(b.rating?.voteCount ?? 0) - Number(a.rating?.voteCount ?? 0))
   .slice(0, 5));
 const classicMovies = computed(() => movies.value
-  .filter(movie => Number(movie.releaseYear) >= 1970)
+  .filter(movie => Number(movie.releaseYear) >= 1970 && Number(movie.releaseYear) <= 2005)
   .slice(0, 5));
 function filterMovieSearch(source) {
   if (!searchQuery.value.trim()) return source;
