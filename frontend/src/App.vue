@@ -3,6 +3,7 @@ import './App.css';
 import './Vouchers.css';
 import { computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import Button from 'primevue/button';
 import Card from 'primevue/card';
 import Tag from 'primevue/tag';
@@ -22,6 +23,12 @@ import menuMusic from './assets/music/menu.mp3';
 import menuMusic2 from './assets/music/menu2.mp3';
 import logoMusic from './assets/music/logo2.mp3';
 import oldLogoMusic from './assets/music/logo.mp3';
+const { locale, t } = useI18n({ useScope: 'global' });
+watch(locale, language => {
+  document.documentElement.lang = language;
+  localStorage.setItem('bradar-locale', language);
+}, { immediate: true });
+
 const movies = ref([]);
 const selectedGenre = ref('');
 const genreOptions = computed(() => [...new Set(movies.value.flatMap(movie => String(movie.genre || '').split(/[,/;|]/).map(genre => genre.trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b)));
@@ -881,7 +888,7 @@ onUnmounted(() => {
           </div>
         </div>
         <nav class="logo-actions" aria-label="Main navigation">
-          <Button class="nav-button" :class="{ 'nav-active': activePageName === 'home' }" label="Movies" size="small" text @click="goToMovies" />
+          <Button class="nav-button" :class="{ 'nav-active': activePageName === 'home' }" :label="t('header.movies')" size="small" text @click="goToMovies" />
           <Button class="nav-button" :class="{ 'nav-active': activePageName === 'buyTickets' }" label="Buy tickets" size="small" text @click="openSeatPicker()" />
           <Button class="nav-button" :class="{ 'nav-active': activePageName === 'aboutUs' }" label="About Us" size="small" text @click="openAboutUs()"/>
           <Button class="nav-button" :class="{ 'nav-active': activePageName === 'club' || activePageName === 'clubApplication' }" label="Bradar Club" size="small" text @click="openClub()"/>
@@ -961,6 +968,13 @@ onUnmounted(() => {
             <i :class="theme === 'dark' ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></i>
             {{ theme === 'dark' ? 'Light' : 'Dark' }} mode
           </button>
+          <select v-model="locale" class="language-select" aria-label="Select language">
+            <option value="en">English</option>
+            <option value="et">Eesti</option>
+            <option value="ru">Русский</option>
+            <option value="pl">Polski</option>
+            <option value="lv">Latviešu</option>
+          </select>
         </div>
         <span v-if="musicError" class="sr-only" role="status">{{ musicError }}</span>
       </div>

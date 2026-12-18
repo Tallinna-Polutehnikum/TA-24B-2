@@ -1527,6 +1527,17 @@ button.vouchers-button:focus-visible {
   cursor: pointer;
   white-space: nowrap;
 }
+.language-select {
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid #555;
+  border-radius: 24px;
+  background: #222;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
 .banner-controls {
   position: absolute;
   right: 6vw;
@@ -1645,6 +1656,10 @@ button.vouchers-button:focus-visible {
   .theme-toggle {
     padding:6px 8px;
     font-size:12px;
+  }
+  .language-select {
+    padding: 6px 8px;
+    font-size: 12px;
   }
   .logo-actions {
     width:100%;
@@ -1785,6 +1800,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   color: #111827;
 }
 :root[data-theme="light"] .theme-toggle {
+  border-color: #ccd3df;
+  background: #fff;
+  color: var(--cinema-text);
+}
+:root[data-theme="light"] .language-select {
   border-color: #ccd3df;
   background: #fff;
   color: var(--cinema-text);
