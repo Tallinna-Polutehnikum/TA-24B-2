@@ -1,6 +1,7 @@
 <script setup>
 import './SeatPicker.css';
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { getAssetUrl, getMovie, getMovieScreenings, getScreeningSeats, updateScreeningSeats } from './services/api'
 import banner from './assets/banners/banner1.jpg'
 import poster1 from './assets/posters/poster1.jpg'
@@ -16,6 +17,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'checkout'])
+const { t, locale } = useI18n({ useScope: 'global' })
 const movieSearchQuery = ref('')
 const rows = 7
 const seatsPerRow = 10
@@ -61,13 +63,13 @@ const cinemaScreenings = computed(() => screenings.value
   .sort((first, second) => new Date(first.startsAt) - new Date(second.startsAt)))
 const formattedCurrentDate = computed(() => {
   const date = currentTime.value
-  return new Intl.DateTimeFormat('ee-EE', {
+  return new Intl.DateTimeFormat(locale.value, {
     weekday: 'short',
     day: 'numeric',
     month: 'long'
   }).format(date)
 })
-const formattedCurrentTime = computed(() => new Intl.DateTimeFormat('ee-EE', {
+const formattedCurrentTime = computed(() => new Intl.DateTimeFormat(locale.value, {
   hour: '2-digit',
   minute: '2-digit',
   hour12: false
@@ -200,7 +202,7 @@ async function fetchScreeningSeats() {
     }
   } catch (error) {
     if (request === latestRequest) {
-      seatError.value = 'Could not load seats.'
+      seatError.value = t('text.error-could-not-load-seats')
     }
   } finally {
     if (request === latestRequest) {
@@ -238,7 +240,7 @@ async function saveBlockedSeats(next, generatedSeatChange = null) {
       selectedSeats.value = selectedSeats.value.filter(seat => !next.has(`${seat.row}-${seat.seat}`))
     }
   } catch (error) {
-    seatError.value = 'Could not save seats.'
+    seatError.value = t('text.error-could-not-save-seats')
   } finally {
     savingSeats.value = false
   }
@@ -330,7 +332,7 @@ async function fetchMovieScreenings(movie = selectedMovie.value, background = fa
     }
   } catch (error) {
     if (request === latestScreeningsRequest && selectedMovie.value?.id === movie.id) {
-      if (!background) screeningError.value = 'Could not load screenings.'
+      if (!background) screeningError.value = t('text.error-could-not-load-screenings')
     }
   } finally {
     if (request === latestScreeningsRequest) {
@@ -360,7 +362,7 @@ function getSeatType(row, seat) {
 
 function getSeatLabel(row, seat, type = getSeatType(row, seat)) {
   if (type === 'vip') return `VIP-${seat}`
-  if (type === 'double') return `${row}-${seat} & ${row}-${seat + 1} (Double)`
+  if (type === 'double') return t('text.seat-double-label', { row, first: seat, second: seat + 1 })
   return `${row}-${seat}`
 }
 
@@ -383,7 +385,7 @@ function toggleSeat(row, seat) {
 function continueToCheckout() {
   if (!selectedMovie.value || !selectedScreening.value || selectedSeats.value.length === 0 || loadingSeats.value || seatError.value) return
   if (new Date(selectedScreening.value.startsAt).getTime() <=Date.now()) {
-    alert('This screening is already started')
+    alert(t('text.error-screening-already-started'))
     return
   }
 
@@ -430,28 +432,28 @@ watch(() => selectedScreening.value?.id, () => {
 
 <template>
   <section class="booking-section">
-    <button class="booking-back" type="button" @click="emit('close')">← Back to movies</button>
+    <button class="booking-back" type="button" @click="emit('close')">{{ $t('text.back-to-movies') }}</button>
     <div v-if="!selectedMovie" class="movie-selection">
       <div class="booking-header">
-        <span class="section-label">TICKETS</span>
-        <h1>Choose a movie</h1>
-        <p>Select a movie to see cinemas and available screenings.</p>
+        <span class="section-label">{{ $t('text.tickets') }}</span>
+        <h1>{{ $t('text.choose-a-movie') }}</h1>
+        <p>{{ $t('text.select-a-movie-to-see-cinemas-and-available-screenings') }}</p>
       </div>
       <div v-if="movies.length" class="booking-movie-search">
-        <label class="sr-only" for="booking-movie-search">Search movies by title</label>
+        <label class="sr-only" for="booking-movie-search">{{ $t('text.search-movies-by-title') }}</label>
         <div class="booking-movie-search-field">
           <i class="pi pi-search" aria-hidden="true"></i>
           <input
             id="booking-movie-search"
             v-model="movieSearchQuery"
             type="search"
-            placeholder="Search movies by title…"
+            :placeholder="$t('text.search-movies-by-title-53656172')"
             autocomplete="off"
           />
           <button
             v-if="movieSearchQuery.trim()"
             type="button"
-            aria-label="Clear movie search"
+            :aria-label="$t('text.clear-movie-search')"
             @click="movieSearchQuery = ''"
           >
             <i class="pi pi-times" aria-hidden="true"></i>
@@ -462,20 +464,20 @@ watch(() => selectedScreening.value?.id, () => {
         <button v-for="movie in matchingMovies" :key="movie.id" class="movie-choice" type="button" @click="selectMovie(movie)">
           <img :src="getImage(movie, movies.indexOf(movie))" :alt="movie.title" />
           <span>{{ movie.title }}</span>
-          <small>{{ movie.genre }} · {{ movie.duration }} min</small>
+          <small>{{ movie.genre }} · {{ movie.duration }} {{ $t('text.min') }}</small>
         </button>
       </div>
       <p v-else-if="movies.length" class="booking-empty" role="status">
-        No movies match “{{ movieSearchQuery.trim() }}”.
+        {{ $t('text.no-movies-match') }}{{ movieSearchQuery.trim() }}”.
       </p>
-      <p v-else class="booking-empty">No movies are available right now.</p>
+      <p v-else class="booking-empty">{{ $t('text.no-movies-are-available-right-now') }}</p>
     </div>
     <template v-else>
       <header class="movie-banner" :style="{ backgroundImage: `linear-gradient(90deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.32) 55%, rgba(0,0,0,.15) 100%), url('${getImage(selectedMovie, movieIndex)}')` }">
         <div>
-          <span class="section-label">{{ selectedMovie.genre }} · {{ selectedMovie.duration }} MIN</span>
+          <span class="section-label">{{ selectedMovie.genre }} · {{ selectedMovie.duration }} {{ $t('text.min-4d494e') }}</span>
           <h1>{{ selectedMovie.title }}</h1>
-          <button class="change-movie" type="button" @click="selectMovie(null)">Choose another movie</button>
+          <button class="change-movie" type="button" @click="selectMovie(null)">{{ $t('text.choose-another-movie') }}</button>
         </div>
       </header>
       <section class="booking-step">
@@ -483,8 +485,8 @@ watch(() => selectedScreening.value?.id, () => {
           <div class="step-heading screening-heading">
             <span>01</span>
             <div>
-              <h2>Choose a screening</h2>
-              <p>Select a cinema, date and available showtime.</p>
+              <h2>{{ $t('text.choose-a-screening') }}</h2>
+              <p>{{ $t('text.select-a-cinema-date-and-available-showtime') }}</p>
             </div>
           </div>
           <time class="screening-clock" :datetime="currentTime.toISOString()">
@@ -494,49 +496,49 @@ watch(() => selectedScreening.value?.id, () => {
         </div>
         <div class="booking-filters">
           <label class="filter-field">
-            <span>Cinema</span>
+            <span>{{ $t('text.cinema') }}</span>
             <select v-model="selectedCinema" :disabled="loadingScreenings || !cinemas.length">
-              <option disabled value="">Choose cinema</option>
+              <option disabled value="">{{ $t('text.choose-cinema') }}</option>
               <option v-for="cinema in cinemas" :key="cinema.name" :value="cinema.name">{{ cinema.name }} · {{ cinema.city }}</option>
             </select>
           </label>
           <label class="filter-field">
-            <span>Date</span>
+            <span>{{ $t('text.date') }}</span>
             <select v-model="selectedDate" :disabled="!selectedCinema">
-              <option disabled value="">Choose date</option>
-              <option v-for="date in dates" :key="date" :value="date">{{ new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long' }) }}</option>
+              <option disabled value="">{{ $t('text.choose-date') }}</option>
+              <option v-for="date in dates" :key="date" :value="date">{{ new Date(`${date}T12:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'long' }) }}</option>
             </select>
           </label>
         </div>
         <div v-if="selectedCinema && dateScreenings.length" class="showtime-list">
           <button v-for="screening in dateScreenings" :key="screening.id" type="button" class="showtime-button" :class="{ active: String(screening.id) === String(selectedScreeningId) }" @click="selectScreening(screening)">
             <strong>{{ new Date(screening.startsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}</strong>
-            <span>Hall {{ screening.hallNumber }} · {{ screening.language }}</span>
+            <span>{{ $t('text.hall') }} {{ screening.hallNumber }} · {{ screening.language }}</span>
             <b>€{{ Number(screening.ticketPrice).toFixed(2) }}</b>
           </button>
         </div>
-        <p v-if="loadingScreenings" class="booking-empty">Loading screenings...</p>
-        <p v-else-if="screeningError" class="booking-empty">{{ screeningError }} <button type="button" @click="fetchMovieScreenings()">Retry</button></p>
-        <p v-else-if="selectedCinema && !dateScreenings.length" class="booking-empty">No screenings are available for this date.</p>
-        <p v-else-if="!cinemas.length" class="booking-empty">No screenings are available for this movie.</p>
+        <p v-if="loadingScreenings" class="booking-empty">{{ $t('text.loading-screenings') }}</p>
+        <p v-else-if="screeningError" class="booking-empty">{{ screeningError }} <button type="button" @click="fetchMovieScreenings()">{{ $t('text.retry') }}</button></p>
+        <p v-else-if="selectedCinema && !dateScreenings.length" class="booking-empty">{{ $t('text.no-screenings-are-available-for-this-date') }}</p>
+        <p v-else-if="!cinemas.length" class="booking-empty">{{ $t('text.no-screenings-are-available-for-this-movie') }}</p>
       </section>
       <section v-if="selectedScreening" class="booking-step seat-step">
         <div class="step-heading">
           <span>02</span>
-          <div><h2>Choose your seats</h2><p>{{ selectedScreening.building }} · Hall {{ selectedScreening.hallNumber }} · {{ new Date(selectedScreening.startsAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) }}</p></div>
+          <div><h2>{{ $t('text.choose-your-seats') }}</h2><p>{{ selectedScreening.building }} {{ $t('text.hall-c2b72048') }} {{ selectedScreening.hallNumber }} · {{ new Date(selectedScreening.startsAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) }}</p></div>
         </div>
         <div v-if="canEditSeats" class="seats-admin-bar">
-          <button class="edit-movie-button" type="button" @click="editorOpen = !editorOpen">{{ editorOpen ? 'Exit seat editor' : 'Edit occupied seats' }}</button>
+          <button class="edit-movie-button" type="button" @click="editorOpen = !editorOpen">{{ editorOpen ? $t('text.exit-seat-editor') : $t('text.edit-occupied-seats') }}</button>
           <template v-if="editorOpen">
-            <span>Click a seat to change occupancy.</span>
-            <button class="edit-movie-button" type="button" :disabled="savingSeats || loadingSeats" @click="clearAllSeats">Clear all</button>
-            <button class="edit-movie-button" type="button" :disabled="savingSeats || loadingSeats" @click="occupyAllSeats">Occupy all</button>
+            <span>{{ $t('text.click-a-seat-to-change-occupancy') }}</span>
+            <button class="edit-movie-button" type="button" :disabled="savingSeats || loadingSeats" @click="clearAllSeats">{{ $t('text.clear-all') }}</button>
+            <button class="edit-movie-button" type="button" :disabled="savingSeats || loadingSeats" @click="occupyAllSeats">{{ $t('text.occupy-all') }}</button>
           </template>
         </div>
-        <p v-if="seatError" class="seat-api-error">{{ seatError }}<button type="button" @click="fetchScreeningSeats">Retry</button></p>
-        <p v-if="loadingSeats">Loading occupied seats...</p>
+        <p v-if="seatError" class="seat-api-error">{{ seatError }}<button type="button" @click="fetchScreeningSeats">{{ $t('text.retry') }}</button></p>
+        <p v-if="loadingSeats">{{ $t('text.loading-occupied-seats') }}</p>
         <div class="hall">
-          <div class="screen"><span>SCREEN</span></div>
+          <div class="screen"><span>{{ $t('text.screen') }}</span></div>
           <div class="seats">
               <div v-for="row in seatRows" :key="row" class="seat-row" :class="{ 'seat-row-vip': row === 0 }">
                 <span v-if="row !== 0" class="row-number">{{ row }}</span>
@@ -556,25 +558,25 @@ watch(() => selectedScreening.value?.id, () => {
                     type="button"
                     @click="editorOpen ? editSeat(row, seat) : toggleSeat(row, seat)"
                   >
-                    {{ getSeatType(row, seat) === 'double' ? `${seat}-${seat + 1}` : getSeatType(row, seat) === 'vip' ? 'VIP' : seat }}
+                    {{ getSeatType(row, seat) === 'double' ? $t('text.value1-value2', { value1: seat, value2: seat + 1 }) : getSeatType(row, seat) === 'vip' ? $t('text.vip') : seat }}
                   </button>
                 </template>
                 <span v-if="row !== 0" class="row-number">{{ row }}</span>
               </div>
           </div>
           <div class="legend">
-            <div><span class="legend-seat free"></span>Available</div>
-            <div><span class="legend-seat vip"></span>VIP · +€5</div>
-            <div><span class="legend-seat double"></span>Double · 2 tickets</div>
-            <div><span class="legend-seat selected"></span>Selected</div>
-            <div><span class="legend-seat occupied"></span>Occupied</div>
+            <div><span class="legend-seat free"></span>{{ $t('text.available') }}</div>
+            <div><span class="legend-seat vip"></span>{{ $t('text.vip-5') }}</div>
+            <div><span class="legend-seat double"></span>{{ $t('text.double-2-tickets') }}</div>
+            <div><span class="legend-seat selected"></span>{{ $t('text.selected') }}</div>
+            <div><span class="legend-seat occupied"></span>{{ $t('text.occupied') }}</div>
           </div>
         </div>
       </section>
       <footer v-if="selectedScreening && !editorOpen" class="booking-summary">
-        <div class="selected-info"><span>Selected seats</span><strong>{{ selectedSeats.length ? selectedSeats.map(seat => getSeatLabel(seat.row, seat.seat, seat.type)).join(', ') : 'Choose at least one seat' }}</strong></div>
-        <div class="price"><span>Total</span><strong>€{{ totalPrice.toFixed(2) }}</strong></div>
-        <button class="continue-button" :disabled="selectedSeats.length === 0 || loadingSeats || !!seatError" type="button" @click="continueToCheckout">Continue to checkout <span aria-hidden="true">→</span></button>
+        <div class="selected-info"><span>{{ $t('text.selected-seats') }}</span><strong>{{ selectedSeats.length ? selectedSeats.map(seat => getSeatLabel(seat.row, seat.seat, seat.type)).join(', ') : $t('text.choose-at-least-one-seat') }}</strong></div>
+        <div class="price"><span>{{ $t('text.total-546f7461') }}</span><strong>€{{ totalPrice.toFixed(2) }}</strong></div>
+        <button class="continue-button" :disabled="selectedSeats.length === 0 || loadingSeats || !!seatError" type="button" @click="continueToCheckout">{{ $t('text.continue-to-checkout') }} <span aria-hidden="true">→</span></button>
       </footer>
     </template>
   </section>

@@ -28,19 +28,19 @@ const activeCategory = ref('accessibility');
 <template>
   <div class="settings-page">
     <header class="settings-heading">
-      <p class="settings-eyebrow">PERSONALIZE YOUR EXPERIENCE</p>
-      <h1>Settings</h1>
-      <p>Manage accessibility preferences and choose the logo shown during the startup intro.</p>
+      <p class="settings-eyebrow">{{ $t('text.personalize-your-experience') }}</p>
+      <h1>{{ $t('text.settings') }}</h1>
+      <p>{{ $t('text.manage-accessibility-preferences-and-choose-the-logo-shown-durin') }}</p>
     </header>
 
-    <nav class="settings-categories" aria-label="Settings categories">
+    <nav class="settings-categories" :aria-label="$t('text.settings-categories')">
       <button
         class="settings-category-button"
         type="button"
         :aria-pressed="activeCategory === 'accessibility'"
         @click="activeCategory = 'accessibility'"
       >
-        Accessibility settings
+        {{ $t('text.accessibility-settings') }}
       </button>
       <button
         class="settings-category-button"
@@ -48,72 +48,72 @@ const activeCategory = ref('accessibility');
         :aria-pressed="activeCategory === 'logo'"
         @click="activeCategory = 'logo'"
       >
-        Logo Settings
+        {{ $t('text.logo-settings') }}
       </button>
     </nav>
 
     <template v-if="activeCategory === 'accessibility'">
     <section class="settings-section" aria-labelledby="display-settings-heading">
-      <h2 id="display-settings-heading">Color Display</h2>
+      <h2 id="display-settings-heading">{{ $t('text.color-display') }}</h2>
       <label class="settings-option">
         <span class="settings-option-copy">
-          <strong>Invert colors / Negative Format</strong>
-          <span>Invert the page colors for an alternative high-contrast view.</span>
+          <strong>{{ $t('text.invert-colors-negative-format') }}</strong>
+          <span>{{ $t('text.invert-the-page-colors-for-an-alternative-high-contrast-view') }}</span>
         </span>
         <input
           type="checkbox"
           :checked="invertColors"
-          aria-label="Invert colors"
+          :aria-label="$t('text.invert-colors')"
           @change="emit('change-invert-colors', $event.target.checked)"
         />
       </label>
     </section>
 
     <section class="settings-section" aria-labelledby="keyboard-settings-heading">
-      <h2 id="keyboard-settings-heading">Keyboard Mode</h2>
+      <h2 id="keyboard-settings-heading">{{ $t('text.keyboard-mode') }}</h2>
       <label class="settings-option">
         <span class="settings-option-copy">
-          <strong>Arrow-key navigation (<kbd>Alt</kbd> + Arrow keys / <kbd>Tab</kbd> and Arrow Keys)</strong>
-          <span>Use <kbd>Left</kbd> or <kbd>Up</kbd> to focus the previous control and Right or Down for the next. Tab and Shift+Tab always work too. Only works with arrows. The Tab button and Shift+Tab button works automatically.</span>
+          <strong>{{ $t('text.arrow-key-navigation') }}<kbd>{{ $t('text.alt') }}</kbd> {{ $t('text.arrow-keys') }} <kbd>{{ $t('text.tab') }}</kbd> {{ $t('text.and-arrow-keys') }}</strong>
+          <span>{{ $t('text.use') }} <kbd>{{ $t('text.left') }}</kbd> {{ $t('text.or') }} <kbd>{{ $t('text.up') }}</kbd> {{ $t('text.to-focus-the-previous-control-and-right-or-down-for-the-next-tab') }}</span>
         </span>
         <input
           type="checkbox"
           :checked="arrowNavigation"
-          aria-label="Arrow-key navigation"
+          :aria-label="$t('text.arrow-key-navigation-4172726f')"
           @change="emit('change-arrow-navigation', $event.target.checked)"
         />
       </label>
       <div class="settings-help">
-        <h3>Keyboard shortcuts</h3>
+        <h3>{{ $t('text.keyboard-shortcuts') }}</h3>
         <ul>
-          <li><kbd>Tab</kbd> moves to the next link or control.</li>
-          <li><kbd>Shift</kbd> + <kbd>Tab</kbd> moves to the previous link or control.</li>
-          <li>When arrow-key navigation is on, use the arrow keys to move between controls.</li>
-          <li><kbd>Enter</kbd> or <kbd>Space</kbd> activates the focused control.</li>
+          <li><kbd>{{ $t('text.tab') }}</kbd> {{ $t('text.moves-to-the-next-link-or-control') }}</li>
+          <li><kbd>{{ $t('text.shift') }}</kbd> + <kbd>{{ $t('text.tab') }}</kbd> {{ $t('text.moves-to-the-previous-link-or-control') }}</li>
+          <li>{{ $t('text.when-arrow-key-navigation-is-on-use-the-arrow-keys-to-move-betwe') }}</li>
+          <li><kbd>{{ $t('text.enter') }}</kbd> {{ $t('text.or') }} <kbd>{{ $t('text.space') }}</kbd> {{ $t('text.activates-the-focused-control') }}</li>
         </ul>
       </div>
     </section>
 
     <section class="settings-section settings-zoom" aria-labelledby="zoom-settings-heading">
-      <h2 id="zoom-settings-heading">Page zoom</h2>
-      <p>Use your browser’s zoom controls to enlarge the page to 250%–400%. The layout adapts to the narrower view, and you can still scroll normally.</p>
-      <p class="settings-zoom-shortcut">On Windows or Linux, press <kbd>Ctrl</kbd> and <kbd>+</kbd> to zoom in, or <kbd>Ctrl</kbd> and <kbd>-</kbd> to zoom out. On macOS, use <kbd>Command</kbd> and <kbd>+</kbd> or <kbd>Command</kbd> and <kbd>-</kbd> instead.</p>
+      <h2 id="zoom-settings-heading">{{ $t('text.page-zoom') }}</h2>
+      <p>{{ $t('text.use-your-browser-s-zoom-controls-to-enlarge-the-page-to-250-400-') }}</p>
+      <p class="settings-zoom-shortcut">{{ $t('text.on-windows-or-linux-press') }} <kbd>{{ $t('text.ctrl') }}</kbd> {{ $t('text.and') }} <kbd>+</kbd> {{ $t('text.to-zoom-in-or') }} <kbd>{{ $t('text.ctrl') }}</kbd> {{ $t('text.and') }} <kbd>-</kbd> {{ $t('text.to-zoom-out-on-macos-use') }} <kbd>{{ $t('text.command') }}</kbd> {{ $t('text.and') }} <kbd>+</kbd> {{ $t('text.or') }} <kbd>{{ $t('text.command') }}</kbd> {{ $t('text.and') }} <kbd>-</kbd> {{ $t('text.instead') }}</p>
     </section>
     </template>
 
     <section v-else class="settings-section" aria-labelledby="logo-settings-heading">
-      <h2 id="logo-settings-heading">Intro Settings</h2>
-      <p>Choose the logo shown during the startup intro.</p>
+      <h2 id="logo-settings-heading">{{ $t('text.intro-settings') }}</h2>
+      <p>{{ $t('text.choose-the-logo-shown-during-the-startup-intro') }}</p>
       <label class="settings-option">
         <span class="settings-option-copy">
-          <strong>Show startup intro</strong>
-          <span>Play the intro when opening the site.</span>
+          <strong>{{ $t('text.show-startup-intro') }}</strong>
+          <span>{{ $t('text.play-the-intro-when-opening-the-site') }}</span>
           <span></span>
         </span>
         <input
           type="checkbox"
           :checked="introEnabled"
-          aria-label="Show startup intro"
+          :aria-label="$t('text.show-startup-intro')"
           @change="emit('change-intro-enabled', $event.target.checked)"
         />
       </label>
@@ -130,8 +130,8 @@ const activeCategory = ref('accessibility');
             @change="emit('change-logo-style', $event.target.value)"
           />
           <span class="settings-logo-choice-copy">
-            <strong>Old intro</strong>
-            <span>Original side-by-side BRADAR CINEMA startup with its original sound.</span>
+            <strong>{{ $t('text.old-intro') }}</strong>
+            <span>{{ $t('text.original-side-by-side-bradar-cinema-startup-with-its-original-so') }}</span>
           </span>
         </label>
         <label
@@ -146,8 +146,8 @@ const activeCategory = ref('accessibility');
             @change="emit('change-logo-style', $event.target.value)"
           />
           <span class="settings-logo-choice-copy">
-            <strong>New intro</strong>
-            <span>BRADAR above the blue-and-white diamond, with CINEMA below.</span>
+            <strong>{{ $t('text.new-intro') }}</strong>
+            <span>{{ $t('text.bradar-above-the-blue-and-white-diamond-with-cinema-below') }}</span>
           </span>
         </label>
       </div>

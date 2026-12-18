@@ -1,5 +1,6 @@
 <script setup>
   import { onMounted, ref } from 'vue';
+  import { useI18n } from 'vue-i18n';
   import './AboutUs.css';
   import { getCinemas } from './services/api';
   import interplexImage from './assets/cinemas/interplex.jpg';
@@ -15,6 +16,7 @@
   const cinemas = ref([]);
   const cinemasLoading = ref(true);
   const cinemasError = ref('');
+  const { t } = useI18n({ useScope: 'global' });
   const developers = [
     { name: 'Daniel Helmrosin', avatar: helmrosinAvatar },
     { name: 'Aleksander Kartuzov', avatar: kartuzovAvatar },
@@ -45,7 +47,7 @@
     try {
       cinemas.value = await getCinemas();
     } catch (error) {
-      cinemasError.value = error instanceof Error ? error.message : 'Could not load cinemas';
+      cinemasError.value = error instanceof Error ? error.message : t('text.error-could-not-load-cinemas');
     } finally {
       cinemasLoading.value = false;
     }
@@ -64,12 +66,12 @@
 
 <template>
   <div class="about-page">
-    <h1 class="about-us">About us</h1>
-    <p>Bradar Cinema is a cinema website created as a school project by students at Techno TLN Kesklinn. Our goal is to make discovering movies and exploring film details simple and enjoyable.</p>
-    <p>Our team is trying to be the best in our job and make searches faster and comfortable in any time. By your support and support of others, there is a change to receive more new great updates from our team!</p>
-    <p>This site was created by team of 3 people down below:</p>
+    <h1 class="about-us">{{ $t('text.about-us') }}</h1>
+    <p>{{ $t('text.bradar-cinema-is-a-cinema-website-created-as-a-school-project-by') }}</p>
+    <p>{{ $t('text.our-team-is-trying-to-be-the-best-in-our-job-and-make-searches-f') }}</p>
+    <p>{{ $t('text.this-site-was-created-by-team-of-3-people-down-below') }}</p>
     <section class="developers-section" aria-labelledby="developers-heading">
-      <h2 id="developers-heading">Our developers</h2>
+      <h2 id="developers-heading">{{ $t('text.our-developers') }}</h2>
       <div class="developer-grid">
         <article v-for="developer in developers" :key="developer.name" class="developer-card">
           <div class="developer-card-header">
@@ -77,36 +79,36 @@
             <img class="developer-avatar" :src="developer.avatar" :alt="`${developer.name} avatar`" />
           </div>
           <strong>{{ developer.name }}</strong>
-          <span>Developer · Techno TLN Kesklinn</span>
+          <span>{{ $t('text.developer-techno-tln-kesklinn') }}</span>
         </article>
       </div>
     </section>
     <section class="cinemas-section" aria-labelledby="cinemas-heading">
-      <h2 id="cinemas-heading">Our cinemas</h2>
-      <p v-if="cinemasLoading" class="cinemas-status" role="status">Loading cinemas...</p>
+      <h2 id="cinemas-heading">{{ $t('text.our-cinemas') }}</h2>
+      <p v-if="cinemasLoading" class="cinemas-status" role="status">{{ $t('text.loading-cinemas') }}</p>
       <div v-else-if="cinemasError" class="cinemas-status" role="alert">
         <p>{{ cinemasError }}</p>
-        <button class="cinemas-retry" type="button" @click="loadCinemas">Try again</button>
+        <button class="cinemas-retry" type="button" @click="loadCinemas">{{ $t('text.try-again') }}</button>
       </div>
-      <p v-else-if="cinemas.length === 0" class="cinemas-status">No cinemas are available yet.</p>
+      <p v-else-if="cinemas.length === 0" class="cinemas-status">{{ $t('text.no-cinemas-are-available-yet') }}</p>
       <div v-else class="cinema-list">
         <article v-for="(cinema, index) in cinemas" :key="cinema.name" class="cinema-card">
           <img class="cinema-image" :src="getCinemaImage(cinema, index)" :alt="`${cinema.name} cinema`" />
           <div class="cinema-details">
             <h3>{{ cinema.name }}</h3>
             <ul>
-              <li>City: {{ cinema.city }}</li>
-              <li>Address: {{ cinema.address }}</li>
-              <li>Halls: {{ cinema.hallCount }} screening halls</li>
-              <li>Working time: 10:00-22:30</li>
+              <li>{{ $t('text.city') }} {{ cinema.city }}</li>
+              <li>{{ $t('text.address') }} {{ cinema.address }}</li>
+              <li>{{ $t('text.halls') }} {{ cinema.hallCount }} {{ $t('text.screening-halls') }}</li>
+              <li>{{ $t('text.working-time-10-00-22-30') }}</li>
               <li v-if="cinemaCoordinates[cinema.name]">
-                <a class="cinema-map-link" :href="getMapUrl(cinemaCoordinates[cinema.name])" target="_blank" rel="noopener noreferrer">View location on OpenStreetMap</a>
+                <a class="cinema-map-link" :href="getMapUrl(cinemaCoordinates[cinema.name])" target="_blank" rel="noopener noreferrer">{{ $t('text.view-location-on-openstreetmap') }}</a>
               </li>
             </ul>
           </div>
         </article>
       </div>
-      <p class="cinemas-attribution">Coordinates: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></p>
+      <p class="cinemas-attribution">{{ $t('text.coordinates') }} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">{{ $t('text.openstreetmap-contributors') }}</a></p>
     </section>
   </div>
 </template>

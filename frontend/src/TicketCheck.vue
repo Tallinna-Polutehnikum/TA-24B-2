@@ -1,11 +1,13 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import brandLogo from './assets/other/bradar-logo.png'
 import QrCode from './QrCode.vue'
 import { getTicketUrl, scanOrder } from './services/api'
 
 const route = useRoute()
+const { t, locale } = useI18n({ useScope: 'global' })
 const status = ref('loading')
 const reason = ref('')
 const checkedInAt = ref('')
@@ -14,34 +16,34 @@ const qrSize = Math.max(180, Math.min(280, window.innerWidth - 110))
 const qrValue = computed(() => getTicketUrl(String(route.params.code)))
 
 const statusMessage = computed(() => {
-  if (status.value === 'valid') return 'TICKET IS ACTIVE'
-  if (reason.value === 'already-used') return 'TICKET HAS BEEN ALREARY USED'
-  if (reason.value === 'expired') return 'TICKET HAS EXPIRED'
-  if (status.value === 'invalid') return 'TICKET IS UNAVAILABLE OR INACTIVE'
-  if (status.value === 'error') return 'FAILED TO VERIFY TICKET'
-  return 'CHECKING TICKET…'
+  if (status.value === 'valid') return t('text.ticket-status-active')
+  if (reason.value === 'already-used') return t('text.ticket-status-already-used')
+  if (reason.value === 'expired') return t('text.ticket-status-expired')
+  if (status.value === 'invalid') return t('text.ticket-status-unavailable')
+  if (status.value === 'error') return t('text.ticket-status-verification-failed')
+  return t('text.ticket-status-checking')
 })
 
 function formatDate(value) {
-  return new Intl.DateTimeFormat('en-EN', {
+  return new Intl.DateTimeFormat(locale.value, {
     year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(new Date(value))
 }
 
 function formatTime(value) {
-  return new Intl.DateTimeFormat('en-EN', {
+  return new Intl.DateTimeFormat(locale.value, {
     hour: '2-digit', minute: '2-digit'
   }).format(new Date(value))
 }
 
 function formatPrice(value) {
-  return new Intl.NumberFormat('en-EN', {
+  return new Intl.NumberFormat(locale.value, {
     style: 'currency', currency: 'EUR'
   }).format(Number(value))
 }
 
 function formatDateTime(value) {
-  return new Intl.DateTimeFormat('en-EN', {
+  return new Intl.DateTimeFormat(locale.value, {
     dateStyle: 'medium', timeStyle: 'short'
   }).format(new Date(value))
 }
@@ -59,7 +61,7 @@ onMounted(async () => {
     ticket.value = result.ticket || null
   } catch (error) {
     status.value = 'error'
-    reason.value = error.message || 'Check your connection and try again.'
+    reason.value = error.message || t('text.error-ticket-check-connection')
   }
 })
 </script>
@@ -67,8 +69,8 @@ onMounted(async () => {
 <template>
   <section class="ticket-check-page" :class="`ticket-check-${status}`">
     <article class="ticket-check-card" aria-live="polite">
-      <img class="ticket-check-logo" :src="brandLogo" alt="Bradar Cinema" />
-      <p class="ticket-check-kicker">{{ ticket?.kind === 'voucher' ? 'E-VOUCHER' : 'E-TICKET' }}</p>
+      <img class="ticket-check-logo" :src="brandLogo" :alt="$t('text.bradar-cinema')" />
+      <p class="ticket-check-kicker">{{ ticket?.kind === 'voucher' ? $t('text.e-voucher') : $t('text.e-ticket') }}</p>
 
       <div class="ticket-check-status" :class="`ticket-check-status-${status}`">
         <i
@@ -79,61 +81,61 @@ onMounted(async () => {
         <span>{{ statusMessage }}</span>
       </div>
 
-      <p v-if="status === 'loading'" class="ticket-check-message">Checking QR-code, Please Wait...</p>
+      <p v-if="status === 'loading'" class="ticket-check-message">{{ $t('text.checking-qr-code-please-wait') }}</p>
       <template v-else-if="ticket">
         <h1 class="ticket-check-title">{{ ticket.title }}</h1>
         <p class="ticket-check-message">
-          {{ status === 'valid' ? (ticket.kind === 'voucher' ? 'Show this QR code when redeeming your voucher.' : 'Show your QR-code at the entrance.') : reason === 'expired' ? 'The screening has started; this ticket has expired.' : 'This ticket is invalid to use.' }}
+          {{ status === 'valid' ? (ticket.kind === 'voucher' ? $t('text.show-this-qr-code-when-redeeming-your-voucher') : $t('text.show-your-qr-code-at-the-entrance')) : reason === 'expired' ? $t('text.the-screening-has-started-this-ticket-has-expired') : $t('text.this-ticket-is-invalid-to-use') }}
         </p>
 
         <dl class="ticket-check-details">
           <div v-if="ticket.details.description">
-            <dt>Description</dt>
+            <dt>{{ $t('text.description') }}</dt>
             <dd>{{ ticket.details.description }}</dd>
           </div>
           <div v-if="ticket.details.cinema">
-            <dt>Cinema</dt>
+            <dt>{{ $t('text.cinema') }}</dt>
             <dd>{{ ticket.details.cinema }}<span v-if="ticket.details.city">, {{ ticket.details.city }}</span></dd>
           </div>
           <div v-if="ticket.details.startsAt">
-            <dt>Date</dt>
+            <dt>{{ $t('text.date') }}</dt>
             <dd>{{ formatDate(ticket.details.startsAt) }}</dd>
           </div>
           <div v-if="ticket.details.startsAt">
-            <dt>Session Time</dt>
+            <dt>{{ $t('text.session-time') }}</dt>
             <dd>{{ formatTime(ticket.details.startsAt) }}</dd>
           </div>
           <div v-if="ticket.details.hallNumber">
-            <dt>Hall</dt>
+            <dt>{{ $t('text.hall') }}</dt>
             <dd>{{ ticket.details.hallNumber }} · {{ ticket.details.language }}</dd>
           </div>
           <div v-if="ticket.details.seats">
-            <dt>Seats</dt>
+            <dt>{{ $t('text.seats') }}</dt>
             <dd>{{ (ticket.details.seatLabels ?? ticket.details.seats).join(', ') }}</dd>
           </div>
           <div>
-            <dt>Price</dt>
+            <dt>{{ $t('text.price') }}</dt>
             <dd>{{ formatPrice(ticket.total) }}</dd>
           </div>
           <div>
-            <dt>Ticket Number</dt>
+            <dt>{{ $t('text.ticket-number') }}</dt>
             <dd class="ticket-check-code">{{ ticket.code.toUpperCase() }}</dd>
           </div>
         </dl>
 
         <p v-if="reason === 'already-used' && checkedInAt" class="ticket-check-used-at">
-          The ticket has been already used by {{ formatDateTime(checkedInAt) }}.
+          {{ $t('text.the-ticket-has-been-already-used-by') }} {{ formatDateTime(checkedInAt) }}.
         </p>
 
         <div class="ticket-check-qr">
           <QrCode :value="qrValue" :size="qrSize" />
         </div>
         <button type="button" class="ticket-check-print" @click="printTicket">
-          <i class="pi pi-print" aria-hidden="true"></i> Print ticket
+          <i class="pi pi-print" aria-hidden="true"></i> {{ $t('text.print-ticket') }}
         </button>
       </template>
       <p v-else class="ticket-check-message" role="alert">
-        {{ status === 'error' ? reason : 'That ticket is not found' }}
+        {{ status === 'error' ? reason : $t('text.that-ticket-is-not-found') }}
       </p>
     </article>
   </section>

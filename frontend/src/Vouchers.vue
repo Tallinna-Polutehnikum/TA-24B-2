@@ -1,6 +1,7 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import './Vouchers.css';
@@ -15,6 +16,7 @@ import wanderer from './assets/vouchers/lonewanderer.png';
 import school from './assets/vouchers/school.png';
 
 const router = useRouter();
+const { t, locale } = useI18n({ useScope: 'global' });
 const props = defineProps({
   searchQuery: {
     type: String,
@@ -40,11 +42,17 @@ const editingBanner = ref(false);
 const savingBanner = ref(false);
 const bannerForm = ref(null);
 const bannerError = ref('');
-const voucherBannerText = ref({
-  firstTitle: 'More movies!',
-  secondTitle: 'More memories!',
-  thirdTitle: 'More happiness!',
-  subtitle: 'All vouchers for families, your birthday parties, for special holidays only in Bradar Cinema!',
+const defaultVoucherBannerText = () => ({
+  firstTitle: t('text.banner-more-movies'),
+  secondTitle: t('text.banner-more-memories'),
+  thirdTitle: t('text.banner-more-happiness'),
+  subtitle: t('text.banner-vouchers-subtitle'),
+});
+const voucherBannerText = ref(defaultVoucherBannerText());
+watch(locale, () => {
+  if (!localStorage.getItem('bradar-vouchers-banner-text')) {
+    voucherBannerText.value = defaultVoucherBannerText();
+  }
 });
 const editingOffer = ref(false);
 const creatingOffer = ref(false);
@@ -123,77 +131,77 @@ async function saveBanner() {
     voucherBannerText.value = updatedText;
     closeBannerEditor();
   } catch (error) {
-    bannerError.value = error instanceof Error ? error.message : 'Could not save banner.';
+    bannerError.value = error instanceof Error ? error.message : t('text.error-could-not-save-banner');
   } finally {
     savingBanner.value = false;
   }
 }
 
-const offers = [
+const offers = computed(() => [
   {
     imageKey: 'family-voucher',
-    label: '5 vouchers for family',
-    title: 'Family Voucher (5 times)',
-    description: 'You can watch movies 5 times every time with your family.',
+    label: t('text.offer-family-label'),
+    title: t('text.offer-family-title'),
+    description: t('text.offer-family-description'),
     price: 54.30,
     image: family,
-    imageAlt: 'Offer 1',
+    imageAlt: t('text.offer-family-title'),
   },
   {
     imageKey: 'solo-voucher',
-    label: '3 vouchers',
-    title: 'A lone wanderer Voucher (3 times)',
-    description: 'You can watch movies 3 times as a lone wanderer.',
+    label: t('text.offer-solo-label'),
+    title: t('text.offer-solo-title'),
+    description: t('text.offer-solo-description'),
     price: 22.00,
     image: wanderer,
-    imageAlt: 'Offer 2',
+    imageAlt: t('text.offer-solo-title'),
   },
   {
     imageKey: 'friends-voucher',
-    label: '3 vouchers for 3 friends',
-    title: 'Friends Voucher (3 times)',
-    description: 'You can watch movies 3 times with your friends.',
+    label: t('text.offer-friends-label'),
+    title: t('text.offer-friends-title'),
+    description: t('text.offer-friends-description'),
     price: 15.00,
     image: friends,
-    imageAlt: 'Offer 3',
+    imageAlt: t('text.offer-friends-title'),
   },
   {
     imageKey: 'school-voucher',
-    label: '5 vouchers for 32 students',
-    title: 'School Voucher (up for 32 students)',
-    description: 'For teachers, it is a great way to reward your students for their hard work and dedication.',
+    label: t('text.offer-school-label'),
+    title: t('text.offer-school-title'),
+    description: t('text.offer-school-description'),
     price: 60.00,
     image: school,
-    imageAlt: 'Offer 4',
+    imageAlt: t('text.offer-school-title'),
   },
   {
     imageKey: 'gift-card-10',
-    label: 'Gift Cards',
-    title: '10€ Gift Card',
-    description: 'For people, who wants to have fun together with their loved ones, this is a great way to enjoy a movie night.',
+    label: t('text.offer-gift-card-label'),
+    title: t('text.offer-gift-card-title-10'),
+    description: t('text.offer-gift-card-description'),
     price: 10.00,
     image: giftcard10,
-    imageAlt: 'Offer 5',
+    imageAlt: t('text.offer-gift-card-title-10'),
   },
   {
     imageKey: 'gift-card-20',
-    label: 'Gift Cards',
-    title: '20€ Gift Card',
-    description: 'For people, who wants to have fun together with their loved ones, this is a great way to enjoy a movie night.',
+    label: t('text.offer-gift-card-label'),
+    title: t('text.offer-gift-card-title-20'),
+    description: t('text.offer-gift-card-description'),
     price: 20.00,
     image: giftcard20,
-    imageAlt: 'Offer 5',
+    imageAlt: t('text.offer-gift-card-title-20'),
   },
   {
     imageKey: 'gift-card-50',
-    label: 'Gift Cards',
-    title: '50€ Gift Card',
-    description: 'For people, who wants to have fun together with their loved ones, this is a great way to enjoy a movie night.',
+    label: t('text.offer-gift-card-label'),
+    title: t('text.offer-gift-card-title-50'),
+    description: t('text.offer-gift-card-description'),
     price: 50.00,
     image: giftcard50,
-    imageAlt: 'Offer 5',
+    imageAlt: t('text.offer-gift-card-title-50'),
   },
-];
+]);
 
 function matchesSearch(offer) {
   const query = props.searchQuery.trim().toLocaleLowerCase();
@@ -202,6 +210,7 @@ function matchesSearch(offer) {
 }
 
 const filteredOffers = computed(() => offers
+  .value
   .map(offer => ({ ...offer, image: currentOfferImages.value[offer.imageKey] ?? offer.image }))
   .filter(matchesSearch));
 const filteredSeasonalOffers = computed(() => seasonalOffers.value.filter(matchesSearch));
@@ -219,7 +228,7 @@ function proceedToCheckout(offer) {
 
 function startOfferCreate() {
   selectedOffer.value = null;
-  offerForm.value = { label: 'Seasonal offer', title: '', description: '', price: '', image: '' };
+  offerForm.value = { label: t('text.offer-seasonal-default'), title: '', description: '', price: '', image: '' };
   offerError.value = '';
   creatingOffer.value = true;
   editingOffer.value = true;
@@ -272,7 +281,7 @@ async function saveOffer() {
     }
     closeOfferEditor();
   } catch (error) {
-    offerError.value = error instanceof Error ? error.message : 'Could not save voucher offer.';
+    offerError.value = error instanceof Error ? error.message : t('text.error-could-not-save-voucher-offer');
   } finally {
     savingOffer.value = false;
   }
@@ -280,7 +289,7 @@ async function saveOffer() {
 
 async function removeOffer(offer) {
   if (savingOffer.value || deletingOffer.value || uploadingImage.value) return;
-  if (!window.confirm(`Delete "${offer.title}"?`)) return;
+  if (!window.confirm(t('text.prompt-delete-voucher-offer', { title: offer.title }))) return;
   deletingOffer.value = true;
   offerError.value = '';
   try {
@@ -288,7 +297,7 @@ async function removeOffer(offer) {
     seasonalOffers.value = seasonalOffers.value.filter(entry => entry.id !== offer.id);
     if (selectedOffer.value?.id === offer.id) closeOfferEditor();
   } catch (error) {
-    offerError.value = error instanceof Error ? error.message : 'Could not delete voucher offer.';
+    offerError.value = error instanceof Error ? error.message : t('text.error-could-not-delete-voucher-offer');
   } finally {
     deletingOffer.value = false;
   }
@@ -305,7 +314,7 @@ async function uploadImage(event) {
     const uploaded = await uploadVoucherImage(file);
     if (offerForm.value) offerForm.value.image = uploaded.image;
   } catch (error) {
-    offerError.value = error instanceof Error ? error.message : 'Could not upload voucher image.';
+    offerError.value = error instanceof Error ? error.message : t('text.error-could-not-upload-voucher-image');
   } finally {
     uploadingImage.value = false;
   }
@@ -337,7 +346,7 @@ async function uploadCurrentOfferImage(event) {
     const uploaded = await uploadVoucherImage(file);
     currentOfferImage.value = uploaded.image;
   } catch (error) {
-    currentOfferImageError.value = error instanceof Error ? error.message : 'Could not upload voucher image.';
+    currentOfferImageError.value = error instanceof Error ? error.message : t('text.error-could-not-upload-voucher-image');
   } finally {
     uploadingImage.value = false;
   }
@@ -356,7 +365,7 @@ function saveCurrentOfferImage() {
     currentOfferImages.value = updatedImages;
     closeCurrentOfferImageEdit();
   } catch (error) {
-    currentOfferImageError.value = error instanceof Error ? error.message : 'Could not save voucher image.';
+    currentOfferImageError.value = error instanceof Error ? error.message : t('text.error-could-not-save-voucher-image');
   } finally {
     savingCurrentOfferImage.value = false;
   }
@@ -369,7 +378,7 @@ function loadCurrentOfferImages() {
     const parsedImages = JSON.parse(savedImages);
     if (!parsedImages || typeof parsedImages !== 'object' || Array.isArray(parsedImages)
       || Object.values(parsedImages).some(image => typeof image !== 'string')) {
-      throw new Error('Saved voucher images are invalid.');
+      throw new Error(t('text.error-invalid-saved-voucher-images'));
     }
     const validImages = Object.fromEntries(
       Object.entries(parsedImages).filter(([, image]) =>
@@ -383,7 +392,7 @@ function loadCurrentOfferImages() {
     currentOfferImages.value = validImages;
     localStorage.setItem('bradar-current-voucher-images', JSON.stringify(validImages));
   } catch (error) {
-    currentOfferImageError.value = error instanceof Error ? error.message : 'Could not load voucher images.';
+    currentOfferImageError.value = error instanceof Error ? error.message : t('text.error-could-not-load-voucher-images');
   }
 }
 
@@ -396,24 +405,24 @@ onMounted(async () => {
       if (['firstTitle', 'secondTitle', 'thirdTitle', 'subtitle'].every(field => typeof parsedText[field] === 'string')) {
         voucherBannerText.value = parsedText;
       } else {
-        throw new Error('Saved voucher banner text is invalid.');
+        throw new Error(t('text.error-invalid-saved-voucher-banner'));
       }
     }
   } catch (error) {
-    bannerLoadError.value = error instanceof Error ? error.message : 'Could not load voucher banner text.';
+    bannerLoadError.value = error instanceof Error ? error.message : t('text.error-could-not-load-voucher-banner');
   }
 
   await Promise.all([
     getVoucherOffers()
       .then(loadedOffers => { seasonalOffers.value = loadedOffers; })
-      .catch(error => { offersError.value = error instanceof Error ? error.message : 'Could not load seasonal voucher offers.'; })
+      .catch(error => { offersError.value = error instanceof Error ? error.message : t('text.error-could-not-load-voucher-offers'); })
       .finally(() => { loadingOffers.value = false; }),
     getBanners()
       .then(loadedBanners => {
         voucherBanners.value = loadedBanners;
         restartBannerTimer();
       })
-      .catch(error => { bannerLoadError.value = error instanceof Error ? error.message : 'Could not load banners.'; }),
+      .catch(error => { bannerLoadError.value = error instanceof Error ? error.message : t('text.error-could-not-load-banners'); }),
   ]);
 });
 
@@ -426,7 +435,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="hero vouchers-hero" aria-label="Vouchers banner">
+  <section class="hero vouchers-hero" :aria-label="$t('text.vouchers-banner')">
     <Transition name="slide-fade">
       <div
         :key="activeBannerIndex"
@@ -435,16 +444,16 @@ onUnmounted(() => {
       ></div>
     </Transition>
     <div class="hero-copy">
-      <Tag value="Great Gifts!" severity="secondary" />
+      <Tag :value="$t('text.great-gifts')" severity="secondary" />
       <h2 class="voucher-title">{{ voucherBannerText.firstTitle }}</h2>
       <h2 class="voucher-title">{{ voucherBannerText.secondTitle }}</h2>
       <h2 class="voucher-title">{{ voucherBannerText.thirdTitle }}</h2>
       <p>{{ voucherBannerText.subtitle }}</p>
-      <Button type="button" class="vouchers-button" label="SEE OFFERS" icon="pi pi-arrow-down" @click="goToOffers" />
+      <Button type="button" class="vouchers-button" :label="$t('text.see-offers')" icon="pi pi-arrow-down" @click="goToOffers" />
     </div>
     <div v-if="bannerLoadError" class="vouchers-banner-error" role="alert">{{ bannerLoadError }}</div>
-    <div v-if="voucherBanners.length" class="banner-controls" aria-label="Banner controls">
-      <button type="button" aria-label="Previous banner" @click="stepBanner(-1)"><i class="pi pi-chevron-left" aria-hidden="true"></i></button>
+    <div v-if="voucherBanners.length" class="banner-controls" :aria-label="$t('text.banner-controls')">
+      <button type="button" :aria-label="$t('text.previous-banner')" @click="stepBanner(-1)"><i class="pi pi-chevron-left" aria-hidden="true"></i></button>
       <button
         v-for="(_, index) in voucherBanners"
         :key="index"
@@ -455,12 +464,12 @@ onUnmounted(() => {
         :aria-current="activeBannerIndex === index ? 'true' : undefined"
         @click="goToBanner(index)"
       ></button>
-      <button type="button" aria-label="Next banner" @click="stepBanner(1)"><i class="pi pi-chevron-right" aria-hidden="true"></i></button>
-      <button v-if="canEditBanners" class="banner-edit-button" type="button" @click="startBannerEdit">Edit banner</button>
+      <button type="button" :aria-label="$t('text.next-banner')" @click="stepBanner(1)"><i class="pi pi-chevron-right" aria-hidden="true"></i></button>
+      <button v-if="canEditBanners" class="banner-edit-button" type="button" @click="startBannerEdit">{{ $t('text.edit-banner') }}</button>
     </div>
   </section>
   <section id="vouchers-offers" class="vouchers-offers" aria-labelledby="vouchers-offers-title">
-    <h2 id="vouchers-offers-title" class="main-overlay-title">Special Vouchers and Gift Cards!</h2>
+    <h2 id="vouchers-offers-title" class="main-overlay-title">{{ $t('text.special-vouchers-and-gift-cards') }}</h2>
     <p v-if="currentOfferImageError && !editingCurrentOffer" class="vouchers-offers-error" role="alert">
       {{ currentOfferImageError }}
     </p>
@@ -473,7 +482,7 @@ onUnmounted(() => {
           <img v-if="offer.image" :src="getAssetUrl(offer.image)" :alt="offer.imageAlt" />
           <div v-else class="vouchers-offer-image-placeholder" aria-hidden="true">
             <i class="pi pi-image"></i>
-            <span>Add image</span>
+            <span>{{ $t('text.add-image') }}</span>
           </div>
           <span class="vouchers-offer-label">{{ offer.label }}</span>
           <button
@@ -483,19 +492,19 @@ onUnmounted(() => {
             :aria-label="`Edit image for ${offer.title}`"
             @click="startCurrentOfferImageEdit(offer)"
           >
-            Edit image
+            {{ $t('text.edit-image') }}
           </button>
         </div>
         <div class="vouchers-offer-copy">
           <h3>{{ offer.title }}</h3>
           <p>{{ offer.description }}</p>
-          <h3 style="padding-top: 20px;", class="vouchers-offer-price">{{ offer.price ? `€${offer.price.toFixed(2)}` : 'Contact us for price' }}</h3>
+          <h3 style="padding-top: 20px;", class="vouchers-offer-price">{{ offer.price ? $t('text.value1', { value1: offer.price.toFixed(2) }) : $t('text.contact-us-for-price') }}</h3>
           <button
             type="button"
             class="showtime vouchers-offer-checkout"
             @click="proceedToCheckout(offer)"
           >
-            Proceed to Checkout
+            {{ $t('text.proceed-to-checkout') }}
           </button>
         </div>
       </article>
@@ -509,12 +518,12 @@ onUnmounted(() => {
       :aria-label="`Edit image for ${editingCurrentOffer.title}`"
       @submit.prevent="saveCurrentOfferImage"
     >
-      <button class="voucher-editor-close" type="button" aria-label="Close image editor" @click="closeCurrentOfferImageEdit">×</button>
-      <h2>Edit voucher image</h2>
+      <button class="voucher-editor-close" type="button" :aria-label="$t('text.close-image-editor')" @click="closeCurrentOfferImageEdit">×</button>
+      <h2>{{ $t('text.edit-voucher-image') }}</h2>
       <p class="voucher-image-editor-title">{{ editingCurrentOffer.title }}</p>
       <div class="voucher-image-editor-preview">
         <img v-if="currentOfferImage" :src="getAssetUrl(currentOfferImage)" :alt="editingCurrentOffer.title" />
-        <span v-else>Choose an image to preview it here.</span>
+        <span v-else>{{ $t('text.choose-an-image-to-preview-it-here') }}</span>
       </div>
       <input
         ref="currentOfferImageInput"
@@ -523,7 +532,7 @@ onUnmounted(() => {
         accept="image/jpeg,image/png,image/webp"
         @change="uploadCurrentOfferImage"
       />
-      <p class="voucher-editor-hint">JPEG, PNG, or WebP. Maximum 5 MB.</p>
+      <p class="voucher-editor-hint">{{ $t('text.jpeg-png-or-webp-maximum-5-mb') }}</p>
       <p v-if="currentOfferImageError" class="edit-error" role="alert">{{ currentOfferImageError }}</p>
       <div class="edit-actions">
         <button
@@ -532,47 +541,47 @@ onUnmounted(() => {
           :disabled="uploadingImage || savingCurrentOfferImage"
           @click="currentOfferImageInput?.click()"
         >
-          {{ uploadingImage ? 'Uploading…' : 'Choose image' }}
+          {{ uploadingImage ? $t('text.uploading') : $t('text.choose-image') }}
         </button>
         <button class="details-button" type="button" :disabled="uploadingImage || savingCurrentOfferImage" @click="closeCurrentOfferImageEdit">
-          Cancel
+          {{ $t('text.cancel') }}
         </button>
         <button class="showtime" type="submit" :disabled="!currentOfferImage || uploadingImage || savingCurrentOfferImage">
-          {{ savingCurrentOfferImage ? 'Saving…' : 'Save image' }}
+          {{ savingCurrentOfferImage ? $t('text.saving') : $t('text.save-image') }}
         </button>
       </div>
     </form>
   </div>
   <section class="vouchers-offers seasonal-vouchers" aria-labelledby="seasonal-vouchers-title">
     <div class="seasonal-vouchers-heading">
-      <h2 id="seasonal-vouchers-title">Seasonal &amp; Holiday Vouchers</h2>
+      <h2 id="seasonal-vouchers-title">{{ $t('text.seasonal-holiday-vouchers') }}</h2>
       <button v-if="canEditVouchers" type="button" class="edit-movie-button add-voucher-button" @click="startOfferCreate">
-        + Add voucher
+        {{ $t('text.add-voucher') }}
       </button>
     </div>
     <p v-if="offersError" class="vouchers-offers-error" role="alert">{{ offersError }}</p>
-    <p v-else-if="loadingOffers" class="vouchers-offers-status" role="status">Loading seasonal vouchers…</p>
-    <p v-else-if="!seasonalOffers.length && !searchQuery.trim()" class="vouchers-offers-status">No seasonal vouchers yet.</p>
-    <p v-else-if="searchQuery.trim() && !filteredSeasonalOffers.length && filteredOffers.length" class="vouchers-offers-status">No seasonal vouchers match your search.</p>
+    <p v-else-if="loadingOffers" class="vouchers-offers-status" role="status">{{ $t('text.loading-seasonal-vouchers') }}</p>
+    <p v-else-if="!seasonalOffers.length && !searchQuery.trim()" class="vouchers-offers-status">{{ $t('text.no-seasonal-vouchers-yet') }}</p>
+    <p v-else-if="searchQuery.trim() && !filteredSeasonalOffers.length && filteredOffers.length" class="vouchers-offers-status">{{ $t('text.no-seasonal-vouchers-match-your-search') }}</p>
     <div v-else-if="filteredSeasonalOffers.length" class="vouchers-offers-grid">
       <article v-for="offer in filteredSeasonalOffers" :key="offer.id" class="vouchers-offer-card">
         <div class="vouchers-offer-image">
           <img v-if="offer.image" :src="getAssetUrl(offer.image)" :alt="offer.title" />
           <div v-else class="vouchers-offer-image-placeholder" aria-hidden="true">
             <i class="pi pi-image"></i>
-            <span>Add image</span>
+            <span>{{ $t('text.add-image') }}</span>
           </div>
           <span class="vouchers-offer-label">{{ offer.label }}</span>
         </div>
         <div class="vouchers-offer-copy">
           <h3>{{ offer.title }}</h3>
           <p>{{ offer.description }}</p>
-          <h3 class="vouchers-offer-price">{{ `€${Number(offer.price).toFixed(2)}` }}</h3>
+          <h3 class="vouchers-offer-price">{{ $t('text.value1', { value1: Number(offer.price).toFixed(2) }) }}</h3>
           <button type="button" class="showtime vouchers-offer-checkout" @click="proceedToCheckout(offer)">
-            Proceed to Checkout
+            {{ $t('text.proceed-to-checkout') }}
           </button>
           <div v-if="canEditVouchers" class="seasonal-voucher-actions">
-            <button type="button" class="edit-movie-button" @click="startOfferEdit(offer)">Edit</button>
+            <button type="button" class="edit-movie-button" @click="startOfferEdit(offer)">{{ $t('text.edit') }}</button>
           </div>
         </div>
       </article>
@@ -583,58 +592,58 @@ onUnmounted(() => {
     class="vouchers-offers-status"
     role="status"
   >
-    No vouchers match your search.
+    {{ $t('text.no-vouchers-match-your-search') }}
   </p>
   <div v-if="canEditVouchers && editingOffer" class="voucher-editor-backdrop" @click.self="closeOfferEditor">
     <form class="voucher-editor" role="dialog" aria-modal="true" :aria-label="creatingOffer ? 'Add seasonal voucher' : 'Edit seasonal voucher'" @submit.prevent="saveOffer">
-      <button class="voucher-editor-close" type="button" aria-label="Close editor" @click="closeOfferEditor">×</button>
-      <h2>{{ creatingOffer ? 'Add seasonal voucher' : 'Edit seasonal voucher' }}</h2>
+      <button class="voucher-editor-close" type="button" :aria-label="$t('text.close-editor')" @click="closeOfferEditor">×</button>
+      <h2>{{ creatingOffer ? $t('text.add-seasonal-voucher') : $t('text.edit-seasonal-voucher') }}</h2>
       <div class="voucher-editor-fields">
-        <label>Category / label<input v-model="offerForm.label" required maxlength="160" placeholder="e.g. Christmas offer" /></label>
-        <label>Title<input v-model="offerForm.title" required maxlength="160" /></label>
-        <label class="voucher-editor-full-width">Description<textarea v-model="offerForm.description" required maxlength="5000" rows="4"></textarea></label>
-        <label>Price (€)<input v-model.number="offerForm.price" type="number" min="0.01" step="0.01" required /></label>
-        <label class="voucher-editor-full-width">Image URL<input v-model="offerForm.image" maxlength="500" placeholder="Optional image URL" /></label>
+        <label>{{ $t('text.category-label') }}<input v-model="offerForm.label" required maxlength="160" :placeholder="$t('text.e-g-christmas-offer')" /></label>
+        <label>{{ $t('text.title') }}<input v-model="offerForm.title" required maxlength="160" /></label>
+        <label class="voucher-editor-full-width">{{ $t('text.description') }}<textarea v-model="offerForm.description" required maxlength="5000" rows="4"></textarea></label>
+        <label>{{ $t('text.price-50726963') }}<input v-model.number="offerForm.price" type="number" min="0.01" step="0.01" required /></label>
+        <label class="voucher-editor-full-width">{{ $t('text.image-url') }}<input v-model="offerForm.image" maxlength="500" :placeholder="$t('text.optional-image-url')" /></label>
         <div class="voucher-image-upload voucher-editor-full-width">
-          <span>Voucher image</span>
+          <span>{{ $t('text.voucher-image') }}</span>
           <div class="voucher-image-upload-controls">
-            <img v-if="offerForm.image" :src="getAssetUrl(offerForm.image)" alt="Voucher preview" />
-            <div v-else class="voucher-image-upload-placeholder">Image preview</div>
+            <img v-if="offerForm.image" :src="getAssetUrl(offerForm.image)" :alt="$t('text.voucher-preview')" />
+            <div v-else class="voucher-image-upload-placeholder">{{ $t('text.image-preview') }}</div>
             <input ref="imageFileInput" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" @change="uploadImage" />
             <button class="details-button" type="button" :disabled="uploadingImage || savingOffer" @click="imageFileInput?.click()">
-              {{ uploadingImage ? 'Uploading…' : 'Browse file' }}
+              {{ uploadingImage ? $t('text.uploading') : $t('text.browse-file') }}
             </button>
-            <span class="voucher-editor-hint">JPEG, PNG, or WebP. Maximum 5 MB.</span>
+            <span class="voucher-editor-hint">{{ $t('text.jpeg-png-or-webp-maximum-5-mb') }}</span>
           </div>
         </div>
       </div>
       <p v-if="offerError" class="edit-error" role="alert">{{ offerError }}</p>
       <div class="edit-actions">
         <button v-if="!creatingOffer" class="delete-movie-button" type="button" :disabled="savingOffer || deletingOffer || uploadingImage" @click="removeOffer(selectedOffer)">
-          {{ deletingOffer ? 'Deleting…' : 'Delete voucher' }}
+          {{ deletingOffer ? $t('text.deleting') : $t('text.delete-voucher') }}
         </button>
-        <button class="details-button" type="button" :disabled="savingOffer || deletingOffer || uploadingImage" @click="closeOfferEditor">Cancel</button>
+        <button class="details-button" type="button" :disabled="savingOffer || deletingOffer || uploadingImage" @click="closeOfferEditor">{{ $t('text.cancel') }}</button>
         <button class="showtime" type="submit" :disabled="savingOffer || deletingOffer || uploadingImage">
-          {{ uploadingImage ? 'Uploading…' : savingOffer ? 'Saving…' : creatingOffer ? 'Add voucher' : 'Save changes' }}
+          {{ uploadingImage ? $t('text.uploading') : savingOffer ? $t('text.saving') : creatingOffer ? $t('text.add-voucher-41646420') : $t('text.save-changes') }}
         </button>
       </div>
     </form>
   </div>
   <div v-if="canEditBanners && editingBanner" class="voucher-editor-backdrop" @click.self="closeBannerEditor">
-    <form class="voucher-editor" role="dialog" aria-modal="true" aria-label="Edit banner" @submit.prevent="saveBanner">
-      <button class="voucher-editor-close" type="button" aria-label="Close editor" @click="closeBannerEditor">×</button>
-      <h2>Edit banner</h2>
+    <form class="voucher-editor" role="dialog" aria-modal="true" :aria-label="$t('text.edit-banner')" @submit.prevent="saveBanner">
+      <button class="voucher-editor-close" type="button" :aria-label="$t('text.close-editor')" @click="closeBannerEditor">×</button>
+      <h2>{{ $t('text.edit-banner') }}</h2>
       <div class="voucher-editor-fields">
-        <label class="voucher-editor-full-width">First title<input v-model="bannerForm.firstTitle" required maxlength="160" /></label>
-        <label class="voucher-editor-full-width">Second title<input v-model="bannerForm.secondTitle" required maxlength="160" /></label>
-        <label class="voucher-editor-full-width">Third title<input v-model="bannerForm.thirdTitle" required maxlength="160" /></label>
-        <label class="voucher-editor-full-width">Subtitle<textarea v-model="bannerForm.subtitle" maxlength="300" rows="3"></textarea></label>
+        <label class="voucher-editor-full-width">{{ $t('text.first-title') }}<input v-model="bannerForm.firstTitle" required maxlength="160" /></label>
+        <label class="voucher-editor-full-width">{{ $t('text.second-title') }}<input v-model="bannerForm.secondTitle" required maxlength="160" /></label>
+        <label class="voucher-editor-full-width">{{ $t('text.third-title') }}<input v-model="bannerForm.thirdTitle" required maxlength="160" /></label>
+        <label class="voucher-editor-full-width">{{ $t('text.subtitle') }}<textarea v-model="bannerForm.subtitle" maxlength="300" rows="3"></textarea></label>
       </div>
       <p v-if="bannerError" class="edit-error" role="alert">{{ bannerError }}</p>
       <div class="edit-actions">
-        <button class="details-button" type="button" :disabled="savingBanner" @click="closeBannerEditor">Cancel</button>
+        <button class="details-button" type="button" :disabled="savingBanner" @click="closeBannerEditor">{{ $t('text.cancel') }}</button>
         <button class="showtime" type="submit" :disabled="savingBanner">
-          {{ savingBanner ? 'Saving…' : 'Save changes' }}
+          {{ savingBanner ? $t('text.saving') : $t('text.save-changes') }}
         </button>
       </div>
     </form>

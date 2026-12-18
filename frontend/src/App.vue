@@ -215,7 +215,7 @@ async function startMenuMusic() {
     if (error?.name === 'AbortError') return;
     musicEnabled.value = false;
     if (error?.name !== 'NotAllowedError') {
-      musicError.value = 'Could not play background music.';
+      musicError.value = t('text.error-could-not-play-background-music');
     }
   }
 }
@@ -266,7 +266,7 @@ async function startBrandIntro() {
         introSoundBlocked.value = true;
         return;
       }
-      musicError.value = 'Could not play the intro sound.';
+      musicError.value = t('text.error-could-not-play-intro-sound');
     }
   }
 
@@ -373,7 +373,7 @@ function closeMovie() {
 
 function startMovieCreate() {
   if (!selectedMovie.value) previousBodyOverflow.value = document.body.style.overflow;
-  selectedMovie.value = { title: 'New movie', posterUrl: '' };
+  selectedMovie.value = { title: t('text.new-movie'), posterUrl: '' };
   selectedMovieIndex.value = 0;
   movieForm.value = {
     title: '',
@@ -459,7 +459,7 @@ function cancelBannerEdit() {
 }
 
 function addCreator() {
-  movieForm.value.creators.push({ name: '', role: 'Director' });
+  movieForm.value.creators.push({ name: '', role: t('text.director') });
 }
 
 function getConfiguredSeatType(row, seat) {
@@ -527,7 +527,7 @@ async function saveMovieChanges() {
     }
     editingMovie.value = false;
   } catch (error) {
-    movieSaveError.value = error instanceof Error ? error.message : 'Could not save movie changes.';
+    movieSaveError.value = error instanceof Error ? error.message : t('text.error-could-not-save-movie-changes');
   } finally {
     savingMovie.value = false;
   }
@@ -557,7 +557,7 @@ async function saveBannerChanges() {
     cancelBannerEdit();
     restartSlideTimer();
   } catch (error) {
-    bannerSaveError.value = error instanceof Error ? error.message : 'Could not save banner.';
+    bannerSaveError.value = error instanceof Error ? error.message : t('text.error-could-not-save-banner');
   } finally {
     savingBanner.value = false;
   }
@@ -566,7 +566,7 @@ async function saveBannerChanges() {
 async function removeMovie() {
   if (!selectedMovie.value || savingMovie.value || deletingMovie.value || uploadingPoster.value) return;
   const movie = selectedMovie.value;
-  if (!window.confirm(`Delete "${movie.title}"?`)) return;
+  if (!window.confirm(t('text.prompt-delete-movie', { title: movie.title }))) return;
   deletingMovie.value = true;
   movieSaveError.value = '';
   try {
@@ -574,7 +574,7 @@ async function removeMovie() {
     movies.value = movies.value.filter((entry) => entry.id !== movie.id);
     if (selectedMovie.value?.id === movie.id) closeMovie();
   } catch (error) {
-    movieSaveError.value = error instanceof Error ? error.message : 'Could not delete movie.';
+    movieSaveError.value = error instanceof Error ? error.message : t('text.error-could-not-delete-movie');
   } finally {
     deletingMovie.value = false;
   }
@@ -582,7 +582,7 @@ async function removeMovie() {
 
 async function removeBanner() {
   if (!selectedBanner.value || deletingBanner.value || savingBanner.value || uploadingBanner.value) return;
-  if (!confirm(`Delete "${selectedBanner.value.title}"?`)) return;
+  if (!confirm(t('text.prompt-delete-banner', { title: selectedBanner.value.title }))) return;
   deletingBanner.value = true;
   bannerSaveError.value = '';
 
@@ -593,7 +593,7 @@ async function removeBanner() {
     cancelBannerEdit();
     restartSlideTimer();
   } catch (error) {
-    bannerSaveError.value = error instanceof Error ? error.message : 'Could not delete banner.';
+    bannerSaveError.value = error instanceof Error ? error.message : t('text.error-could-not-delete-banner');
   } finally {
     deletingBanner.value = false;
   }
@@ -611,7 +611,7 @@ async function uploadPoster(event) {
     const uploadedPoster = await uploadMoviePoster(file);
     if (movieForm.value === form) form.posterUrl = uploadedPoster.posterUrl;
   } catch (error) {
-    movieSaveError.value = error instanceof Error ? error.message : 'Could not upload poster.';
+    movieSaveError.value = error instanceof Error ? error.message : t('text.error-could-not-upload-poster');
   } finally {
     uploadingPoster.value = false;
   }
@@ -629,7 +629,7 @@ async function uploadBanner(event) {
     const uploaded = await uploadBannerImage(file);
     if (bannerForm.value === form) form.image = uploaded.image;
   } catch (error) {
-    bannerSaveError.value = error instanceof Error ? error.message : 'Could not upload banner.';
+    bannerSaveError.value = error instanceof Error ? error.message : t('text.error-could-not-upload-banner');
   } finally {
     uploadingBanner.value = false;
   }
@@ -868,10 +868,10 @@ onUnmounted(() => {
     <div class="site-content" :class="{ 'site-content-visible': siteContentVisible, 'site-content-legacy-intro': introVisible && logoStyle === 'old' }" :inert="introVisible" :aria-hidden="introVisible">
     <header v-if="activePageName !== 'ticketCheck'" class="topbar" :class="{ 'topbar-music-playing': musicEnabled }">
       <div class="brand">
-        <a href="/" class="logo" aria-label="Go to main screen" @click.prevent="goHome">BRADAR <span>CINEMA</span></a>
+        <a href="/" class="logo" :aria-label="$t('text.go-to-main-screen')" @click.prevent="goHome">{{ $t('text.bradar') }} <span>{{ $t('text.cinema-43494e45') }}</span></a>
         <div v-if="showHeaderSearch" class="header-search">
           <label class="sr-only" :for="activePageName === 'vouchers' ? 'header-voucher-search' : 'header-movie-search'">
-            {{ activePageName === 'vouchers' ? 'Search vouchers' : 'Search movies by title' }}
+            {{ activePageName === 'vouchers' ? $t('text.search-vouchers') : $t('text.search-movies-by-title') }}
           </label>
           <div class="header-search-input">
             <i class="pi pi-search" aria-hidden="true"></i>
@@ -882,20 +882,20 @@ onUnmounted(() => {
               :placeholder="activePageName === 'vouchers' ? 'Search vouchers…' : 'Search movies…'"
               autocomplete="off"
             />
-            <button v-if="searchQuery" type="button" class="header-search-clear" aria-label="Clear search" @click="searchQuery = ''">
+            <button v-if="searchQuery" type="button" class="header-search-clear" :aria-label="$t('text.clear-search')" @click="searchQuery = ''">
               <i class="pi pi-times" aria-hidden="true"></i>
             </button>
           </div>
         </div>
-        <nav class="logo-actions" aria-label="Main navigation">
+        <nav class="logo-actions" :aria-label="$t('text.main-navigation')">
           <Button class="nav-button" :class="{ 'nav-active': activePageName === 'home' }" :label="t('header.movies')" size="small" text @click="goToMovies" />
-          <Button class="nav-button" :class="{ 'nav-active': activePageName === 'buyTickets' }" label="Buy tickets" size="small" text @click="openSeatPicker()" />
-          <Button class="nav-button" :class="{ 'nav-active': activePageName === 'aboutUs' }" label="About Us" size="small" text @click="openAboutUs()"/>
-          <Button class="nav-button" :class="{ 'nav-active': activePageName === 'club' || activePageName === 'clubApplication' }" label="Bradar Club" size="small" text @click="openClub()"/>
-          <Button class="nav-button" :class="{ 'nav-active': activePageName === 'vouchers' }" label="Vouchers" size="small" text @click="openVouchers()"/>
+          <Button class="nav-button" :class="{ 'nav-active': activePageName === 'buyTickets' }" :label="t('header.buy-tickets')" size="small" text @click="openSeatPicker()" />
+          <Button class="nav-button" :class="{ 'nav-active': activePageName === 'aboutUs' }" :label="$t('text.about-us-41626f75')" size="small" text @click="openAboutUs()"/>
+          <Button class="nav-button" :class="{ 'nav-active': activePageName === 'club' || activePageName === 'clubApplication' }" :label="$t('text.bradar-club')" size="small" text @click="openClub()"/>
+          <Button class="nav-button" :class="{ 'nav-active': activePageName === 'vouchers' }" :label="$t('text.vouchers')" size="small" text @click="openVouchers()"/>
         </nav>
         <div class="header-controls">
-          <div v-if="musicEnabled" class="music-panel" role="group" aria-label="Background music controls">
+          <div v-if="musicEnabled" class="music-panel" role="group" :aria-label="$t('text.background-music-controls')">
             <input
               class="music-volume"
               type="range"
@@ -904,14 +904,14 @@ onUnmounted(() => {
               step="0.01"
               :value="menuVolume"
               :style="{ '--music-volume-fill': `${menuVolume * 100}%` }"
-              aria-label="Music volume"
+              :aria-label="$t('text.music-volume')"
               :aria-valuetext="`${Math.round(menuVolume * 100)}%`"
               @input="setMenuVolume"
             />
-            <button class="music-track-button" type="button" aria-label="Previous track" title="Previous track" @click="switchMenuTrack(-1)">
+            <button class="music-track-button" type="button" :aria-label="$t('text.previous-track')" :title="$t('text.previous-track')" @click="switchMenuTrack(-1)">
               <i class="pi pi-chevron-left" aria-hidden="true"></i>
             </button>
-            <button class="music-track-button" type="button" aria-label="Next track" title="Next track" @click="switchMenuTrack(1)">
+            <button class="music-track-button" type="button" :aria-label="$t('text.next-track')" :title="$t('text.next-track')" @click="switchMenuTrack(1)">
               <i class="pi pi-chevron-right" aria-hidden="true"></i>
             </button>
           </div>
@@ -934,8 +934,8 @@ onUnmounted(() => {
             class="music-toggle"
             :class="{ 'music-toggle-enabled': activePageName === 'account' }"
             type="button"
-            aria-label="My account"
-            title="My account"
+            :aria-label="$t('text.my-account-4d792061')"
+            :title="$t('text.my-account-4d792061')"
             :aria-current="activePageName === 'account' ? 'page' : undefined"
             @click="openAccount"
           >
@@ -945,8 +945,8 @@ onUnmounted(() => {
             class="music-toggle cart-toggle"
             :class="{ 'music-toggle-enabled': activePageName === 'cart' }"
             type="button"
-            aria-label="Shopping cart"
-            title="Shopping cart"
+            :aria-label="$t('text.shopping-cart')"
+            :title="$t('text.shopping-cart')"
             :aria-current="activePageName === 'cart' ? 'page' : undefined"
             @click="openCart"
           >
@@ -957,8 +957,8 @@ onUnmounted(() => {
             class="music-toggle"
             :class="{ 'music-toggle-enabled': activePageName === 'settings' }"
             type="button"
-            aria-label="Settings"
-            title="Settings"
+            :aria-label="$t('text.settings')"
+            :title="$t('text.settings')"
             :aria-current="activePageName === 'settings' ? 'page' : undefined"
             @click="openSettings"
           >
@@ -966,14 +966,14 @@ onUnmounted(() => {
           </button>
           <button class="theme-toggle" type="button" :aria-label="theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'" @click="setTheme(theme === 'dark' ? 'light' : 'dark')">
             <i :class="theme === 'dark' ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></i>
-            {{ theme === 'dark' ? 'Light' : 'Dark' }} mode
+            {{ theme === 'dark' ? $t('text.light') : $t('text.dark') }} {{ $t('text.mode') }}
           </button>
-          <select v-model="locale" class="language-select" aria-label="Select language">
-            <option value="en">English</option>
-            <option value="et">Eesti</option>
+          <select v-model="locale" class="language-select" :aria-label="$t('text.select-language')">
+            <option value="en">{{ $t('text.english') }}</option>
+            <option value="et">{{ $t('text.eesti') }}</option>
             <option value="ru">Русский</option>
-            <option value="pl">Polski</option>
-            <option value="lv">Latviešu</option>
+            <option value="pl">{{ $t('text.polski') }}</option>
+            <option value="lv">{{ $t('text.latviesu') }}</option>
           </select>
         </div>
         <span v-if="musicError" class="sr-only" role="status">{{ musicError }}</span>
@@ -1009,20 +1009,20 @@ onUnmounted(() => {
       <component v-else :is="activePage" @checkout="openCheckout" />
     </main>
     <main v-else>
-      <section v-if="!isMovieSearchActive" class="hero" aria-label="Featured movies">
+      <section v-if="!isMovieSearchActive" class="hero" :aria-label="$t('text.featured-movies')">
         <Transition name="slide-fade">
           <div :key="activeSlide" class="hero-background" :style="{backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.9),rgba(0,0,0,.35)), url('${getBannerImage(slides[activeSlide]?.image)}')`}"></div>
         </Transition>
         <Transition name="text-fade" mode="out-in">
           <div :key="activeSlide" class="hero-copy" aria-live="polite">
-            <Tag value="NOW IN THEATERS" severity="secondary" />
+            <Tag :value="$t('text.now-in-theaters')" severity="secondary" />
             <h1>{{ slides[activeSlide]?.title }}</h1>
             <p>{{ slides[activeSlide]?.subtitle }}</p>
-            <Button class="see-movies-button" label="See movies" icon="pi pi-angle-down" @click="goToMovies" />
+            <Button class="see-movies-button" :label="$t('text.see-movies')" icon="pi pi-angle-down" @click="goToMovies" />
           </div>
         </Transition>
-        <div class="banner-controls" aria-label="Banner controls">
-          <button type="button" aria-label="Previous banner" @click="stepSlide(-1)"><i class="pi pi-chevron-left" aria-hidden="true"></i></button>
+        <div class="banner-controls" :aria-label="$t('text.banner-controls')">
+          <button type="button" :aria-label="$t('text.previous-banner')" @click="stepSlide(-1)"><i class="pi pi-chevron-left" aria-hidden="true"></i></button>
           <button
             v-for="(_, index) in slides"
             :key="index"
@@ -1033,17 +1033,17 @@ onUnmounted(() => {
             :aria-current="activeSlide === index ? 'true' : undefined"
             @click="goToSlide(index)"
           ></button>
-          <button type="button" aria-label="Next banner" @click="stepSlide(1)"><i class="pi pi-chevron-right" aria-hidden="true"></i></button>
-          <button v-if="canEditBanners && slides.length" class="banner-edit-button" type="button" @click="startBannerEdit(slides[activeSlide])">Edit banner</button>
-          <button v-if="canEditBanners" class="banner-edit-button" type="button" @click="startBannerCreate">Add banner</button>
+          <button type="button" :aria-label="$t('text.next-banner')" @click="stepSlide(1)"><i class="pi pi-chevron-right" aria-hidden="true"></i></button>
+          <button v-if="canEditBanners && slides.length" class="banner-edit-button" type="button" @click="startBannerEdit(slides[activeSlide])">{{ $t('text.edit-banner') }}</button>
+          <button v-if="canEditBanners" class="banner-edit-button" type="button" @click="startBannerCreate">{{ $t('text.add-banner') }}</button>
         </div>
       </section>
       <section v-if="!selectedGenre || isMovieSearchActive" id="movies" class="content">
         <div class="section-heading">
-          <div><h3>{{ isMovieSearchActive ? 'Search results' : 'Top Movies' }}</h3></div>
+          <div><h3>{{ isMovieSearchActive ? $t('text.search-results') : $t('text.top-movies') }}</h3></div>
           <div class="movie-heading-actions">
-            <span>{{ displayedTopMovies.length }}{{ isMovieSearchActive ? '' : ` of ${movies.length}` }} movies</span>
-            <button v-if="canEditMovies && !isMovieSearchActive" class="edit-movie-button add-movie-button" type="button" @click="startMovieCreate">+ Add movie</button>
+            <span>{{ displayedTopMovies.length }}{{ isMovieSearchActive ? '' : $t('text.of-value1', { value1: movies.length }) }} {{ $t('text.movies') }}</span>
+            <button v-if="canEditMovies && !isMovieSearchActive" class="edit-movie-button add-movie-button" type="button" @click="startMovieCreate">{{ $t('text.add-movie') }}</button>
             <div v-if="!isMovieSearchActive" class="genre-heading-control" @focusout="handleGenreFilterFocusout" @keydown="handleGenreFilterKeydown">
               <button
                 id="movie-genre-filter"
@@ -1054,15 +1054,15 @@ onUnmounted(() => {
                 aria-controls="movie-genre-options"
                 @click="genreMenuOpen = !genreMenuOpen"
               >
-                {{ selectedGenre || 'All genres' }}
+                {{ selectedGenre || $t('text.all-genres') }}
               </button>
-              <div v-if="genreMenuOpen" id="movie-genre-options" class="genre-filter-options" role="listbox" aria-label="Filter movies by genre">
+              <div v-if="genreMenuOpen" id="movie-genre-options" class="genre-filter-options" role="listbox" :aria-label="$t('text.filter-movies-by-genre')">
                 <button
                   type="button"
                   role="option"
                   :aria-selected="selectedGenre === ''"
                   @click="selectGenre('')"
-                >All genres</button>
+                >{{ $t('text.all-genres') }}</button>
                 <button
                   v-for="genre in genreOptions"
                   :key="genre"
@@ -1075,8 +1075,8 @@ onUnmounted(() => {
             </div>
           </div>
         </div>
-        <div v-if="loading" class="state">Loading movies from backend...</div>
-        <div v-else-if="!displayedTopMovies.length" class="state">{{ isMovieSearchActive ? 'No movies match your search.' : 'No top movies found.' }}</div>
+        <div v-if="loading" class="state">{{ $t('text.loading-movies-from-backend') }}</div>
+        <div v-else-if="!displayedTopMovies.length" class="state">{{ isMovieSearchActive ? $t('text.no-movies-match-your-search') : $t('text.no-top-movies-found') }}</div>
         <div v-else class="grid">
           <Card v-for="movie in displayedTopMovies" :key="movie.id" class="movie-card clickable-card" @click="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
             <template #header>
@@ -1089,11 +1089,11 @@ onUnmounted(() => {
                 <div class="movie-title-row">
                   <div class="movie-title-info">
                     <span class="movie-title">{{ movie.title }}</span>
-                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} min<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span></span>
+                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} {{ $t('text.min') }}<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span></span>
                   </div>
                   <div v-if="movie.rating" class="movie-title-rating">
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
-                    <small>{{ movie.rating.voteCount.toLocaleString() }} votes</small>
+                    <small>{{ movie.rating.voteCount.toLocaleString() }} {{ $t('text.votes') }}</small>
                   </div>
                   <div v-else class="movie-title-rating movie-title-rating-empty" aria-hidden="true"></div>
                 </div>
@@ -1102,7 +1102,7 @@ onUnmounted(() => {
             <template #content>
               <p class="movie-description">{{ movie.description }}</p>
               <div class="movie-card-user-rating" :aria-label="movieUserRatings[movie.id] ? `Your rating: ${movieUserRatings[movie.id]} out of 5 stars` : 'Not rated yet'">
-                <span class="movie-card-user-rating-label">Your rating</span>
+                <span class="movie-card-user-rating-label">{{ $t('text.your-rating') }}</span>
                 <span class="movie-card-user-rating-stars" aria-hidden="true">
                   <span
                     v-for="star in 5"
@@ -1112,12 +1112,12 @@ onUnmounted(() => {
                   >★</span>
                 </span>
                 <span class="movie-card-user-rating-value">
-                  {{ movieUserRatings[movie.id] ? `${movieUserRatings[movie.id]} / 5` : 'Not rated' }}
+                  {{ movieUserRatings[movie.id] ? $t('text.value1-5', { value1: movieUserRatings[movie.id] }) : $t('text.not-rated') }}
                 </span>
               </div>
               <div class="movie-data">
                 <div class="movie-data-group">
-                  <span class="movie-data-label">Creators</span>
+                  <span class="movie-data-label">{{ $t('text.creators') }}</span>
                   <div v-if="movie.creators?.length" class="movie-data-list">
                     <div class="movie-data-creator-row">
                       <span v-for="creator in movie.creators.slice(0, 3)" :key="`${creator.id}-role`">{{ creator.role }}</span>
@@ -1126,18 +1126,18 @@ onUnmounted(() => {
                       <strong v-for="creator in movie.creators.slice(0, 3)" :key="`${creator.id}-name`">{{ creator.name }}</strong>
                     </div>
                   </div>
-                  <span v-else class="movie-data-empty">Not generated yet</span>
+                  <span v-else class="movie-data-empty">{{ $t('text.not-generated-yet') }}</span>
                 </div>
               </div>
             </template>
             <template #footer>
               <div class="card-actions">
                 <button class="details-button" type="button" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
-                  <i class="pi pi-info-circle" aria-hidden="true"></i> Movie details
+                  <i class="pi pi-info-circle" aria-hidden="true"></i> {{ $t('text.movie-details') }}
                 </button>
                 <button class="showtime" type="button" @click.stop="openSeatPicker(movie)">
                   <i class="pi pi-ticket" aria-hidden="true"></i>
-                  Choose showtime
+                  {{ $t('text.choose-showtime') }}
                 </button>
               </div>
             </template>
@@ -1147,11 +1147,11 @@ onUnmounted(() => {
       <section v-if="!isMovieSearchActive" id="genres" class="content movie-category-section">
         <div class="section-heading">
           <div>
-            <h3>{{ selectedGenre ? selectedGenre : 'Genres' }}</h3>
+            <h3>{{ selectedGenre ? selectedGenre : $t('text.genres') }}</h3>
           </div>
           <button v-if="selectedGenre" type="button" class="genre-go-back" @click="goBackToGenres">
             <i class="pi pi-arrow-left" aria-hidden="true"></i>
-            Go Back
+            {{ $t('text.go-back') }}
           </button>
         </div>
         <div v-if="!selectedGenre" class="genre-category-grid">
@@ -1176,13 +1176,13 @@ onUnmounted(() => {
             <template #title>
               <button type="button" class="genre-category-title" @click.stop="selectGenre(genre.name)">
                 <strong>{{ genre.name }}</strong>
-                <span>{{ genre.count }} {{ genre.count === 1 ? 'movie' : 'movies' }}</span>
+                <span>{{ genre.count }} {{ genre.count === 1 ? $t('text.movie') : $t('text.movies') }}</span>
               </button>
             </template>
           </Card>
         </div>
-        <div v-if="loading" class="state">Loading movies from backend...</div>
-        <div v-else-if="selectedGenre && !displayedGenreMovies.length" class="state">No movies found for {{ selectedGenre }}.</div>
+        <div v-if="loading" class="state">{{ $t('text.loading-movies-from-backend') }}</div>
+        <div v-else-if="selectedGenre && !displayedGenreMovies.length" class="state">{{ $t('text.no-movies-found-for') }} {{ selectedGenre }}.</div>
         <div v-else-if="selectedGenre" class="grid">
           <Card v-for="movie in displayedGenreMovies" :key="movie.id" class="movie-card clickable-card" @click="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
             <template #header>
@@ -1195,11 +1195,11 @@ onUnmounted(() => {
                 <div class="movie-title-row">
                   <div class="movie-title-info">
                     <span class="movie-title">{{ movie.title }}</span>
-                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} min<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span></span>
+                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} {{ $t('text.min') }}<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span></span>
                   </div>
                   <div v-if="movie.rating" class="movie-title-rating">
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
-                    <small>{{ movie.rating.voteCount.toLocaleString() }} votes</small>
+                    <small>{{ movie.rating.voteCount.toLocaleString() }} {{ $t('text.votes') }}</small>
                   </div>
                 </div>
               </button>
@@ -1208,15 +1208,15 @@ onUnmounted(() => {
               <p class="movie-description">{{ movie.description }}</p>
               <div class="movie-data">
                 <div class="movie-data-group">
-                  <span class="movie-data-label">Creators</span>
-                  <span v-if="!movie.creators?.length" class="movie-data-empty">Not generated yet</span>
+                  <span class="movie-data-label">{{ $t('text.creators') }}</span>
+                  <span v-if="!movie.creators?.length" class="movie-data-empty">{{ $t('text.not-generated-yet') }}</span>
                 </div>
               </div>
             </template>
             <template #footer>
               <div class="card-actions">
-                <button class="details-button" type="button" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))"><i class="pi pi-info-circle" aria-hidden="true"></i> Movie details</button>
-                <button class="showtime" type="button" @click.stop="openSeatPicker(movie)"><i class="pi pi-ticket" aria-hidden="true"></i> Choose showtime</button>
+                <button class="details-button" type="button" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ $t('text.movie-details') }}</button>
+                <button class="showtime" type="button" @click.stop="openSeatPicker(movie)"><i class="pi pi-ticket" aria-hidden="true"></i> {{ $t('text.choose-showtime') }}</button>
               </div>
             </template>
           </Card>
@@ -1224,10 +1224,10 @@ onUnmounted(() => {
       </section>
       <section v-if="!selectedGenre && !isMovieSearchActive" id="classic-movies" class="content movie-category-section">
         <div class="section-heading">
-          <div><h3>Classic Movies</h3></div>
+          <div><h3>{{ $t('text.classic-movies') }}</h3></div>
         </div>
-        <div v-if="loading" class="state">Loading movies from backend...</div>
-        <div v-else-if="!displayedClassicMovies.length" class="state">No classic movies found.</div>
+        <div v-if="loading" class="state">{{ $t('text.loading-movies-from-backend') }}</div>
+        <div v-else-if="!displayedClassicMovies.length" class="state">{{ $t('text.no-classic-movies-found') }}</div>
         <div v-else class="grid">
           <Card v-for="movie in displayedClassicMovies" :key="movie.id" class="movie-card clickable-card" @click="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))">
             <template #header>
@@ -1240,11 +1240,11 @@ onUnmounted(() => {
                 <div class="movie-title-row">
                   <div class="movie-title-info">
                     <span class="movie-title">{{ movie.title }}</span>
-                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} min<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span></span>
+                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} {{ $t('text.min') }}<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span></span>
                   </div>
                   <div v-if="movie.rating" class="movie-title-rating">
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
-                    <small>{{ movie.rating.voteCount.toLocaleString() }} votes</small>
+                    <small>{{ movie.rating.voteCount.toLocaleString() }} {{ $t('text.votes') }}</small>
                   </div>
                   <div v-else class="movie-title-rating movie-title-rating-empty" aria-hidden="true"></div>
                 </div>
@@ -1253,7 +1253,7 @@ onUnmounted(() => {
             <template #content>
               <p class="movie-description">{{ movie.description }}</p>
               <div class="movie-card-user-rating" :aria-label="movieUserRatings[movie.id] ? `Your rating: ${movieUserRatings[movie.id]} out of 5 stars` : 'Not rated yet'">
-                <span class="movie-card-user-rating-label">Your rating</span>
+                <span class="movie-card-user-rating-label">{{ $t('text.your-rating') }}</span>
                 <span class="movie-card-user-rating-stars" aria-hidden="true">
                   <span
                     v-for="star in 5"
@@ -1263,12 +1263,12 @@ onUnmounted(() => {
                   >★</span>
                 </span>
                 <span class="movie-card-user-rating-value">
-                  {{ movieUserRatings[movie.id] ? `${movieUserRatings[movie.id]} / 5` : 'Not rated' }}
+                  {{ movieUserRatings[movie.id] ? $t('text.value1-5', { value1: movieUserRatings[movie.id] }) : $t('text.not-rated') }}
                 </span>
               </div>
               <div class="movie-data">
                 <div class="movie-data-group">
-                  <span class="movie-data-label">Creators</span>
+                  <span class="movie-data-label">{{ $t('text.creators') }}</span>
                   <div v-if="movie.creators?.length" class="movie-data-list">
                     <div class="movie-data-creator-row">
                       <span v-for="creator in movie.creators.slice(0, 3)" :key="`${creator.id}-role`">{{ creator.role }}</span>
@@ -1277,14 +1277,14 @@ onUnmounted(() => {
                       <strong v-for="creator in movie.creators.slice(0, 3)" :key="`${creator.id}-name`">{{ creator.name }}</strong>
                     </div>
                   </div>
-                  <span v-else class="movie-data-empty">Not generated yet</span>
+                  <span v-else class="movie-data-empty">{{ $t('text.not-generated-yet') }}</span>
                 </div>
               </div>
             </template>
             <template #footer>
               <div class="card-actions">
-                <button class="details-button" type="button" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))"><i class="pi pi-info-circle" aria-hidden="true"></i> Movie details</button>
-                <button class="showtime" type="button" @click.stop="openSeatPicker(movie)"><i class="pi pi-ticket" aria-hidden="true"></i> Choose showtime</button>
+                <button class="details-button" type="button" @click.stop="openMovie(movie, movies.findIndex(entry => entry.id === movie.id))"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ $t('text.movie-details') }}</button>
+                <button class="showtime" type="button" @click.stop="openSeatPicker(movie)"><i class="pi pi-ticket" aria-hidden="true"></i> {{ $t('text.choose-showtime') }}</button>
               </div>
             </template>
           </Card>
@@ -1292,94 +1292,94 @@ onUnmounted(() => {
       </section>
       <section v-if="!selectedGenre && !isMovieSearchActive" id="home-vouchers" class="content home-vouchers" aria-labelledby="home-vouchers-title">
         <div class="section-heading">
-          <div><h3 id="home-vouchers-title">Gift Vouchers</h3></div>
+          <div><h3 id="home-vouchers-title">{{ $t('text.gift-vouchers') }}</h3></div>
         </div>
         <div class="vouchers-offers-grid">
           <article class="vouchers-offer-card">
             <div class="vouchers-offer-image">
-              <img :src="familyVoucher" alt="Family voucher" />
-              <span class="vouchers-offer-label">5 vouchers for family</span>
+              <img :src="familyVoucher" :alt="$t('text.family-voucher')" />
+              <span class="vouchers-offer-label">{{ $t('text.5-vouchers-for-family') }}</span>
             </div>
             <div class="vouchers-offer-copy">
-              <h3>Family Voucher (5 times)</h3>
-              <p>You can watch movies 5 times every time with your family.</p>
+              <h3>{{ $t('text.family-voucher-5-times') }}</h3>
+              <p>{{ $t('text.you-can-watch-movies-5-times-every-time-with-your-family') }}</p>
               <h3 class="vouchers-offer-price">€54.30</h3>
-              <button type="button" class="showtime vouchers-offer-checkout" @click="openVouchers">Go to vouchers</button>
+              <button type="button" class="showtime vouchers-offer-checkout" @click="openVouchers">{{ $t('text.go-to-vouchers') }}</button>
             </div>
           </article>
           <article class="vouchers-offer-card">
             <div class="vouchers-offer-image">
-              <img :src="loneWandererVoucher" alt="Lone wanderer voucher" />
-              <span class="vouchers-offer-label">3 vouchers</span>
+              <img :src="loneWandererVoucher" :alt="$t('text.lone-wanderer-voucher')" />
+              <span class="vouchers-offer-label">{{ $t('text.3-vouchers') }}</span>
             </div>
             <div class="vouchers-offer-copy">
-              <h3>A lone wanderer Voucher (3 times)</h3>
-              <p>You can watch movies 3 times as a lone wanderer.</p>
+              <h3>{{ $t('text.a-lone-wanderer-voucher-3-times') }}</h3>
+              <p>{{ $t('text.you-can-watch-movies-3-times-as-a-lone-wanderer') }}</p>
               <h3 class="vouchers-offer-price">€22.00</h3>
-              <button type="button" class="showtime vouchers-offer-checkout" @click="openVouchers">Go to vouchers</button>
+              <button type="button" class="showtime vouchers-offer-checkout" @click="openVouchers">{{ $t('text.go-to-vouchers') }}</button>
             </div>
           </article>
           <article class="vouchers-offer-card">
             <div class="vouchers-offer-image">
-              <img :src="friendsVoucher" alt="Friends voucher" />
-              <span class="vouchers-offer-label">3 vouchers for 3 friends</span>
+              <img :src="friendsVoucher" :alt="$t('text.friends-voucher')" />
+              <span class="vouchers-offer-label">{{ $t('text.3-vouchers-for-3-friends') }}</span>
             </div>
             <div class="vouchers-offer-copy">
-              <h3>Friends Voucher (3 times)</h3>
-              <p>You can watch movies 3 times with your friends.</p>
+              <h3>{{ $t('text.friends-voucher-3-times') }}</h3>
+              <p>{{ $t('text.you-can-watch-movies-3-times-with-your-friends') }}</p>
               <h3 class="vouchers-offer-price">€15.00</h3>
-              <button type="button" class="showtime vouchers-offer-checkout" @click="openVouchers">Go to vouchers</button>
+              <button type="button" class="showtime vouchers-offer-checkout" @click="openVouchers">{{ $t('text.go-to-vouchers') }}</button>
             </div>
           </article>
         </div>
       </section>
       <div v-if="selectedMovie || creatingMovie" class="movie-modal-backdrop" @click.self="closeMovie">
         <article class="movie-modal" role="dialog" aria-modal="true" :aria-label="selectedMovie.title">
-          <button class="modal-close" type="button" aria-label="Close movie details" @click="closeMovie">×</button>
+          <button class="modal-close" type="button" :aria-label="$t('text.close-movie-details')" @click="closeMovie">×</button>
           <form v-if="canEditMovies && editingMovie" class="movie-edit-form" @submit.prevent="saveMovieChanges">
-            <h2>{{ creatingMovie ? 'Add movie' : 'Edit movie' }}</h2>
+            <h2>{{ creatingMovie ? $t('text.add-movie-41646420') : $t('text.edit-movie') }}</h2>
             <div class="edit-fields">
-              <label>Title<input v-model="movieForm.title" required maxlength="160" /></label>
-              <label>Genre<input v-model="movieForm.genre" required maxlength="80" /></label>
-              <label>Duration (minutes)<input v-model.number="movieForm.duration" type="number" min="1" step="1" required /></label>
-              <label>Release year<input v-model.number="movieForm.releaseYear" type="number" min="1888" max="2200" /></label>
-              <label>Poster URL<input v-model="movieForm.posterUrl" maxlength="500" /></label>
+              <label>{{ $t('text.title') }}<input v-model="movieForm.title" required maxlength="160" /></label>
+              <label>{{ $t('text.genre') }}<input v-model="movieForm.genre" required maxlength="80" /></label>
+              <label>{{ $t('text.duration-minutes') }}<input v-model.number="movieForm.duration" type="number" min="1" step="1" required /></label>
+              <label>{{ $t('text.release-year') }}<input v-model.number="movieForm.releaseYear" type="number" min="1888" max="2200" /></label>
+              <label>{{ $t('text.poster-url') }}<input v-model="movieForm.posterUrl" maxlength="500" /></label>
               <div class="poster-upload edit-full-width">
-                <span>Poster image</span>
+                <span>{{ $t('text.poster-image') }}</span>
                 <div class="poster-upload-controls">
                   <img :src="getPoster({ ...selectedMovie, posterUrl: movieForm.posterUrl }, selectedMovieIndex)" :alt="`${movieForm.title} poster preview`" />
                   <input ref="posterFileInput" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" @change="uploadPoster" />
                   <button class="details-button" type="button" :disabled="uploadingPoster || savingMovie || deletingMovie" @click="posterFileInput?.click()">
-                    {{ uploadingPoster ? 'Uploading…' : 'Browse file' }}
+                    {{ uploadingPoster ? $t('text.uploading') : $t('text.browse-file') }}
                   </button>
-                  <span class="edit-hint">JPEG, PNG, or WebP. Maximum 5 MB.</span>
+                  <span class="edit-hint">{{ $t('text.jpeg-png-or-webp-maximum-5-mb') }}</span>
                 </div>
               </div>
-              <label>Banner URL<input v-model="movieForm.bannerUrl" maxlength="500" /></label>
-              <label class="edit-full-width">Trailer URL<input v-model="movieForm.trailerUrl" type="url" maxlength="500" placeholder="https://www.youtube.com/watch?v=…" /></label>
-              <label class="edit-full-width">Description<textarea v-model="movieForm.description" required maxlength="5000" rows="3"></textarea></label>
+              <label>{{ $t('text.banner-url') }}<input v-model="movieForm.bannerUrl" maxlength="500" /></label>
+              <label class="edit-full-width">{{ $t('text.trailer-url') }}<input v-model="movieForm.trailerUrl" type="url" maxlength="500" placeholder="https://www.youtube.com/watch?v=…" /></label>
+              <label class="edit-full-width">{{ $t('text.description') }}<textarea v-model="movieForm.description" required maxlength="5000" rows="3"></textarea></label>
             </div>
             <fieldset class="edit-rating">
-              <legend>Rating</legend>
-              <label>Score / 10<input v-model="movieForm.ratingScore" type="number" min="0" max="10" step="0.1" /></label>
-              <label>Vote count<input v-model="movieForm.ratingVoteCount" type="number" min="0" step="1" :required="movieForm.ratingScore !== ''" /></label>
-              <span class="edit-hint">Leave the score empty to remove the rating.</span>
+              <legend>{{ $t('text.rating') }}</legend>
+              <label>{{ $t('text.score-10') }}<input v-model="movieForm.ratingScore" type="number" min="0" max="10" step="0.1" /></label>
+              <label>{{ $t('text.vote-count') }}<input v-model="movieForm.ratingVoteCount" type="number" min="0" step="1" :required="movieForm.ratingScore !== ''" /></label>
+              <span class="edit-hint">{{ $t('text.leave-the-score-empty-to-remove-the-rating') }}</span>
             </fieldset>
             <fieldset class="edit-creators">
-              <legend>Creators</legend>
+              <legend>{{ $t('text.creators') }}</legend>
               <div v-for="(creator, creatorIndex) in movieForm.creators" :key="creatorIndex" class="creator-edit-row">
-                <label>Name<input v-model="creator.name" required maxlength="160" /></label>
-                <label>Role<input v-model="creator.role" required maxlength="80" /></label>
-                <button class="remove-creator-button" type="button" aria-label="Remove creator" @click="movieForm.creators.splice(creatorIndex, 1)">Remove</button>
+                <label>{{ $t('text.name') }}<input v-model="creator.name" required maxlength="160" /></label>
+                <label>{{ $t('text.role') }}<input v-model="creator.role" required maxlength="80" /></label>
+                <button class="remove-creator-button" type="button" :aria-label="$t('text.remove-creator')" @click="movieForm.creators.splice(creatorIndex, 1)">{{ $t('text.remove') }}</button>
               </div>
-              <button class="add-creator-button" type="button" @click="addCreator">+ Add creator</button>
+              <button class="add-creator-button" type="button" @click="addCreator">{{ $t('text.add-creator') }}</button>
             </fieldset>
             <fieldset class="edit-seat-types">
-              <legend>Seat layout for all screenings of this movie</legend>
-              <p class="edit-hint">VIP seats are in the new front row. The last row is divided into five double seats. Click those seats to toggle them for this movie.</p>
-              <div class="movie-seat-map" aria-label="Configure seat types">
+              <legend>{{ $t('text.seat-layout-for-all-screenings-of-this-movie') }}</legend>
+              <p class="edit-hint">{{ $t('text.vip-seats-are-in-the-new-front-row-the-last-row-is-divided-into-') }}</p>
+              <div class="movie-seat-map" :aria-label="$t('text.configure-seat-types')">
                 <div v-for="row in movieSeatRows" :key="row" class="movie-seat-row" :class="{ 'movie-seat-row-vip': row === 0 }">
-                  <span>{{ row === 0 ? 'VIP' : row }}</span>
+                  <span>{{ row === 0 ? $t('text.vip') : row }}</span>
                   <template v-for="seat in getConfiguredSeatCount(row)" :key="seat">
                     <button
                       v-if="!isConfiguredDoubleSeatContinuation(row, seat)"
@@ -1390,43 +1390,43 @@ onUnmounted(() => {
                       :aria-label="row === 0 ? `VIP seat ${seat}` : row === 7 && getConfiguredSeatType(row, seat) === 'double' ? `Row 7, double seats ${seat} and ${seat + 1}` : `Row ${row}, seat ${seat}: standard`"
                       @click="cycleConfiguredSeatType(row, seat)"
                     >
-                      {{ getConfiguredSeatType(row, seat) === 'vip' ? `VIP ${seat}` : getConfiguredSeatType(row, seat) === 'double' ? `${seat}-${seat + 1}` : seat }}
+                      {{ getConfiguredSeatType(row, seat) === 'vip' ? $t('text.vip-value1', { value1: seat }) : getConfiguredSeatType(row, seat) === 'double' ? $t('text.value1-value2', { value1: seat, value2: seat + 1 }) : seat }}
                     </button>
                   </template>
                 </div>
               </div>
               <div class="movie-seat-type-legend">
-                <span><i class="movie-seat-type-standard"></i> Standard</span>
-                <span><i class="movie-seat-type-vip"></i> VIP</span>
-                <span><i class="movie-seat-type-double"></i> Double</span>
+                <span><i class="movie-seat-type-standard"></i> {{ $t('text.standard') }}</span>
+                <span><i class="movie-seat-type-vip"></i> {{ $t('text.vip') }}</span>
+                <span><i class="movie-seat-type-double"></i> {{ $t('text.double') }}</span>
               </div>
             </fieldset>
             <p v-if="movieSaveError" class="edit-error" role="alert">{{ movieSaveError }}</p>
             <div class="edit-actions">
-              <button v-if="!creatingMovie" class="delete-movie-button" type="button" :disabled="savingMovie || deletingMovie || uploadingPoster" @click="removeMovie">{{ deletingMovie ? 'Deleting…' : 'Delete movie' }}</button>
-              <button class="details-button" type="button" :disabled="savingMovie || deletingMovie || uploadingPoster" @click="cancelMovieEdit">Cancel</button>
-              <button class="showtime" type="submit" :disabled="savingMovie || deletingMovie || uploadingPoster">{{ uploadingPoster ? 'Uploading poster…' : savingMovie ? (creatingMovie ? 'Creating…' : 'Saving…') : creatingMovie ? 'Add movie' : 'Save changes' }}</button>
+              <button v-if="!creatingMovie" class="delete-movie-button" type="button" :disabled="savingMovie || deletingMovie || uploadingPoster" @click="removeMovie">{{ deletingMovie ? $t('text.deleting') : $t('text.delete-movie') }}</button>
+              <button class="details-button" type="button" :disabled="savingMovie || deletingMovie || uploadingPoster" @click="cancelMovieEdit">{{ $t('text.cancel') }}</button>
+              <button class="showtime" type="submit" :disabled="savingMovie || deletingMovie || uploadingPoster">{{ uploadingPoster ? $t('text.uploading-poster') : savingMovie ? (creatingMovie ? $t('text.creating') : $t('text.saving')) : creatingMovie ? $t('text.add-movie-41646420') : $t('text.save-changes') }}</button>
             </div>
           </form>
           <template v-else>
             <div v-if="canEditMovies" class="movie-modal-actions">
-              <button class="edit-movie-button" type="button" @click="startMovieEdit(selectedMovie)">Edit movie</button>
+              <button class="edit-movie-button" type="button" @click="startMovieEdit(selectedMovie)">{{ $t('text.edit-movie') }}</button>
             </div>
             <div class="modal-layout">
               <div class="modal-poster-column">
                 <img class="modal-poster" :src="getPoster(selectedMovie, selectedMovieIndex)" :alt="selectedMovie.title" @error="handlePosterError($event, selectedMovieIndex)" />
                 <button class="showtime modal-showtime-button" type="button" @click="openMovieShowtimes(selectedMovie)">
                   <i class="pi pi-ticket" aria-hidden="true"></i>
-                  Choose showtime
+                  {{ $t('text.choose-showtime') }}
                 </button>
               </div>
               <div class="modal-copy">
-                <span class="modal-genre">{{ selectedMovie.genre }} · {{ selectedMovie.duration }} min</span>
+                <span class="modal-genre">{{ selectedMovie.genre }} · {{ selectedMovie.duration }} {{ $t('text.min') }}</span>
                 <h2>{{ selectedMovie.title }}</h2>
-                <h3>About the movie</h3>
-                <p class="modal-description">{{ selectedMovie.description || 'Description coming soon.' }}</p>
+                <h3>{{ $t('text.about-the-movie') }}</h3>
+                <p class="modal-description">{{ selectedMovie.description || $t('text.description-coming-soon') }}</p>
                 <div class="user-movie-rating">
-                  <span class="user-movie-rating-label">Your rating</span>
+                  <span class="user-movie-rating-label">{{ $t('text.your-rating') }}</span>
                   <div class="user-movie-rating-stars" role="group" :aria-label="`Rate ${selectedMovie.title} from 1 to 5 stars`">
                     <button
                       v-for="star in 5"
@@ -1440,43 +1440,43 @@ onUnmounted(() => {
                     >★</button>
                   </div>
                   <span class="user-movie-rating-value" aria-live="polite">
-                    {{ movieUserRatings[selectedMovie.id] ? `Your rating: ${movieUserRatings[selectedMovie.id]} / 5` : 'Select 1 to 5 stars' }}
+                    {{ movieUserRatings[selectedMovie.id] ? $t('text.your-rating-value1-5', { value1: movieUserRatings[selectedMovie.id] }) : $t('text.select-1-to-5-stars') }}
                   </span>
                 </div>
                 <div class="modal-meta">
                   <div>
-                    <span>Rating</span>
+                    <span>{{ $t('text.rating') }}</span>
                     <strong v-if="selectedMovie.rating">
                       {{ Number(selectedMovie.rating.score).toFixed(1) }}/10
-                      <small>{{ Number(selectedMovie.rating.voteCount).toLocaleString() }} votes</small>
+                      <small>{{ Number(selectedMovie.rating.voteCount).toLocaleString() }} {{ $t('text.votes') }}</small>
                     </strong>
-                    <span v-else class="modal-empty">Unknown</span>
+                    <span v-else class="modal-empty">{{ $t('text.unknown') }}</span>
                   </div>
                   <div>
-                    <span>Release Date</span>
+                    <span>{{ $t('text.release-date') }}</span>
                     <strong v-if="selectedMovie.releaseYear != null">{{ selectedMovie.releaseYear }}</strong>
-                    <span v-else class="modal-empty">Unknown</span>
+                    <span v-else class="modal-empty">{{ $t('text.unknown') }}</span>
                   </div>
                   <div>
-                    <span>Creators</span>
+                    <span>{{ $t('text.creators') }}</span>
                     <div v-if="selectedMovie.creators?.length" class="modal-creators">
                       <div v-for="creator in selectedMovie.creators" :key="creator.id">
                         <strong>{{ creator.name }}</strong><small>{{ creator.role }}</small>
                       </div>
                     </div>
-                    <span v-else class="modal-empty">Unknown</span>
+                    <span v-else class="modal-empty">{{ $t('text.unknown') }}</span>
                   </div>
                 </div>
               </div>
             </div>
             <section class="trailer-section">
-              <h3>Trailer</h3>
+              <h3>{{ $t('text.trailer') }}</h3>
               <div v-if="getTrailerEmbedUrl(selectedMovie)" class="trailer-frame">
                 <iframe :src="getTrailerEmbedUrl(selectedMovie)" :title="`${selectedMovie.title} trailer`" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
               </div>
               <div v-else class="trailer-fallback">
-                <p>A direct trailer is not set for this project movie.</p>
-                <a :href="getTrailerSearchUrl(selectedMovie)" target="_blank" rel="noopener noreferrer"><i class="pi pi-youtube"></i> Find trailer on YouTube</a>
+                <p>{{ $t('text.a-direct-trailer-is-not-set-for-this-project-movie') }}</p>
+                <a :href="getTrailerSearchUrl(selectedMovie)" target="_blank" rel="noopener noreferrer"><i class="pi pi-youtube"></i> {{ $t('text.find-trailer-on-youtube') }}</a>
               </div>
             </section>
           </template>
@@ -1486,20 +1486,20 @@ onUnmounted(() => {
         <article class="movie-modal" role="dialog" aria-modal="true">
           <button class="modal-close" type="button" @click="cancelBannerEdit">×</button>
           <form class="movie-edit-form" @submit.prevent="saveBannerChanges">
-            <h2> {{ creatingBanner ? 'Add banner' : 'Edit banner' }} </h2>
+            <h2> {{ creatingBanner ? $t('text.add-banner') : $t('text.edit-banner') }} </h2>
             <div class="edit-fields">
-              <label>Title<input v-model="bannerForm.title" required maxlength="160" /></label>
-              <label>Subtitle<input v-model="bannerForm.subtitle" maxlength="300" /></label>
-              <label class="edit-full-width">Banner URL
+              <label>{{ $t('text.title') }}<input v-model="bannerForm.title" required maxlength="160" /></label>
+              <label>{{ $t('text.subtitle') }}<input v-model="bannerForm.subtitle" maxlength="300" /></label>
+              <label class="edit-full-width">{{ $t('text.banner-url') }}
                 <input v-model="bannerForm.image" required maxlength="500" />
               </label>
               <div class="poster-upload edit-full-width">
-                <span>Banner image</span>
+                <span>{{ $t('text.banner-image') }}</span>
                 <div class="poster-upload-controls">
-                  <img v-if="bannerForm.image" :src="getBannerImage(bannerForm.image)" alt="Banner preview" />
+                  <img v-if="bannerForm.image" :src="getBannerImage(bannerForm.image)" :alt="$t('text.banner-preview')" />
                   <input ref="bannerFileInput" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" @change="uploadBanner" />
                   <button class="details-button" type="button" :disabled="uploadingBanner || savingBanner || deletingBanner" @click="bannerFileInput?.click()">
-                    {{ uploadingBanner ? 'Uploading…' : 'Browse file' }}
+                    {{ uploadingBanner ? $t('text.uploading') : $t('text.browse-file') }}
                   </button>
                 </div>
               </div>
@@ -1507,11 +1507,11 @@ onUnmounted(() => {
             <p v-if="bannerSaveError" class="edit-error" role="alert">{{ bannerSaveError }}</p>
             <div class="edit-actions">
               <button v-if="!creatingBanner" class="delete-movie-button" type="button" :disabled="savingBanner || deletingBanner || uploadingBanner" @click="removeBanner">
-                {{ deletingBanner ? 'Deleting…' : 'Delete banner' }}
+                {{ deletingBanner ? $t('text.deleting') : $t('text.delete-banner') }}
               </button>
-              <button class="details-button" type="button" :disabled="savingBanner || deletingBanner || uploadingBanner" @click="cancelBannerEdit">Cancel</button>
+              <button class="details-button" type="button" :disabled="savingBanner || deletingBanner || uploadingBanner" @click="cancelBannerEdit">{{ $t('text.cancel') }}</button>
               <button class="showtime" type="submit" :disabled="savingBanner || deletingBanner || uploadingBanner">
-                {{ savingBanner ? 'Saving…' : creatingBanner ? 'Add banner' : 'Save changes' }}
+                {{ savingBanner ? $t('text.saving') : creatingBanner ? $t('text.add-banner') : $t('text.save-changes') }}
               </button>
             </div>
           </form>
@@ -1519,15 +1519,15 @@ onUnmounted(() => {
       </div>
     </main>
     <footer v-if="activePageName !== 'ticketCheck'" class="footer">
-      <div class="fleft">Bradar Cinema · School project</div>
-      <div class="fright">Copyright © 2026 Bradar Cinema. All rights reserved.</div>
+      <div class="fleft">{{ $t('text.bradar-cinema-school-project') }}</div>
+      <div class="fright">{{ $t('text.copyright-2026-bradar-cinema-all-rights-reserved') }}</div>
     </footer>
     <div v-if="backendUnavailable" class="backend-unavailable-backdrop">
       <section class="backend-unavailable-dialog" role="alertdialog" aria-modal="true" aria-labelledby="backend-unavailable-title" aria-describedby="backend-unavailable-description">
-        <h2 id="backend-unavailable-title">Couldn't load movies</h2>
-        <p id="backend-unavailable-description">Check your connection and try again.</p>
-        <span v-if="loading" class="backend-unavailable-status" role="status">Checking connection…</span>
-        <button class="backend-unavailable-retry" type="button" :disabled="loading" @click="loadBackendData">Try again</button>
+        <h2 id="backend-unavailable-title">{{ $t('text.couldn-t-load-movies') }}</h2>
+        <p id="backend-unavailable-description">{{ $t('text.check-your-connection-and-try-again') }}</p>
+        <span v-if="loading" class="backend-unavailable-status" role="status">{{ $t('text.checking-connection') }}</span>
+        <button class="backend-unavailable-retry" type="button" :disabled="loading" @click="loadBackendData">{{ $t('text.try-again') }}</button>
       </section>
     </div>
     </div>
@@ -1536,7 +1536,7 @@ onUnmounted(() => {
         class="brand-intro"
         :class="{ 'brand-intro-fading': introFading, 'brand-intro-legacy': logoStyle === 'old' }"
         role="status"
-        aria-label="Bradar Cinema"
+        :aria-label="$t('text.bradar-cinema')"
       >
         <div v-if="logoStyle === 'new'" class="brand-intro-whiteout" aria-hidden="true"></div>
         <div class="brand-intro-content">
@@ -1549,7 +1549,7 @@ onUnmounted(() => {
               v-if="introStep >= (logoStyle === 'new' ? 2 : 1)"
               class="brand-intro-name"
               :class="logoStyle === 'old' ? 'brand-intro-name-old brand-intro-name-old-bradar' : 'brand-intro-name-bradar'"
-            >BRADAR</span>
+            >{{ $t('text.bradar') }}</span>
             <svg v-if="introStep >= 1 && logoStyle === 'new'" class="brand-intro-diamond" viewBox="0 0 180 180">
               <defs>
                 <linearGradient id="brand-diamond-blue" x1="0" y1="0" x2="1" y2="1">
@@ -1570,13 +1570,13 @@ onUnmounted(() => {
               v-if="introStep >= 2"
               class="brand-intro-name"
               :class="logoStyle === 'old' ? 'brand-intro-name-old brand-intro-name-old-cinema' : 'brand-intro-name-cinema'"
-            >CINEMA</span>
+            >{{ $t('text.cinema-43494e45') }}</span>
           </div>
           <button v-if="introSoundBlocked" class="brand-intro-start brand-intro-start-audio" type="button" @click="startBrandIntro">
-            Start intro
+            {{ $t('text.start-intro') }}
           </button>
           <button class="brand-intro-start brand-intro-skip" type="button" @click="finishBrandIntro">
-            Skip intro
+            {{ $t('text.skip-intro') }}
           </button>
           <p v-if="musicError" class="brand-intro-error" role="status">{{ musicError }}</p>
         </div>

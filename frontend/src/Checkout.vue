@@ -2,6 +2,7 @@
 import './Checkout.css';
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { checkoutTicketCart, createOrder, getAssetUrl, getTicketUrl } from './services/api'
 import { getLastEmail, saveCode, saveLastEmail } from './services/myOrders'
 import { addTicketToCart, clearTicketCart, ticketCart } from './services/ticketCart'
@@ -9,6 +10,7 @@ import QrCode from './QrCode.vue'
 
 const router = useRouter()
 const route = useRoute()
+const { t, locale } = useI18n({ useScope: 'global' })
 const cartCheckout = computed(() => route.query.cart === 'true')
 const booking = ref(null)
 const paidOrder = ref(null)
@@ -32,7 +34,7 @@ const receiptImage = computed(() => {
   return null
 })
 const receiptImageFailed = ref(false)
-const receiptTotal = computed(() => new Intl.NumberFormat(undefined, {
+const receiptTotal = computed(() => new Intl.NumberFormat(locale.value, {
   style: 'currency',
   currency: 'EUR',
 }).format(Number(paidOrder.value.total)))
@@ -45,14 +47,14 @@ const cartSeatCount = computed(() => ticketCart.value.reduce(
   0,
 ))
 const cartTotal = computed(() => ticketCart.value.reduce((total, item) => total + Number(item.totalPrice), 0))
-const cartReceiptTotal = computed(() => new Intl.NumberFormat(undefined, {
+const cartReceiptTotal = computed(() => new Intl.NumberFormat(locale.value, {
   style: 'currency',
   currency: 'EUR',
 }).format(paidCartOrders.value?.reduce((total, order) => total + Number(order.total), 0) ?? 0))
 
 function describeBookingSeat(seat) {
   if (seat.type === 'vip') return `VIP-${seat.seat}`
-  if (seat.type === 'double') return `${seat.row}-${seat.seat} & ${seat.row}-${seat.seat + 1} (Double)`
+  if (seat.type === 'double') return t('text.seat-double-label', { row: seat.row, first: seat.seat, second: seat.seat + 1 })
   return `${seat.row}-${seat.seat}`
 }
 
@@ -103,15 +105,15 @@ function addBookingToCart() {
     sessionStorage.removeItem('pendingBooking')
     router.push('/cart')
   } catch {
-    payError.value = 'Could not save tickets to your cart.'
+    payError.value = t('text.error-could-not-save-tickets-to-cart')
   }
 }
 
 const email = ref(getLastEmail())
 const receiptLanguages = {
-  en: { name: 'English', label: 'Receipt language' },
-  et: { name: 'Eesti', label: 'Kviitungi keel' },
-  ru: { name: 'Русский', label: 'Язык квитанции' },
+  en: { name: 'English' },
+  et: { name: 'Eesti' },
+  ru: { name: 'Русский' },
 }
 const pageLanguage = document.documentElement.lang.toLowerCase().split('-')[0]
 const receiptLocale = ref(Object.hasOwn(receiptLanguages, pageLanguage) ? pageLanguage : 'en')
@@ -142,13 +144,13 @@ function onCvcInput(event) {
 
 const errors = computed(() => {
   const result = {}
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) result.email = 'Enter a valid e-mail address'
-  if (holder.value.trim().length < 2) result.holder = 'Enter the name on the card'
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) result.email = t('text.error-invalid-email')
+  if (holder.value.trim().length < 2) result.holder = t('text.error-invalid-card-holder')
   const digits = cardNumber.value.replace(/\s/g, '')
-  if (digits.length < 12) result.cardNumber = 'Enter your card number'
+  if (digits.length < 12) result.cardNumber = t('text.error-invalid-card-number')
   const match = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(expiry.value)
-  if (!match) result.expiry = 'Use MM/YY'
-  if (!/^\d{3,4}$/.test(cvc.value)) result.cvc = '3 or 4 digits'
+  if (!match) result.expiry = t('text.error-expiry-format')
+  if (!/^\d{3,4}$/.test(cvc.value)) result.cvc = t('text.error-invalid-cvc')
   return result
 })
 
@@ -176,7 +178,7 @@ async function pay() {
         items: [...groups.values()],
       })
       if (!Array.isArray(result.orders) || result.orders.length === 0) {
-        throw new Error('Cart checkout returned no orders.')
+        throw new Error(t('text.error-cart-checkout-no-orders'))
       }
 
       paidCartOrders.value = result.orders
@@ -206,14 +208,14 @@ async function pay() {
     saveLastEmail(order.email)
     sessionStorage.removeItem('pendingBooking')
   } catch (error) {
-    payError.value = error.message || 'Payment failed'
+    payError.value = error.message || t('text.error-payment-failed')
   } finally {
     paying.value = false
   }
 }
 
 function formatDate(value) {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale.value, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -222,7 +224,7 @@ function formatDate(value) {
 }
 
 function formatTime(value) {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale.value, {
     hour: '2-digit',
     minute: '2-digit'
   }).format(new Date(value))
@@ -233,37 +235,37 @@ function formatTime(value) {
   <div v-if="paidCartOrders" class="checkout-page receipt-page cart-receipt-page">
     <header class="checkout-header receipt-header">
       <i class="pi pi-check receipt-check" aria-hidden="true"></i>
-      <h1>Cart payment successful</h1>
-      <p>Your tickets are ready.</p>
+      <h1>{{ $t('text.cart-payment-successful') }}</h1>
+      <p>{{ $t('text.your-tickets-are-ready') }}</p>
     </header>
     <div class="cart-receipt-list">
       <article v-for="order in paidCartOrders" :key="order.code" class="cart-receipt-order">
         <div>
-          <p class="receipt-label">Movie tickets</p>
+          <p class="receipt-label">{{ $t('text.movie-tickets-4d6f7669') }}</p>
           <h2>{{ order.title }}</h2>
-          <p>{{ order.details.cinema }} · Hall {{ order.details.hallNumber }}</p>
+          <p>{{ order.details.cinema }} {{ $t('text.hall-c2b72048') }} {{ order.details.hallNumber }}</p>
           <p>{{ formatDate(order.details.startsAt) }} · {{ formatTime(order.details.startsAt) }}</p>
-          <p>Seats: {{ (order.details.seatLabels ?? order.details.seats).join(', ') }}</p>
+          <p>{{ $t('text.seats-53656174') }} {{ (order.details.seatLabels ?? order.details.seats).join(', ') }}</p>
           <strong>€{{ Number(order.total).toFixed(2) }}</strong>
-          <p v-if="order.receiptStatus === 'sent'" role="status">Receipt sent to {{ order.email }}.</p>
-          <p v-else role="status">The receipt could not be sent to {{ order.email }}. The ticket is ready.</p>
+          <p v-if="order.receiptStatus === 'sent'" role="status">{{ $t('text.receipt-sent-to') }} {{ order.email }}.</p>
+          <p v-else role="status">{{ $t('text.the-receipt-could-not-be-sent-to') }} {{ order.email }}{{ $t('text.the-ticket-is-ready') }}</p>
         </div>
         <div class="cart-receipt-pass">
-          <QrCode :value="getTicketUrl(order.code)" :size="140" role="img" aria-label="Order QR code" />
+          <QrCode :value="getTicketUrl(order.code)" :size="140" role="img" :aria-label="$t('text.order-qr-code')" />
           <code>{{ order.code }}</code>
         </div>
       </article>
     </div>
-    <div class="cart-receipt-total"><span>Total paid</span><strong>{{ cartReceiptTotal }}</strong></div>
+    <div class="cart-receipt-total"><span>{{ $t('text.total-paid') }}</span><strong>{{ cartReceiptTotal }}</strong></div>
     <div class="cart-receipt-links">
-      <RouterLink to="/account" class="continue-button">My tickets</RouterLink>
-      <RouterLink to="/" class="continue-button receipt-home-link">Back to main page</RouterLink>
+      <RouterLink to="/account" class="continue-button">{{ $t('text.my-tickets') }}</RouterLink>
+      <RouterLink to="/" class="continue-button receipt-home-link">{{ $t('text.back-to-main-page') }}</RouterLink>
     </div>
   </div>
   <div v-else-if="paidOrder" class="checkout-page receipt-page">
     <header class="checkout-header receipt-header">
       <i class="pi pi-check receipt-check" aria-hidden="true"></i>
-      <h1>Test payment successful</h1>
+      <h1>{{ $t('text.test-payment-successful') }}</h1>
     </header>
     <div class="receipt-layout">
       <section class="receipt-summary" aria-labelledby="receipt-title">
@@ -277,7 +279,7 @@ function formatTime(value) {
             @error="receiptImageFailed = true"
           />
           <div class="receipt-title">
-            <p class="receipt-label">{{ paidOrder.kind === 'voucher' ? 'Gift voucher' : 'Movie tickets' }}</p>
+            <p class="receipt-label">{{ paidOrder.kind === 'voucher' ? $t('text.gift-voucher') : $t('text.movie-tickets-4d6f7669') }}</p>
             <h2 id="receipt-title">{{ paidOrder.title }}</h2>
             <p v-if="paidOrder.kind === 'ticket' && booking.movie" class="receipt-meta">
               {{ [booking.movie.genre, booking.movie.duration && `${booking.movie.duration} min`].filter(Boolean).join(' · ') }}
@@ -287,14 +289,14 @@ function formatTime(value) {
         </div>
         <dl v-if="paidOrder.kind === 'ticket'" class="checkout-facts receipt-facts">
           <div>
-            <dt>Cinema</dt>
+            <dt>{{ $t('text.cinema') }}</dt>
             <dd>{{ paidOrder.details.cinema }}<span class="receipt-address">{{ paidOrder.details.address }}, {{ paidOrder.details.city }}</span></dd>
           </div>
-          <div><dt>Date</dt><dd>{{ formatDate(paidOrder.details.startsAt) }}</dd></div>
-          <div><dt>Time</dt><dd>{{ formatTime(paidOrder.details.startsAt) }} · Hall {{ paidOrder.details.hallNumber }}</dd></div>
-          <div v-if="paidOrder.details.language"><dt>Language</dt><dd>{{ paidOrder.details.language }}</dd></div>
+          <div><dt>{{ $t('text.date') }}</dt><dd>{{ formatDate(paidOrder.details.startsAt) }}</dd></div>
+          <div><dt>{{ $t('text.time') }}</dt><dd>{{ formatTime(paidOrder.details.startsAt) }} {{ $t('text.hall-c2b72048') }} {{ paidOrder.details.hallNumber }}</dd></div>
+          <div v-if="paidOrder.details.language"><dt>{{ $t('text.language') }}</dt><dd>{{ paidOrder.details.language }}</dd></div>
           <div>
-            <dt>Seats</dt>
+            <dt>{{ $t('text.seats') }}</dt>
             <dd class="receipt-seats">
               <span v-for="seat in paidOrder.details.seatLabels ?? paidOrder.details.seats" :key="seat">{{ seat }}</span>
             </dd>
@@ -302,121 +304,121 @@ function formatTime(value) {
         </dl>
         <div class="receipt-payment">
           <div>
-            <span class="receipt-label">Total paid</span>
-            <span v-if="paidOrder.cardLastDigits" class="receipt-meta">Card •••• {{ paidOrder.cardLastDigits }}</span>
+            <span class="receipt-label">{{ $t('text.total-paid') }}</span>
+            <span v-if="paidOrder.cardLastDigits" class="receipt-meta">{{ $t('text.card-43617264') }} {{ paidOrder.cardLastDigits }}</span>
           </div>
           <strong>{{ receiptTotal }}</strong>
         </div>
       </section>
 
       <section class="checkout-total receipt-pass" aria-labelledby="receipt-pass-title">
-        <h2 id="receipt-pass-title">{{ paidOrder.kind === 'ticket' ? 'Your ticket' : 'Your voucher' }}</h2>
-        <QrCode :value="paidOrder.kind === 'ticket' ? getTicketUrl(paidOrder.code) : paidOrder.code" :size="158" role="img" aria-label="Order QR code" />
+        <h2 id="receipt-pass-title">{{ paidOrder.kind === 'ticket' ? $t('text.your-ticket') : $t('text.your-voucher') }}</h2>
+        <QrCode :value="paidOrder.kind === 'ticket' ? getTicketUrl(paidOrder.code) : paidOrder.code" :size="158" role="img" :aria-label="$t('text.order-qr-code')" />
         <code>{{ paidOrder.code }}</code>
-        <p v-if="paidOrder.receiptStatus === 'sent'" role="status">Receipt sent to {{ paidOrder.email }}.</p>
-        <p v-else role="status">The receipt could not be sent to {{ paidOrder.email }}. Your QR code is ready to use.</p>
-        <RouterLink :to="{ path: '/account', query: { new: paidOrder.code } }" class="continue-button">My tickets</RouterLink>
-        <RouterLink to="/" class="continue-button receipt-home-link">Back to main page</RouterLink>
+        <p v-if="paidOrder.receiptStatus === 'sent'" role="status">{{ $t('text.receipt-sent-to') }} {{ paidOrder.email }}.</p>
+        <p v-else role="status">{{ $t('text.the-receipt-could-not-be-sent-to') }} {{ paidOrder.email }}{{ $t('text.your-qr-code-is-ready-to-use') }}</p>
+        <RouterLink :to="{ path: '/account', query: { new: paidOrder.code } }" class="continue-button">{{ $t('text.my-tickets') }}</RouterLink>
+        <RouterLink to="/" class="continue-button receipt-home-link">{{ $t('text.back-to-main-page') }}</RouterLink>
       </section>
     </div>
   </div>
   <div v-else-if="cartCheckout || booking?.type === 'voucher' || (booking?.movie && booking?.screening)" class="checkout-page">
     <header class="checkout-header">
-      <button type="button" class="checkout-back" @click="returnToCinema">← Back to cinema</button>
-      <span class="section-label">{{ cartCheckout ? 'CART' : booking.type === 'voucher' ? 'VOUCHERS' : 'TICKETS' }}</span>
-      <h1>Checkout</h1>
-      <p>{{ cartCheckout ? 'Review all tickets in your cart before payment.' : booking.type === 'voucher' ? 'Review your voucher selection.' : 'Review your movie and seat selection.' }}</p>
+      <button type="button" class="checkout-back" @click="returnToCinema">{{ $t('text.back-to-cinema') }}</button>
+      <span class="section-label">{{ cartCheckout ? $t('text.cart-43415254') : booking.type === 'voucher' ? $t('text.vouchers-564f5543') : $t('text.tickets') }}</span>
+      <h1>{{ $t('text.checkout') }}</h1>
+      <p>{{ cartCheckout ? $t('text.review-all-tickets-in-your-cart-before-payment') : booking.type === 'voucher' ? $t('text.review-your-voucher-selection') : $t('text.review-your-movie-and-seat-selection') }}</p>
     </header>
 
     <section class="checkout-layout">
       <div class="checkout-details">
         <div class="checkout-title-row">
-          <span>{{ cartCheckout ? 'YOUR CART' : 'YOUR SELECTION' }}</span>
-          <span v-if="cartCheckout">{{ cartSeatCount }} {{ cartSeatCount === 1 ? 'ticket' : 'tickets' }}</span>
-          <span v-else-if="booking.type === 'voucher'">1 voucher</span>
-          <span v-else>{{ bookingSeatCount }} {{ bookingSeatCount === 1 ? 'ticket' : 'tickets' }}</span>
+          <span>{{ cartCheckout ? $t('text.your-cart') : $t('text.your-selection') }}</span>
+          <span v-if="cartCheckout">{{ cartSeatCount }} {{ cartSeatCount === 1 ? $t('text.ticket') : $t('text.tickets-7469636b') }}</span>
+          <span v-else-if="booking.type === 'voucher'">{{ $t('text.1-voucher') }}</span>
+          <span v-else>{{ bookingSeatCount }} {{ bookingSeatCount === 1 ? $t('text.ticket') : $t('text.tickets-7469636b') }}</span>
         </div>
         <template v-if="cartCheckout">
           <article v-for="item in ticketCart" :key="item.id" class="checkout-cart-item">
             <h2>{{ item.movie.title }}</h2>
-            <p class="checkout-genre">{{ item.screening.building }} · Hall {{ item.screening.hallNumber }} · {{ formatDate(item.screening.startsAt) }} · {{ formatTime(item.screening.startsAt) }}</p>
-            <p>Seats: {{ item.seats.map(describeBookingSeat).join(', ') }}</p>
+            <p class="checkout-genre">{{ item.screening.building }} {{ $t('text.hall-c2b72048') }} {{ item.screening.hallNumber }} · {{ formatDate(item.screening.startsAt) }} · {{ formatTime(item.screening.startsAt) }}</p>
+            <p>{{ $t('text.seats-53656174') }} {{ item.seats.map(describeBookingSeat).join(', ') }}</p>
             <strong>€{{ Number(item.totalPrice).toFixed(2) }}</strong>
           </article>
         </template>
         <template v-else-if="booking.type === 'voucher'">
           <h2>{{ booking.voucher.title }}</h2>
-          <p class="checkout-genre">Gift voucher</p>
+          <p class="checkout-genre">{{ $t('text.gift-voucher') }}</p>
           <p class="checkout-voucher-description">{{ booking.voucher.description }}</p>
         </template>
         <template v-else>
           <h2>{{ booking.movie.title }}</h2>
-          <p class="checkout-genre">{{ booking.movie.genre }} · {{ booking.movie.duration }} min</p>
+          <p class="checkout-genre">{{ booking.movie.genre }} · {{ booking.movie.duration }} {{ $t('text.min') }}</p>
         </template>
         <dl v-if="!cartCheckout && booking?.type !== 'voucher' && booking?.movie" class="checkout-facts">
-          <div><dt>Cinema</dt><dd>{{ booking.screening.building }}</dd></div>
-          <div><dt>Address</dt><dd>{{ booking.screening.address }}, {{ booking.screening.city }}</dd></div>
-          <div><dt>Date</dt><dd>{{ formatDate(booking.screening.startsAt) }}</dd></div>
-          <div><dt>Time</dt><dd>{{ formatTime(booking.screening.startsAt) }} · Hall {{ booking.screening.hallNumber }}</dd></div>
-          <div><dt>Seats</dt><dd>{{ booking.seats.map(describeBookingSeat).join(', ') }}</dd></div>
+          <div><dt>{{ $t('text.cinema') }}</dt><dd>{{ booking.screening.building }}</dd></div>
+          <div><dt>{{ $t('text.address-41646472') }}</dt><dd>{{ booking.screening.address }}, {{ booking.screening.city }}</dd></div>
+          <div><dt>{{ $t('text.date') }}</dt><dd>{{ formatDate(booking.screening.startsAt) }}</dd></div>
+          <div><dt>{{ $t('text.time') }}</dt><dd>{{ formatTime(booking.screening.startsAt) }} {{ $t('text.hall-c2b72048') }} {{ booking.screening.hallNumber }}</dd></div>
+          <div><dt>{{ $t('text.seats') }}</dt><dd>{{ booking.seats.map(describeBookingSeat).join(', ') }}</dd></div>
         </dl>
 
         <form id="payment-form" class="payment-form" novalidate @submit.prevent="pay">
-          <div class="checkout-title-row"><span>PAYMENT</span><span><i class="pi pi-lock" aria-hidden="true"></i> Secure test payment</span></div>
+          <div class="checkout-title-row"><span>{{ $t('text.payment') }}</span><span><i class="pi pi-lock" aria-hidden="true"></i> {{ $t('text.secure-test-payment') }}</span></div>
 
           <label class="pay-field">
-            <span>E-mail (your tickets will appear in My account)</span>
+            <span>{{ $t('text.e-mail-your-tickets-will-appear-in-my-account') }}</span>
             <input v-model="email" type="email" autocomplete="email" placeholder="you@example.com" :aria-invalid="touched && !!errors.email" />
             <small v-if="touched && errors.email">{{ errors.email }}</small>
           </label>
 
           <label class="pay-field">
-            <span :lang="receiptLocale">{{ receiptLanguages[receiptLocale].label }}</span>
+            <span>{{ $t('text.receipt-language') }}</span>
             <select v-model="receiptLocale" :disabled="paying">
               <option v-for="(language, code) in receiptLanguages" :key="code" :value="code" :lang="code">{{ language.name }}</option>
             </select>
           </label>
 
           <label class="pay-field">
-            <span>Name on card</span>
-            <input v-model="holder" type="text" autocomplete="cc-name" placeholder="JOHN SMITH" :aria-invalid="touched && !!errors.holder" />
+            <span>{{ $t('text.name-on-card') }}</span>
+            <input v-model="holder" type="text" autocomplete="cc-name" :placeholder="$t('text.john-smith')" :aria-invalid="touched && !!errors.holder" />
             <small v-if="touched && errors.holder">{{ errors.holder }}</small>
           </label>
 
           <label class="pay-field">
-            <span>Card number</span>
+            <span>{{ $t('text.card-number') }}</span>
             <input :value="cardNumber" type="text" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="23" :aria-invalid="touched && !!errors.cardNumber" @input="onCardNumberInput" />
             <small v-if="touched && errors.cardNumber">{{ errors.cardNumber }}</small>
           </label>
 
           <div class="pay-row">
             <label class="pay-field">
-              <span>Expiry date</span>
-              <input :value="expiry" type="text" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5" :aria-invalid="touched && !!errors.expiry" @input="onExpiryInput" />
+              <span>{{ $t('text.expiry-date') }}</span>
+              <input :value="expiry" type="text" inputmode="numeric" autocomplete="cc-exp" :placeholder="$t('text.mm-yy')" maxlength="5" :aria-invalid="touched && !!errors.expiry" @input="onExpiryInput" />
               <small v-if="touched && errors.expiry">{{ errors.expiry }}</small>
             </label>
             <label class="pay-field">
-              <span>Security code (CVC)</span>
+              <span>{{ $t('text.security-code-cvc') }}</span>
               <input :value="cvc" type="password" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" :aria-invalid="touched && !!errors.cvc" @input="onCvcInput" />
               <small v-if="touched && errors.cvc">{{ errors.cvc }}</small>
             </label>
           </div>
 
-          <p class="pay-note">Demo payment: any card works, no real money is charged and only the last 4 digits of the card are saved.</p>
+          <p class="pay-note">{{ $t('text.demo-payment-any-card-works-no-real-money-is-charged-and-only-th') }}</p>
           <p v-if="payError" class="pay-error" role="alert">{{ payError }}</p>
         </form>
       </div>
 
       <aside class="checkout-total">
-        <span class="checkout-total-label">TOTAL</span>
+        <span class="checkout-total-label">{{ $t('text.total') }}</span>
         <strong>€{{ cartCheckout ? cartTotal.toFixed(2) : Number(booking.type === 'voucher' ? booking.voucher.price : booking.totalPrice).toFixed(2) }}</strong>
-        <p v-if="cartCheckout">{{ cartSeatCount }} tickets across {{ ticketCart.length }} cart {{ ticketCart.length === 1 ? 'item' : 'items' }}</p>
-        <p v-else-if="booking.type === 'voucher'">Voucher total</p>
-        <p v-else>Standard €{{ Number(booking.screening.ticketPrice).toFixed(2) }}, VIP +€5, double seats charged for two.</p>
+        <p v-if="cartCheckout">{{ cartSeatCount }} {{ $t('text.tickets-across') }} {{ ticketCart.length }} {{ $t('text.cart') }} {{ ticketCart.length === 1 ? $t('text.item') : $t('text.items') }}</p>
+        <p v-else-if="booking.type === 'voucher'">{{ $t('text.voucher-total') }}</p>
+        <p v-else>{{ $t('text.standard-5374616e') }}{{ Number(booking.screening.ticketPrice).toFixed(2) }}{{ $t('text.vip-5-double-seats-charged-for-two') }}</p>
         <button type="submit" form="payment-form" class="continue-button" :disabled="paying">
-          {{ paying ? 'Processing…' : cartCheckout ? `Pay all €${cartTotal.toFixed(2)}` : `Pay €${Number(booking.type === 'voucher' ? booking.voucher.price : booking.totalPrice).toFixed(2)}` }}
+          {{ paying ? $t('text.processing') : cartCheckout ? $t('text.pay-all-value1', { value1: cartTotal.toFixed(2) }) : $t('text.pay-value1', { value1: Number(booking.type === 'voucher' ? booking.voucher.price : booking.totalPrice).toFixed(2) }) }}
         </button>
-        <button v-if="!cartCheckout && booking?.type !== 'voucher' && booking?.movie" type="button" class="checkout-add-to-cart" :disabled="paying" @click="addBookingToCart">Add to Cart</button>
+        <button v-if="!cartCheckout && booking?.type !== 'voucher' && booking?.movie" type="button" class="checkout-add-to-cart" :disabled="paying" @click="addBookingToCart">{{ $t('text.add-to-cart') }}</button>
       </aside>
     </section>
   </div>
