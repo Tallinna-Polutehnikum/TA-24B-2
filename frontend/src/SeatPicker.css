@@ -104,8 +104,8 @@
   top: 15px;
   left: 50%;
   transform: translateX(-50%);
-  color: #777;
-  font-size: 11px;
+  color: #6e6e6e;
+  font-size: 17px;
   letter-spacing: 0.2em;
 }
 .seats {

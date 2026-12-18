@@ -1451,6 +1451,11 @@ button.vouchers-button:focus-visible {
   background: var(--music-volume-thumb);
   box-shadow: 0 0 0 3px var(--music-volume-glow);
 }
+
+.modal-meta > div:nth-child(2) strong {
+  color: #fff;
+}
+
 .music-track-button {
   display: grid;
   place-items: center;

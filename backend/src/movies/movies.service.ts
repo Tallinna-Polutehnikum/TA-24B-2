@@ -592,6 +592,7 @@ export class MoviesService {
         title: movie.title,
         genre: movie.genre,
         duration: movie.duration,
+        releaseYear: movie.releaseYear,
         description: movie.description,
         seatTypes: movie.seatTypes ?? [],
         posterUrl: movie.posterUrl,

@@ -42,22 +42,7 @@ const topMovies = computed(() => movies.value
   .sort((a, b) => Number(b.rating?.score ?? 0) - Number(a.rating?.score ?? 0) || Number(b.rating?.voteCount ?? 0) - Number(a.rating?.voteCount ?? 0))
   .slice(0, 5));
 const classicMovies = computed(() => movies.value
-  .filter(movie => [
-    'Rain Man',
-    'Crime Patrol',
-    'Crime Patrol 2',
-    'Pokémon: the First Movie',
-  ].some(title => movie.title === title || movie.title.startsWith(`${title}:`)))
-  .concat(
-    movies.value
-      .filter(movie => ![
-        'Rain Man',
-        'Crime Patrol',
-        'Crime Patrol 2',
-        'Pokémon: the First Movie',
-      ].some(title => movie.title === title || movie.title.startsWith(`${title}:`)))
-      .slice(0, 1),
-  )
+  .filter(movie => Number(movie.releaseYear) >= 1970)
   .slice(0, 5));
 function filterMovieSearch(source) {
   if (!searchQuery.value.trim()) return source;
@@ -1090,7 +1075,7 @@ onUnmounted(() => {
                 <div class="movie-title-row">
                   <div class="movie-title-info">
                     <span class="movie-title">{{ movie.title }}</span>
-                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} min</span>
+                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} min<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span></span>
                   </div>
                   <div v-if="movie.rating" class="movie-title-rating">
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
@@ -1196,7 +1181,7 @@ onUnmounted(() => {
                 <div class="movie-title-row">
                   <div class="movie-title-info">
                     <span class="movie-title">{{ movie.title }}</span>
-                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} min</span>
+                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} min<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span></span>
                   </div>
                   <div v-if="movie.rating" class="movie-title-rating">
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
@@ -1241,7 +1226,7 @@ onUnmounted(() => {
                 <div class="movie-title-row">
                   <div class="movie-title-info">
                     <span class="movie-title">{{ movie.title }}</span>
-                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} min</span>
+                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} min<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span></span>
                   </div>
                   <div v-if="movie.rating" class="movie-title-rating">
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
@@ -1451,7 +1436,12 @@ onUnmounted(() => {
                       {{ Number(selectedMovie.rating.score).toFixed(1) }}/10
                       <small>{{ Number(selectedMovie.rating.voteCount).toLocaleString() }} votes</small>
                     </strong>
-                    <span v-else class="modal-empty">Not generated yet</span>
+                    <span v-else class="modal-empty">Unknown</span>
+                  </div>
+                  <div>
+                    <span>Release Date</span>
+                    <strong v-if="selectedMovie.releaseYear != null">{{ selectedMovie.releaseYear }}</strong>
+                    <span v-else class="modal-empty">Unknown</span>
                   </div>
                   <div>
                     <span>Creators</span>
@@ -1460,7 +1450,7 @@ onUnmounted(() => {
                         <strong>{{ creator.name }}</strong><small>{{ creator.role }}</small>
                       </div>
                     </div>
-                    <span v-else class="modal-empty">Not generated yet</span>
+                    <span v-else class="modal-empty">Unknown</span>
                   </div>
                 </div>
               </div>

@@ -20,7 +20,7 @@ const movieSearchQuery = ref('')
 const rows = 7
 const seatsPerRow = 10
 const vipSeats = 6
-const seatRows = [0, ...Array.from({ length: rows }, (_, index) => index + 1)]
+const seatRows = [...Array.from({ length: rows }, (_, index) => index + 1), 0]
 const posters = [poster1, poster2, poster3, poster4, poster5, poster6]
 const selectedMovie = ref(props.movie)
 const selectedCinema = ref('')
