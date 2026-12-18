@@ -305,3 +305,14 @@
 - Changed 'scripts' folder path in the project
 - Changed 'launchers' folder path in the project
 - Moved `update-log.md` file into the 'documentations' folder
+
+## 18.12 - 19.12.2026
+- Added release date in view and moved VIP positions to the last column
+- Syncronized release date to the classic movies from 1970 to 2005
+- Added new localisation files
+- Tested new scripts for running
+- Added new i18n extension for localisation
+- Added and linked 5 localisation files in 5 languages: Polish, Latvian, Russian, Estonian and English
+- Recompiled English language into json file
+- Completed Russian translation in 50%
+- Fixed seats in seat selection 
