@@ -2,12 +2,33 @@
 import './ClubApplication.css';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { submitClubApplication } from './services/api';
 
-const { t } = useI18n({ useScope: 'global' });
-const notice = ref('');
+const { t, locale } = useI18n({ useScope: 'global' });
+const applicationForm = ref(null);
+const errorMessage = ref('');
+const submitting = ref(false);
+const submitted = ref(false);
 
-function submitApplication() {
-  notice.value = t('text.message-under-construction');
+async function submitApplication() {
+  const formData = new FormData(applicationForm.value);
+  errorMessage.value = '';
+  submitting.value = true;
+
+  try {
+    await submitClubApplication({
+      fullName: String(formData.get('fullName') ?? '').trim(),
+      email: String(formData.get('email') ?? '').trim(),
+      cardType: formData.get('options') === 'option2' ? 'physical' : 'digital',
+      locale: locale.value === 'ru' ? 'ru' : 'en',
+    });
+    submitted.value = true;
+  } catch (error) {
+    console.error('Bradar Club application submission failed.', error);
+    errorMessage.value = t('text.bradar-club-application-error');
+  } finally {
+    submitting.value = false;
+  }
 }
 </script>
 
@@ -23,7 +44,7 @@ function submitApplication() {
       <p class="manual">{{ $t('text.apply-for-your-free-bradar-club-card-and-enjoy-more-from-every-v') }}</p>
     </header>
 
-    <form class="application-form" @submit.prevent="submitApplication">
+    <form v-if="!submitted" ref="applicationForm" class="application-form" @submit.prevent="submitApplication">
       <div class="application-form-heading">
         <div>
           <p class="application-step">{{ $t('text.your-info-details') }}</p>
@@ -50,7 +71,7 @@ function submitApplication() {
         </label>
       </div>
 
-      <p v-if="notice" class="application-notice" role="status">{{ notice }}</p>
+      <p v-if="errorMessage" class="application-notice application-notice-error" role="alert">{{ errorMessage }}</p>
 
       <fieldset class="application-card-options">
         <legend>{{ $t('text.choose-your-card') }}</legend>
@@ -79,8 +100,16 @@ function submitApplication() {
 
       <div class="application-form-footer">
         <p>{{ $t('text.free-to-join-more-perks-in-each-level') }}</p>
-        <button class="continue-button" type="submit">{{ $t('text.apply-for-membership') }} <span aria-hidden="true">→</span></button>
+        <button class="continue-button" type="submit" :disabled="submitting">
+          {{ submitting ? $t('text.bradar-club-application-submitting') : $t('text.apply-for-membership') }}
+          <span aria-hidden="true">→</span>
+        </button>
       </div>
     </form>
+
+    <div v-else class="application-success" role="status">
+      <i class="pi pi-check application-success-check" aria-hidden="true"></i>
+      <p>{{ $t('text.bradar-club-application-success') }}</p>
+    </div>
   </section>
 </template>

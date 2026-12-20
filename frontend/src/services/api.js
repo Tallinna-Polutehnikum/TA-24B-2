@@ -9,6 +9,15 @@ export function getAssetUrl(path) {
   return path?.startsWith('/uploads/') ? `${API_URL}${path}` : path;
 }
 
+export async function submitClubApplication(application) {
+  const response = await fetch(`${API_URL}/club-applications`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(application),
+  });
+  if (!response.ok) throw new Error('Could not submit the Bradar Club application');
+}
+
 export async function getMovies() {
   const response = await fetch(`${API_URL}/movies`);
   if (!response.ok) throw new Error('Could not load movies');

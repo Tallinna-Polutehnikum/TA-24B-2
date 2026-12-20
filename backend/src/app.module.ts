@@ -5,8 +5,9 @@ import { MoviesModule } from './movies/movies.module';
 import { BannersModule } from './banners/banners.module';
 import { VouchersModule } from './vouchers/vouchers.module';
 import { OrdersModule } from './orders/orders.module';
+import { ClubApplicationsModule } from './club-applications/club-applications.module';
 
 @Module({
-  imports: [MikroOrmModule.forRoot(mikroOrmConfig), MoviesModule, BannersModule, VouchersModule, OrdersModule]
+  imports: [MikroOrmModule.forRoot(mikroOrmConfig), MoviesModule, BannersModule, VouchersModule, OrdersModule, ClubApplicationsModule]
 })
 export class AppModule {}

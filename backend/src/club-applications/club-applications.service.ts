@@ -1,0 +1,122 @@
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { createTransport } from 'nodemailer';
+import { SubmitClubApplicationDto } from './dto/submit-club-application.dto';
+
+const confirmationCopy = {
+  en: {
+    subject: 'Thank you for applying to Bradar Club',
+    greeting: (name: string) => `Hello, ${name}!`,
+    message: 'Thank you for applying to Bradar Club. Your request will be reviewed within 2 to 15 minutes.',
+    name: 'Name',
+    email: 'Email',
+    cardType: 'Card type',
+    digitalCard: 'Digital card',
+    physicalCard: 'Physical card',
+  },
+  ru: {
+    subject: 'Спасибо за заявку в Bradar Club',
+    greeting: (name: string) => `Здравствуйте, ${name}!`,
+    message: 'Спасибо, что подали заявку на Bradar Club. Ваш запрос будет обработан в течение 2–15 минут.',
+    name: 'Имя',
+    email: 'Электронная почта',
+    cardType: 'Тип карты',
+    digitalCard: 'Цифровая карта',
+    physicalCard: 'Физическая карта',
+  },
+};
+
+function escapeHtml(text: string) {
+  const entities: Record<string, string> = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  };
+  return text.replace(/[&<>"']/g, character => entities[character]);
+}
+
+function getErrorReason(error: unknown) {
+  if (!(error instanceof Error)) return 'unknown error';
+  const code = 'code' in error ? String(error.code) : error.name;
+  return /^[A-Z0-9_]+$/.test(code) ? code : error.name;
+}
+
+@Injectable()
+export class ClubApplicationsService {
+  private readonly logger = new Logger(ClubApplicationsService.name);
+
+  async sendConfirmation(application: SubmitClubApplicationDto): Promise<void> {
+    const { SMTP_URL, RECEIPT_FROM } = process.env;
+    const missingSettings = Object.entries({ SMTP_URL, RECEIPT_FROM })
+      .filter(([, value]) => !value?.trim())
+      .map(([name]) => name);
+
+    if (missingSettings.length) {
+      this.logger.warn(`Club application email unavailable. Missing settings: ${missingSettings.join(', ')}`);
+      throw new ServiceUnavailableException('Club application email is not configured.');
+    }
+
+    const copy = confirmationCopy[application.locale];
+    const name = application.fullName.trim();
+    const greeting = copy.greeting(name);
+    const details = [
+      [copy.name, name],
+      [copy.email, application.email],
+      [copy.cardType, application.cardType === 'digital' ? copy.digitalCard : copy.physicalCard],
+    ];
+    const detailRows = details.map(([label, value]) => `
+      <tr>
+        <th scope="row" style="padding:8px 12px 8px 0;text-align:left;color:#525d70;font-size:14px;font-weight:normal;border-bottom:1px solid #e8edf5">${escapeHtml(label)}</th>
+        <td style="padding:8px 0;text-align:right;font-size:14px;overflow-wrap:anywhere;border-bottom:1px solid #e8edf5">${escapeHtml(value)}</td>
+      </tr>`).join('');
+    const transport = createTransport({
+      url: SMTP_URL,
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 10000,
+    });
+
+    let accepted = false;
+    try {
+      const result = await transport.sendMail({
+        from: { name: 'Bradar Cinema', address: RECEIPT_FROM },
+        to: { name, address: application.email },
+        subject: copy.subject,
+        text: `${greeting}\n\n${details.map(([label, value]) => `${label}: ${value}`).join('\n')}\n\n${copy.message}`,
+        html: `
+          <!doctype html>
+          <html lang="${application.locale}">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+          <body style="margin:0;background:#eef2f8;color:#182238;font-family:Arial,sans-serif">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f8">
+              <tr><td align="center" style="padding:20px 10px">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border:1px solid #dce4ef;border-radius:14px">
+                  <tr><td style="padding:24px;background:#152346;color:#fff;border-radius:14px 14px 0 0">
+                    <p style="margin:0;font-size:19px;font-weight:bold">Bradar Club</p>
+                  </td></tr>
+                  <tr><td style="padding:24px">
+                    <p style="margin:0 0 16px;font-size:16px">${escapeHtml(greeting)}</p>
+                    <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:20px">${detailRows}</table>
+                    <p style="margin:0;font-size:16px;line-height:1.6">${copy.message}</p>
+                  </td></tr>
+                </table>
+              </td></tr>
+            </table>
+          </body>
+          </html>`,
+      });
+      accepted = result.accepted.length > 0;
+    } catch (error) {
+      this.logger.error(`Club application email delivery failed (${getErrorReason(error)}).`);
+      throw new ServiceUnavailableException('Could not send the club application confirmation email.');
+    } finally {
+      transport.close();
+    }
+
+    if (!accepted) {
+      this.logger.warn('SMTP server did not accept the club application confirmation email.');
+      throw new ServiceUnavailableException('Could not send the club application confirmation email.');
+    }
+  }
+}
