@@ -24,6 +24,14 @@ import menuMusic2 from './assets/music/menu2.mp3';
 import logoMusic from './assets/music/logo2.mp3';
 import oldLogoMusic from './assets/music/logo.mp3';
 const { locale, t } = useI18n({ useScope: 'global' });
+const languages = [
+  { code: 'en', short: 'Eng', nameKey: 'text.english' },
+  { code: 'et', short: 'Est', nameKey: 'text.eesti' },
+  { code: 'ru', short: 'Рус', name: 'Русский' },
+  { code: 'pl', short: 'Pol', nameKey: 'text.polski' },
+  { code: 'lv', short: 'Lat', nameKey: 'text.latviesu' },
+];
+
 watch(locale, language => {
   document.documentElement.lang = language;
   localStorage.setItem('bradar-locale', language);
@@ -128,8 +136,10 @@ const introEnabled = ref(localStorage.getItem('bradar-intro-enabled') !== 'false
 const logoStyle = ref('new');
 const menuAudio = ref(null);
 const menuTracks = [menuMusic, menuMusic2];
-const menuTrackIndex = ref(0);
-const menuVolume = ref(0.3);
+const savedMenuTrackIndex = Number(localStorage.getItem('bradar-menu-track') ?? '0');
+const menuTrackIndex = ref(Number.isInteger(savedMenuTrackIndex) && savedMenuTrackIndex >= 0 && savedMenuTrackIndex < menuTracks.length ? savedMenuTrackIndex : 0);
+const savedMenuVolume = Number(localStorage.getItem('bradar-menu-volume') || '0.3');
+const menuVolume = ref(Number.isFinite(savedMenuVolume) && savedMenuVolume >= 0 && savedMenuVolume <= 1 ? savedMenuVolume : 0.3);
 const logoAudio = ref(null);
 const musicEnabled = ref(false);
 const musicAutoplayEnabled = ref(true);
@@ -236,14 +246,15 @@ function toggleMenuMusic() {
 
 function setMenuVolume(event) {
   menuVolume.value = Number(event.target.value);
+  localStorage.setItem('bradar-menu-volume', String(menuVolume.value));
   if (menuAudio.value) menuAudio.value.volume = menuVolume.value;
 }
 
-function switchMenuTrack(direction) {
-  const audio = menuAudio.value;
-  if (!audio) return;
+async function switchMenuTrack(direction) {
+  if (!menuAudio.value) return;
   menuTrackIndex.value = (menuTrackIndex.value + direction + menuTracks.length) % menuTracks.length;
-  audio.src = menuTracks[menuTrackIndex.value];
+  localStorage.setItem('bradar-menu-track', String(menuTrackIndex.value));
+  await nextTick();
   void startMenuMusic();
 }
 
@@ -867,7 +878,7 @@ onUnmounted(() => {
 <template>
   <div class="page" id="bradarcinema.ee">
     <audio ref="logoAudio" class="site-audio" :src="logoStyle === 'old' ? oldLogoMusic : logoMusic" preload="auto" aria-hidden="true"></audio>
-    <audio ref="menuAudio" class="site-audio" :src="menuMusic" loop preload="auto" aria-hidden="true"></audio>
+    <audio ref="menuAudio" class="site-audio" :src="menuTracks[menuTrackIndex]" loop preload="auto" aria-hidden="true"></audio>
     <div class="site-content" :class="{ 'site-content-visible': siteContentVisible, 'site-content-legacy-intro': introVisible && logoStyle === 'old' }" :inert="introVisible" :aria-hidden="introVisible">
     <header v-if="activePageName !== 'ticketCheck'" class="topbar">
       <div class="brand">
@@ -967,16 +978,20 @@ onUnmounted(() => {
           >
             <i class="pi pi-cog" aria-hidden="true"></i>
           </button>
-          <button class="theme-toggle" type="button" :aria-label="theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'" @click="setTheme(theme === 'dark' ? 'light' : 'dark')">
+          <button class="theme-toggle" type="button" :aria-label="`${$t(theme === 'dark' ? 'text.light' : 'text.dark')} ${$t('text.mode')}`" @click="setTheme(theme === 'dark' ? 'light' : 'dark')">
             <i :class="theme === 'dark' ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></i>
-            {{ theme === 'dark' ? $t('text.light') : $t('text.dark') }} {{ $t('text.mode') }}
           </button>
-          <select v-model="locale" class="language-select" :aria-label="$t('text.select-language')">
-            <option value="en">{{ $t('text.english') }}</option>
-            <option value="et">{{ $t('text.eesti') }}</option>
-            <option value="ru">Русский</option>
-            <option value="pl">{{ $t('text.polski') }}</option>
-            <option value="lv">{{ $t('text.latviesu') }}</option>
+          <select
+            v-for="variant in ['full', 'compact']"
+            :key="variant"
+            v-model="locale"
+            class="language-select"
+            :class="`language-select-${variant}`"
+            :aria-label="$t('text.select-language')"
+          >
+            <option v-for="language in languages" :key="language.code" :value="language.code">
+              {{ variant === 'compact' ? language.short : (language.name ?? $t(language.nameKey)) }}
+            </option>
           </select>
         </div>
         <span v-if="musicError" class="sr-only" role="status">{{ musicError }}</span>

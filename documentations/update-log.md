@@ -325,3 +325,4 @@
 - Added new page for the Application Form and thankful message for people, who is forming a card
 - Added age rating and remade migration for faker generation and age rating
 - Made some graphical changes  
+- Changed header flexability with some icons changes

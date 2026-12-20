@@ -229,7 +229,7 @@ a {
 .brand {
   display:grid;
   width:100%;
-  grid-template-columns:minmax(0, 1fr) clamp(220px, calc(100% - 960px), 440px) minmax(0, 1fr);
+  grid-template-columns:minmax(0, 1fr) clamp(220px, calc(100% - 960px), 440px) max-content;
   align-items:center;
   gap:10px 24px;
 }
@@ -1383,7 +1383,6 @@ button.vouchers-button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  flex-wrap: wrap;
   gap: 10px;
 }
 .music-panel {
@@ -1476,7 +1475,8 @@ button.vouchers-button:focus-visible {
 .music-track-button:hover {
   background: #333;
 }
-.music-toggle {
+.music-toggle,
+.theme-toggle {
   display: grid;
   place-items: center;
   width: 40px;
@@ -1517,18 +1517,6 @@ button.vouchers-button:focus-visible {
   font-weight: 700;
   line-height: 1;
 }
-.theme-toggle {
-  position: static;
-  border: 1px solid #555;
-  border-radius: 24px;
-  padding: 9px 15px;
-  height:40px;
-  box-sizing:border-box;
-  color: #fff;
-  background: #222;
-  cursor: pointer;
-  white-space: nowrap;
-}
 .language-select {
   height: 40px;
   box-sizing: border-box;
@@ -1539,6 +1527,18 @@ button.vouchers-button:focus-visible {
   color: #fff;
   font: inherit;
   cursor: pointer;
+}
+.language-select-compact {
+  display: none;
+  padding-inline: 8px;
+}
+@media (max-width: 1280px) {
+  .language-select-full {
+    display: none;
+  }
+  .language-select-compact {
+    display: block;
+  }
 }
 .banner-controls {
   position: absolute;
@@ -1604,7 +1604,25 @@ button.vouchers-button:focus-visible {
     padding:12px 20px;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
+  .brand {
+    grid-template-columns:minmax(0, 1fr) max-content;
+    gap:10px 16px;
+  }
+  .header-search {
+    grid-column:1;
+    grid-row:2;
+  }
+  .header-controls {
+    grid-column:2;
+    grid-row:2;
+  }
+  .logo-actions {
+    grid-column:1 / -1;
+    grid-row:3;
+  }
+}
+@media (max-width: 800px) {
   .brand {
     grid-template-columns:minmax(0, 1fr);
     gap:10px;
@@ -1620,8 +1638,10 @@ button.vouchers-button:focus-visible {
     grid-row:2;
     justify-self:start;
     justify-content:flex-start;
+    flex-wrap:wrap;
   }
   .logo-actions {
+    grid-column:1;
     grid-row:4;
   }
 }
@@ -1631,10 +1651,6 @@ button.vouchers-button:focus-visible {
 @media(max-width:430px) {
   .logo {
     font-size:16px;
-  }
-  .theme-toggle {
-    padding:6px 8px;
-    font-size:12px;
   }
   .language-select {
     padding: 6px 8px;
@@ -2104,12 +2120,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     justify-self: start;
     align-self: start;
     width: 100%;
-    flex-wrap: wrap;
     gap: 6px;
-  }
-  .theme-toggle {
-    padding: 6px 10px;
-    font-size: 12px;
   }
   .header-search {
     grid-column: 1 / -1;
