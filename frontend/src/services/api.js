@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:3000`;
+const API_URL = import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:${import.meta.env.VITE_API_PORT || 3000}`;
 const TICKET_BASE_URL = import.meta.env.VITE_TICKET_BASE_URL || window.location.origin;
 
 export function getTicketUrl(code) {

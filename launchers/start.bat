@@ -131,7 +131,8 @@ if errorlevel 1 exit /b 1
 
 echo.
 echo Site: http://localhost:%PORT%/
-echo API:  http://localhost:3000/
+set /p API_PORT=<.bc-runtime\api-port
+echo API:  http://localhost:%API_PORT%/
 echo To stop both servers and Docker, run "bc stop" in another terminal.
 start "" "http://localhost:%PORT%/"
 
@@ -145,7 +146,7 @@ exit /b 0
 
 :wait_for_backend
 echo Waiting for the backend to finish initializing...
-powershell -NoProfile -Command "$deadline = (Get-Date).AddMinutes(5); do { try { $response = Invoke-WebRequest -UseBasicParsing -Uri 'http://localhost:3000/movies' -TimeoutSec 10; if ($response.StatusCode -eq 200) { Write-Host 'Backend is ready.'; exit 0 } } catch { }; Start-Sleep -Seconds 2 } while ((Get-Date) -lt $deadline); Write-Error 'Backend did not become ready within 5 minutes. Frontend was not started.'; exit 1"
+powershell -NoProfile -Command "$deadline = (Get-Date).AddMinutes(5); do { $port = Get-Content -Raw '.bc-runtime/api-port' -ErrorAction SilentlyContinue; if ($port) { $port = $port.Trim(); try { $response = Invoke-WebRequest -UseBasicParsing -Uri ('http://localhost:' + $port + '/movies') -TimeoutSec 10; if ($response.StatusCode -eq 200) { Write-Host 'Backend is ready.'; exit 0 } } catch { } }; Start-Sleep -Seconds 2 } while ((Get-Date) -lt $deadline); Write-Error 'Backend did not become ready within 5 minutes. Frontend was not started.'; exit 1"
 exit /b %errorlevel%
 
 :wait_for_frontend

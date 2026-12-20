@@ -47,7 +47,9 @@ wait_for_backend() {
   local start_time
   start_time="$(date +%s)"
   while (( $(date +%s) - start_time < 300 )); do
-    if curl --fail --silent --output /dev/null --max-time 10 http://localhost:3000/movies; then
+    local api_port
+    api_port="$(cat .bc-runtime/api-port 2>/dev/null || true)"
+    if [[ -n "$api_port" ]] && curl --fail --silent --output /dev/null --max-time 10 "http://localhost:$api_port/movies"; then
       echo "Backend is ready."
       return 0
     fi
@@ -109,12 +111,13 @@ if [[ "$MODE" == "Developer Mode" ]]; then
 
   launch_terminal "node scripts/service.js backend dev" >/dev/null
   wait_for_backend
+  API_PORT="$(cat .bc-runtime/api-port)"
   launch_terminal "node scripts/service.js frontend dev" >/dev/null
   wait_for_frontend 5173
   open_site "http://localhost:5173/"
 
   echo "Developer Mode: http://localhost:5173/"
-  echo "API: http://localhost:3000"
+  echo "API: http://localhost:$API_PORT"
   exit 0
 fi
 
@@ -126,9 +129,10 @@ docker compose up -d --wait --wait-timeout 120
 
 launch_terminal "node scripts/service.js backend build" >/dev/null
 wait_for_backend
+API_PORT="$(cat .bc-runtime/api-port)"
 launch_terminal "node scripts/service.js frontend build" >/dev/null
 wait_for_frontend 4173
 open_site "http://localhost:4173/"
 
 echo "Main page: http://localhost:4173/"
-echo "API: http://localhost:3000"
+echo "API: http://localhost:$API_PORT"

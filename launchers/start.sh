@@ -77,7 +77,8 @@ wait_for_backend() {
   printf '%s\n' "Waiting for the backend to finish initializing..."
   start_time=$(date +%s)
   while [ "$(( $(date +%s) - start_time ))" -lt 300 ]; do
-    if curl --fail --silent --output /dev/null --max-time 10 http://localhost:3000/movies; then
+    api_port=$(cat .bc-runtime/api-port 2>/dev/null || true)
+    if [ -n "$api_port" ] && curl --fail --silent --output /dev/null --max-time 10 "http://localhost:$api_port/movies"; then
       printf '%s\n' "Backend is ready."
       return 0
     fi
@@ -148,10 +149,11 @@ case "$MODE" in
     docker compose up -d --wait --wait-timeout 120
     launch_terminal "Backend - Development" "$PROJECT_DIR" node scripts/service.js backend dev
     wait_for_backend
+    API_PORT=$(cat .bc-runtime/api-port)
     launch_terminal "Frontend - Development" "$PROJECT_DIR" node scripts/service.js frontend dev
     wait_for_frontend 5173
     open_site "http://localhost:5173/"
-    printf '%s\n' "Developer Mode: http://localhost:5173/" "API: http://localhost:3000"
+    printf '%s\n' "Developer Mode: http://localhost:5173/" "API: http://localhost:$API_PORT"
     ;;
   "Build Mode")
     printf '%s\n' "Starting Site in Build Mode..." \
@@ -160,10 +162,11 @@ case "$MODE" in
     docker compose up -d --wait --wait-timeout 120
     launch_terminal "Backend - Production" "$PROJECT_DIR" node scripts/service.js backend build
     wait_for_backend
+    API_PORT=$(cat .bc-runtime/api-port)
     launch_terminal "Frontend - Preview" "$PROJECT_DIR" node scripts/service.js frontend build
     wait_for_frontend 4173
     open_site "http://localhost:4173/"
-    printf '%s\n' "Main page: http://localhost:4173/" "API: http://localhost:3000"
+    printf '%s\n' "Main page: http://localhost:4173/" "API: http://localhost:$API_PORT"
     ;;
   *)
     printf 'Unexpected launcher mode: %s\n' "$MODE" >&2

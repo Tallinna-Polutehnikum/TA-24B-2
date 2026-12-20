@@ -19,7 +19,7 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 - Faker
 
 ## What already works
-- NestJS backend starts on port 3000.
+- NestJS backend prefers port 3000 and automatically falls back to port 3100 if 3000 is unavailable.
 - MySQL runs with Docker Compose.
 - MikroORM connects to MySQL and creates and uses the `movie` table.
 - The backend seeds six built-in movies and three built-in banners for the main page.
