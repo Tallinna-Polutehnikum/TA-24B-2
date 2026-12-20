@@ -15,6 +15,7 @@ async function baselineDatabase() {
       onMetadata(meta) {
         if (meta.className === 'Movie') {
           meta.removeProperty('releaseYear');
+          meta.removeProperty('ageRating');
           meta.removeProperty('rentalEndsAt');
         }
       },

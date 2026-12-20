@@ -1456,6 +1456,10 @@ button.vouchers-button:focus-visible {
   color: #fff;
 }
 
+.modal-meta > div:nth-child(3) strong {
+  color: #fff;
+}
+
 .music-track-button {
   display: grid;
   place-items: center;

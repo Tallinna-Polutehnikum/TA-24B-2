@@ -380,6 +380,7 @@ function startMovieCreate() {
     genre: '',
     duration: 90,
     releaseYear: new Date().getFullYear(),
+    ageRating: '',
     description: '',
     posterUrl: '',
     bannerUrl: '',
@@ -415,6 +416,7 @@ function startMovieEdit(movie) {
     genre: movie.genre,
     duration: movie.duration,
     releaseYear: movie.releaseYear ?? '',
+    ageRating: movie.ageRating ?? '',
     description: movie.description ?? '',
     posterUrl: movie.posterUrl ?? '',
     bannerUrl: movie.bannerUrl ?? '',
@@ -502,6 +504,7 @@ async function saveMovieChanges() {
       genre: form.genre,
       duration: Number(form.duration),
       releaseYear: form.releaseYear === '' ? undefined : Number(form.releaseYear),
+      ageRating: form.ageRating.trim() === '' ? null : form.ageRating.trim(),
       description: form.description,
       posterUrl: form.posterUrl,
       bannerUrl: form.bannerUrl,
@@ -1089,7 +1092,7 @@ onUnmounted(() => {
                 <div class="movie-title-row">
                   <div class="movie-title-info">
                     <span class="movie-title">{{ movie.title }}</span>
-                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} {{ $t('text.min') }}<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span></span>
+                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} {{ $t('text.min') }}<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span><span v-if="movie.ageRating"> · {{ movie.ageRating }}</span></span>
                   </div>
                   <div v-if="movie.rating" class="movie-title-rating">
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
@@ -1195,7 +1198,7 @@ onUnmounted(() => {
                 <div class="movie-title-row">
                   <div class="movie-title-info">
                     <span class="movie-title">{{ movie.title }}</span>
-                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} {{ $t('text.min') }}<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span></span>
+                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} {{ $t('text.min') }}<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span><span v-if="movie.ageRating"> · {{ movie.ageRating }}</span></span>
                   </div>
                   <div v-if="movie.rating" class="movie-title-rating">
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
@@ -1240,7 +1243,7 @@ onUnmounted(() => {
                 <div class="movie-title-row">
                   <div class="movie-title-info">
                     <span class="movie-title">{{ movie.title }}</span>
-                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} {{ $t('text.min') }}<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span></span>
+                    <span class="movie-title-meta">{{ movie.genre }} · {{ movie.duration }} {{ $t('text.min') }}<span v-if="movie.releaseYear != null"> · {{ movie.releaseYear }}</span><span v-if="movie.ageRating"> · {{ movie.ageRating }}</span></span>
                   </div>
                   <div v-if="movie.rating" class="movie-title-rating">
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
@@ -1343,6 +1346,7 @@ onUnmounted(() => {
               <label>{{ $t('text.genre') }}<input v-model="movieForm.genre" required maxlength="80" /></label>
               <label>{{ $t('text.duration-minutes') }}<input v-model.number="movieForm.duration" type="number" min="1" step="1" required /></label>
               <label>{{ $t('text.release-year') }}<input v-model.number="movieForm.releaseYear" type="number" min="1888" max="2200" /></label>
+              <label>{{ $t('text.age-rating') }}<input v-model="movieForm.ageRating" maxlength="32" placeholder="7+ / 16+" /></label>
               <label>{{ $t('text.poster-url') }}<input v-model="movieForm.posterUrl" maxlength="500" /></label>
               <div class="poster-upload edit-full-width">
                 <span>{{ $t('text.poster-image') }}</span>
@@ -1455,6 +1459,11 @@ onUnmounted(() => {
                   <div>
                     <span>{{ $t('text.release-date') }}</span>
                     <strong v-if="selectedMovie.releaseYear != null">{{ selectedMovie.releaseYear }}</strong>
+                    <span v-else class="modal-empty">{{ $t('text.unknown') }}</span>
+                  </div>
+                  <div>
+                    <span>{{ $t('text.age-rating') }}</span>
+                    <strong v-if="selectedMovie.ageRating">{{ selectedMovie.ageRating }}</strong>
                     <span v-else class="modal-empty">{{ $t('text.unknown') }}</span>
                   </div>
                   <div>

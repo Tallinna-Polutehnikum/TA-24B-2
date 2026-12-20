@@ -55,6 +55,11 @@ export class CreateMovieDto {
   @Max(2200)
   releaseYear?: number;
 
+  @ValidateIf((_object, value) => value !== undefined && value !== null)
+  @IsString()
+  @MaxLength(32)
+  ageRating?: string | null;
+
   @ValidateIf((_object, value) => value !== undefined)
   @IsString()
   @Matches(/\S/)

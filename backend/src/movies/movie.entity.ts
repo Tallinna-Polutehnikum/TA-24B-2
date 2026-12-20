@@ -43,6 +43,9 @@ export class Movie {
   @Property({ type: 'integer', nullable: true })
   releaseYear?: number | null;
 
+  @Property({ nullable: true, length: 32 })
+  ageRating?: string | null;
+
   @Property({ nullable: true, length: 500 })
   posterUrl?: string;
 

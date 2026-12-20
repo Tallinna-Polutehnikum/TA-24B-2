@@ -169,6 +169,8 @@ export class MoviesService {
         em.assign(existingMovie, data);
         existingMovie.active = true;
         moviesToSeedRelatedData.push(existingMovie);
+      } else if (!existingMovie.ageRating) {
+        existingMovie.ageRating = data.ageRating;
       }
     }
 
@@ -431,6 +433,7 @@ export class MoviesService {
       genre: overrides.genre ?? this.pickDifferent(movieGenres, previous?.genre),
       duration: overrides.duration ?? this.pickDifferent(durations, previous?.duration),
       releaseYear: overrides.releaseYear ?? faker.number.int({ min: 1980, max: 2026 }),
+      ageRating: overrides.ageRating ?? faker.helpers.arrayElement(['0+', '3+', '7+', '12+', '16+', '18+']),
       description: overrides.description ?? description,
       posterUrl: overrides.posterUrl ?? `https://picsum.photos/seed/${randomUUID()}/600/900`,
       bannerUrl: overrides.bannerUrl ?? `https://picsum.photos/seed/${randomUUID()}/1600/600`,
@@ -593,6 +596,7 @@ export class MoviesService {
         genre: movie.genre,
         duration: movie.duration,
         releaseYear: movie.releaseYear,
+        ageRating: movie.ageRating,
         description: movie.description,
         seatTypes: movie.seatTypes ?? [],
         posterUrl: movie.posterUrl,

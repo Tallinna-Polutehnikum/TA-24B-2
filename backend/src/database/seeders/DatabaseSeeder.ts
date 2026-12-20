@@ -15,6 +15,7 @@ export class DatabaseSeeder extends Seeder {
       } else {
         if (existingMovie.trailerUrl == null && data.trailerUrl) existingMovie.trailerUrl = data.trailerUrl;
         if (existingMovie.releaseYear == null) existingMovie.releaseYear = data.releaseYear;
+        if (existingMovie.ageRating == null && 'ageRating' in data) existingMovie.ageRating = data.ageRating;
       }
     }
 
