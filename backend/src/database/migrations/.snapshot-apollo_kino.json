@@ -397,6 +397,22 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "seat_types": {
+          "name": "seat_types",
+          "type": "json",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "duration": {
           "name": "duration",
           "type": "int",
@@ -412,6 +428,38 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "integer"
+        },
+        "release_year": {
+          "name": "release_year",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "age_rating": {
+          "name": "age_rating",
+          "type": "varchar(32)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 32,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "string"
         },
         "poster_url": {
           "name": "poster_url",
@@ -445,21 +493,21 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "active": {
-          "name": "active",
-          "type": "tinyint(1)",
+        "trailer_url": {
+          "name": "trailer_url",
+          "type": "varchar(500)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "unique": false,
-          "length": null,
-          "precision": 3,
-          "scale": 0,
-          "default": "true",
+          "length": 500,
+          "precision": null,
+          "scale": null,
+          "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "boolean"
+          "mappedType": "string"
         },
         "seed_key": {
           "name": "seed_key",
@@ -477,38 +525,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "trailer_url": {
-          "name": "trailer_url",
-          "type": "varchar(500)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 500,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "release_year": {
-          "name": "release_year",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": 10,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
         "rental_ends_at": {
           "name": "rental_ends_at",
           "type": "datetime",
@@ -517,7 +533,7 @@
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": 0,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
@@ -525,21 +541,21 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
-        "seat_types": {
-          "name": "seat_types",
-          "type": "json",
+        "active": {
+          "name": "active",
+          "type": "tinyint(1)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": true,
+          "nullable": false,
           "unique": false,
-          "length": null,
+          "length": 1,
           "precision": null,
           "scale": null,
-          "default": null,
+          "default": "true",
           "comment": null,
           "enumItems": [],
-          "mappedType": "json"
+          "mappedType": "boolean"
         }
       },
       "name": "movie",
@@ -1227,7 +1243,7 @@
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": 0,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,

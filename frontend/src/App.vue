@@ -869,7 +869,7 @@ onUnmounted(() => {
     <audio ref="logoAudio" class="site-audio" :src="logoStyle === 'old' ? oldLogoMusic : logoMusic" preload="auto" aria-hidden="true"></audio>
     <audio ref="menuAudio" class="site-audio" :src="menuMusic" loop preload="auto" aria-hidden="true"></audio>
     <div class="site-content" :class="{ 'site-content-visible': siteContentVisible, 'site-content-legacy-intro': introVisible && logoStyle === 'old' }" :inert="introVisible" :aria-hidden="introVisible">
-    <header v-if="activePageName !== 'ticketCheck'" class="topbar" :class="{ 'topbar-music-playing': musicEnabled }">
+    <header v-if="activePageName !== 'ticketCheck'" class="topbar">
       <div class="brand">
         <a href="/" class="logo" :aria-label="$t('text.go-to-main-screen')" @click.prevent="goHome">{{ $t('text.bradar') }} <span>{{ $t('text.cinema-43494e45') }}</span></a>
         <div v-if="showHeaderSearch" class="header-search">
