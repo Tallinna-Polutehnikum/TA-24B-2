@@ -73,6 +73,7 @@
   background: #141414;
   border: 1px solid #292929;
 }
+
 .session-info span {
   display: block;
   margin-bottom: 8px;
@@ -510,14 +511,16 @@
   color: #999;
 }
 .showtime-list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 .showtime-button {
   display: grid;
   gap: 5px;
-  min-width: 150px;
+  width: 75%;
+  min-width: 130px;
+  justify-self: center;
   padding: 12px 14px;
   border: 1px solid #333;
   border-radius: 8px;
@@ -526,15 +529,28 @@
   text-align: left;
   cursor: pointer;
 }
+
+.showtime-button .price-text {
+  color: #fff;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 16px;
+}
+
 .showtime-button.prime-time:not(.active) {
   border-color: #a77920;
   background: #20180e;
 }
+
+.booking-section .showtime-button.active.prime-time {
+  background-color: #442f03;
+}
+
 .showtime-time-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  font-size: 30px;
 }
 .showtime-prime-time {
   display: inline-flex;
@@ -555,11 +571,12 @@
 }
 .showtime-button span {
   color: #999;
-  font-size: 12px;
+  font-size: 15px;
+  text-align: right;
 }
 .showtime-button b {
-  color: #aaa;
-  font-size: 13px;
+  color: #eeeeee;
+  font-size: 16px;
 }
 .showtime-button:hover,
 .showtime-button.active {
@@ -779,7 +796,7 @@
   }
   .showtime-list {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
   .showtime-button {
     min-width: 0;

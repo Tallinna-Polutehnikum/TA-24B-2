@@ -525,7 +525,7 @@ watch(() => selectedScreening.value?.id, () => {
               </span>
             </div>
             <span>{{ $t('text.hall') }} {{ screening.hallNumber }} · {{ screening.language }}</span>
-            <b>€{{ Number(screening.ticketPrice).toFixed(2) }}</b>
+            <b><span class="price-text">Price:</span> {{ Number(screening.ticketPrice).toFixed(2) }}€</b>
           </button>
         </div>
         <p v-if="loadingScreenings" class="booking-empty">{{ $t('text.loading-screenings') }}</p>

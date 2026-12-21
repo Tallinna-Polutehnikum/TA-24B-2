@@ -319,10 +319,16 @@
 
 ## 20.12.2026
 - Added a full supported port range for other system. The stock port is 3000, but if your port range on your PC is 2775 to 3095, it automatically turns it to 3100 or higher
-- Fully completed Russian tranlation in 100% (only movie database is in English)
-- Corrected grammatical error for Russian translation and English Translation
+- Fully completed Russian translation in 100% (only movie database is in English)
+- Corrected grammatical errors for Russian translation and English Translation
 - Added to the Bradar Club page a fully functional Application Form that now can send to E-mail an information that the Card is preparing
 - Added new page for the Application Form and thankful message for people, who is forming a card
 - Added age rating and remade migration for faker generation and age rating
 - Made some graphical changes  
 - Changed header flexability with some icons changes
+
+## 21.12.2026
+- Fully completed Latvian translation in 100%
+- Corrected grammatical errors for Latvian translated pages
+- Added primetime screenings and upgraded database for the primetime lists
+- Changed screening design for every screening window
