@@ -26,6 +26,7 @@ interface ValidatedMovieChanges {
 @Injectable()
 export class MoviesService {
   private readonly logger = new Logger(MoviesService.name);
+  private primeTimeScreeningsEnsured = false;
 
   constructor(private readonly em: EntityManager) {}
   
@@ -52,6 +53,11 @@ export class MoviesService {
         { orderBy: { id: 'ASC' } },
       );
       if (movies.length === 0) return;
+
+      if (!this.primeTimeScreeningsEnsured) {
+        await MovieSeedData.ensurePrimeTimeScreenings(em, movies, now);
+        this.primeTimeScreeningsEnsured = true;
+      }
 
       const lastScreenings = await em.createQueryBuilder(Screening)
         .select(['movie', raw('max(starts_at) as last_start')])

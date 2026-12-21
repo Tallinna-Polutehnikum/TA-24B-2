@@ -92,6 +92,12 @@ function getDateKey(value) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
 }
 
+function isPrimeTime(screening) {
+  const date = new Date(screening.startsAt)
+  const minutes = date.getHours() * 60 + date.getMinutes()
+  return minutes >= 18 * 60 && minutes <= 22 * 60
+}
+
 const dates = computed(() => [...new Set(cinemaScreenings.value.map(screening => getDateKey(screening.startsAt)))])
 const dateScreenings = computed(() => cinemaScreenings.value.filter(
   screening => getDateKey(screening.startsAt) === selectedDate.value
@@ -511,8 +517,13 @@ watch(() => selectedScreening.value?.id, () => {
           </label>
         </div>
         <div v-if="selectedCinema && dateScreenings.length" class="showtime-list">
-          <button v-for="screening in dateScreenings" :key="screening.id" type="button" class="showtime-button" :class="{ active: String(screening.id) === String(selectedScreeningId) }" @click="selectScreening(screening)">
-            <strong>{{ new Date(screening.startsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}</strong>
+          <button v-for="screening in dateScreenings" :key="screening.id" type="button" class="showtime-button" :class="{ active: String(screening.id) === String(selectedScreeningId), 'prime-time': isPrimeTime(screening) }" @click="selectScreening(screening)">
+            <div class="showtime-time-row">
+              <strong>{{ new Date(screening.startsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}</strong>
+              <span v-if="isPrimeTime(screening)" class="showtime-prime-time">
+                {{ $t('text.prime-time') }}
+              </span>
+            </div>
             <span>{{ $t('text.hall') }} {{ screening.hallNumber }} · {{ screening.language }}</span>
             <b>€{{ Number(screening.ticketPrice).toFixed(2) }}</b>
           </button>

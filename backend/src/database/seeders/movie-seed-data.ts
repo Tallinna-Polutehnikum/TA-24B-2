@@ -19,6 +19,9 @@ const cinemaLocations = [
 ];
 const screeningBreakMinutes = 20;
 const lastStartMinutes = 22 * 60 + 30;
+const primeTimeStartMinutes = 18 * 60;
+const primeTimeEndMinutes = 22 * 60;
+const preferredPrimeTimeMinutes = 19 * 60;
 
 interface OccupiedSlot {
   startsAt: number;
@@ -26,6 +29,13 @@ interface OccupiedSlot {
 }
 
 export class MovieSeedData {
+  private static receivesPrimeTime(movie: Movie) {
+    const seedKey = movie.seedKey ?? '';
+    return ['builtin-1', 'builtin-3', 'builtin-5'].includes(seedKey)
+      || seedKey.startsWith('faker-generated-v1-')
+      || seedKey.startsWith('faker-custom-v1-');
+  }
+
   static async seedRelatedData(em: EntityManager, movies: Movie[], refreshExisting = true) {
     const buildings = await this.ensureCinemaBuildings(em);
     const creatorRoles = ['Director', 'Screenwriter', 'Producer'];
@@ -102,6 +112,27 @@ export class MovieSeedData {
     await em.flush();
   }
 
+  static async ensurePrimeTimeScreenings(em: EntityManager, movies: Movie[], now = new Date()) {
+    const primeTimeMovies = movies.filter(movie => this.receivesPrimeTime(movie));
+    if (primeTimeMovies.length === 0) return;
+
+    const buildings = await this.ensureCinemaBuildings(em);
+    for (const movie of primeTimeMovies) {
+      const futureScreenings = await em.find(Screening, { movie, startsAt: { $gte: now } });
+      if (futureScreenings.length === 0) continue;
+
+      const latestStart = futureScreenings.reduce(
+        (latest, screening) => screening.startsAt > latest ? screening.startsAt : latest,
+        futureScreenings[0].startsAt,
+      );
+      const inferredEnd = this.addDays(this.startOfDay(latestStart), 1);
+      const end = movie.rentalEndsAt && movie.rentalEndsAt > inferredEnd
+        ? movie.rentalEndsAt
+        : inferredEnd;
+      await this.appendScreenings(em, movie, buildings, now, end, true);
+    }
+  }
+
   private static hashString(value: string) {
     let hash = 0;
     for (let index = 0; index < value.length; index += 1) {
@@ -150,13 +181,25 @@ export class MovieSeedData {
     return this.appendScreenings(em, movie, buildings, start, until);
   }
 
-  private static buildScreeningTimes(movie: Movie) {
+  private static buildScreeningTimes(movie: Movie, includePrimeTime: boolean) {
     const times: number[] = [];
     for (let minutes = 10 * 60; minutes <= lastStartMinutes; minutes += movie.duration + screeningBreakMinutes) {
       times.push(minutes);
     }
 
-    return times;
+    if (includePrimeTime && !times.some(minutes => this.isPrimeTime(minutes))) {
+      times.push(preferredPrimeTimeMinutes);
+    }
+
+    return times.sort((first, second) => first - second);
+  }
+
+  private static isPrimeTime(minutes: number) {
+    return minutes >= primeTimeStartMinutes && minutes <= primeTimeEndMinutes;
+  }
+
+  private static dateKey(date: Date) {
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
   }
 
   private static async replaceScreeningsForMovie(em: EntityManager, movie: Movie, buildings: CinemaBuilding[], refreshExisting: boolean) {
@@ -194,7 +237,12 @@ export class MovieSeedData {
     }
     await em.flush();
 
-    if (!refreshExisting && generatedV7.length > 0) return;
+    if (!refreshExisting && generatedV7.length > 0) {
+      if (this.receivesPrimeTime(movie)) {
+        await this.appendScreenings(em, movie, buildings, new Date(), movie.rentalEndsAt, true);
+      }
+      return;
+    }
     await this.appendScreenings(em, movie, buildings, new Date());
   }
 
@@ -204,7 +252,8 @@ export class MovieSeedData {
     buildings: CinemaBuilding[],
     start: Date,
     until?: Date,
-  ) {
+    primeTimeOnly = false,
+  ): Promise<number> {
     if (!Number.isInteger(movie.duration) || movie.duration < 1) return 0;
 
     const firstDay = this.startOfDay(start);
@@ -223,11 +272,30 @@ export class MovieSeedData {
 
     const now = new Date();
     const screeningLength = (movie.duration + screeningBreakMinutes) * 60_000;
-    const startTimes = this.buildScreeningTimes(movie);
+    const includePrimeTime = this.receivesPrimeTime(movie);
+    const startTimes = primeTimeOnly
+      ? [preferredPrimeTimeMinutes]
+      : this.buildScreeningTimes(movie, includePrimeTime);
+    const scheduledPrimeTimeDates = new Set<string>();
+    if (primeTimeOnly) {
+      const existingPrimeTimeScreenings = await em.find(Screening, {
+        movie,
+        startsAt: { $gte: now, $lt: end },
+      });
+      for (const screening of existingPrimeTimeScreenings) {
+        const minutes = screening.startsAt.getHours() * 60 + screening.startsAt.getMinutes();
+        if (this.isPrimeTime(minutes)) scheduledPrimeTimeDates.add(this.dateKey(screening.startsAt));
+      }
+    }
+    const datesNeedingPrimeTime = new Set(dates
+      .filter(date => date.getTime() > this.startOfDay(now).getTime() || now.getHours() * 60 + now.getMinutes() < primeTimeEndMinutes)
+      .map(date => this.dateKey(date)));
     let created = 0;
 
     const random = this.createSeededRandom(this.hashString(`cinemas-v4-${movie.id}-${movie.seedKey ?? movie.title}`));
-    const cinemaCount = this.seededInt(random, 1, buildings.length);
+    const cinemaCount = primeTimeOnly
+      ? buildings.length
+      : this.seededInt(random, 1, buildings.length);
     const shuffledBuildings = [...buildings];
 
     for (let index = shuffledBuildings.length - 1; index > 0; index -= 1) {
@@ -236,6 +304,7 @@ export class MovieSeedData {
     }
 
     for (const [index, building] of shuffledBuildings.entries()) {
+      if (primeTimeOnly && [...datesNeedingPrimeTime].every(dateKey => scheduledPrimeTimeDates.has(dateKey))) break;
       if (index >= cinemaCount && created > 0) break;
 
       const hallCount = Math.max(1, building.hallCount);
@@ -261,7 +330,7 @@ export class MovieSeedData {
 
         if (screening.movie_id === movie.id) {
           const date = new Date(screening.starts_at);
-          const dateKey = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+          const dateKey = this.dateKey(date);
           const usedHalls = usedMovieHallsByDate.get(dateKey) ?? new Set<number>();
           usedHalls.add(screening.hall_number);
           usedMovieHallsByDate.set(dateKey, usedHalls);
@@ -272,30 +341,41 @@ export class MovieSeedData {
       let previousScreeningCount: number | null = null;
 
       for (const date of dates) {
-        const dateKey = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+        const dateKey = this.dateKey(date);
+        if (primeTimeOnly && scheduledPrimeTimeDates.has(dateKey)) continue;
         const usedHallsToday = new Set(usedMovieHallsByDate.get(dateKey) ?? []);
         const dailyRandom = this.createSeededRandom(this.hashString(`daily-screenings-v1-${movie.id}-${building.id}-${dateKey}`));
         const minDailyCount = Math.max(1, startTimes.length - 2);
-        let dailyCount = this.seededInt(dailyRandom, minDailyCount, startTimes.length);
+        let dailyCount = primeTimeOnly ? 1 : this.seededInt(dailyRandom, minDailyCount, startTimes.length);
 
-        if (previousScreeningCount === dailyCount && minDailyCount < startTimes.length) {
+        if (!primeTimeOnly && previousScreeningCount === dailyCount && minDailyCount < startTimes.length) {
           dailyCount = minDailyCount + ((dailyCount - minDailyCount + 1) % (startTimes.length - minDailyCount + 1));
         }
         previousScreeningCount = dailyCount;
 
         const dailyStartTimes = [...startTimes];
-        for (let index = dailyStartTimes.length - 1; index > 0; index -= 1) {
-          const swapIndex = Math.floor(dailyRandom() * (index + 1));
-          [dailyStartTimes[index], dailyStartTimes[swapIndex]] = [dailyStartTimes[swapIndex], dailyStartTimes[index]];
+        if (!primeTimeOnly) {
+          for (let index = dailyStartTimes.length - 1; index > 0; index -= 1) {
+            const swapIndex = Math.floor(dailyRandom() * (index + 1));
+            [dailyStartTimes[index], dailyStartTimes[swapIndex]] = [dailyStartTimes[swapIndex], dailyStartTimes[index]];
+          }
         }
         dailyStartTimes.length = dailyCount;
+        if (includePrimeTime && !primeTimeOnly && !dailyStartTimes.some(minutes => this.isPrimeTime(minutes))) {
+          const primeTimeOptions = startTimes.filter(minutes => this.isPrimeTime(minutes));
+          const primeTimeIndex = this.seededInt(dailyRandom, 0, primeTimeOptions.length - 1);
+          dailyStartTimes[dailyStartTimes.length - 1] = primeTimeOptions[primeTimeIndex];
+        }
 
         for (const startMinutes of dailyStartTimes.sort((first, second) => first - second)) {
           let selectedHall: number | null = null;
           let selectedStart: Date | null = null;
           let fallbackHall: number | null = null;
           let fallbackStart: Date | null = null;
-          for (let candidateMinutes = startMinutes; candidateMinutes <= lastStartMinutes; candidateMinutes += 10) {
+          const latestCandidateMinutes = includePrimeTime && this.isPrimeTime(startMinutes)
+            ? primeTimeEndMinutes
+            : lastStartMinutes;
+          for (let candidateMinutes = startMinutes; candidateMinutes <= latestCandidateMinutes; candidateMinutes += 10) {
             const candidateStart = new Date(date);
             candidateStart.setHours(Math.floor(candidateMinutes / 60), candidateMinutes % 60, 0, 0);
             if (candidateStart <= now) continue;
@@ -360,12 +440,18 @@ export class MovieSeedData {
           const slots = occupiedByHall.get(hallNumber) ?? [];
           slots.push({ startsAt: startsAt.getTime(), endsAt: startsAt.getTime() + screeningLength });
           occupiedByHall.set(hallNumber, slots);
+          if (this.isPrimeTime(startsAt.getHours() * 60 + startsAt.getMinutes())) {
+            scheduledPrimeTimeDates.add(dateKey);
+          }
           created++;
         }
       }
     }
 
     await em.flush();
+    if (!primeTimeOnly && includePrimeTime) {
+      return created + await this.appendScreenings(em, movie, buildings, start, end, true);
+    }
     return created;
   }
 }
