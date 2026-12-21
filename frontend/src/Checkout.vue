@@ -121,6 +121,7 @@ const holder = ref('')
 const cardNumber = ref('')
 const expiry = ref('')
 const cvc = ref('')
+const promoCode = ref('')
 const paying = ref(false)
 const payError = ref('')
 const touched = ref(false)
@@ -415,6 +416,10 @@ function formatTime(value) {
         <p v-if="cartCheckout">{{ cartSeatCount }} {{ $t('text.tickets-across') }} {{ ticketCart.length }} {{ $t('text.cart') }} {{ ticketCart.length === 1 ? $t('text.item') : $t('text.items') }}</p>
         <p v-else-if="booking.type === 'voucher'">{{ $t('text.voucher-total') }}</p>
         <p v-else>{{ $t('text.standard-5374616e') }}{{ Number(booking.screening.ticketPrice).toFixed(2) }}{{ $t('text.vip-5-double-seats-charged-for-two') }}</p>
+        <label class="pay-field promo-code-field">
+          <span>{{ $t('text.promo-code') }}</span>
+          <input v-model="promoCode" type="text" autocomplete="off" :placeholder="$t('text.enter-promo-code')" :disabled="paying" />
+        </label>
         <button type="submit" form="payment-form" class="continue-button" :disabled="paying">
           {{ paying ? $t('text.processing') : cartCheckout ? $t('text.pay-all-value1', { value1: cartTotal.toFixed(2) }) : $t('text.pay-value1', { value1: Number(booking.type === 'voucher' ? booking.voucher.price : booking.totalPrice).toFixed(2) }) }}
         </button>
