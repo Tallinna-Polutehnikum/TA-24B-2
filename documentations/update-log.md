@@ -332,3 +332,5 @@
 - Corrected grammatical errors for Latvian translated pages
 - Added primetime screenings and upgraded database for the primetime lists
 - Changed screening design for every screening window
+- Fixed search movie and voucher bars and aligned it to the center
+- Added promocode entering as layout (in development)
