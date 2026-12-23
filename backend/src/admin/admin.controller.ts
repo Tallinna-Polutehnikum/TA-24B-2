@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 import { AdminGuard } from './admin.guard';
 import { AdminService } from './admin.service';
@@ -55,5 +55,17 @@ export class AdminController {
   @UseGuards(AdminGuard)
   listTickets(@Query('search') search = '') {
     return this.admin.listTickets(search);
+  }
+
+  @Post('tickets/validate')
+  @UseGuards(AdminGuard)
+  validateTicket(@Body() input: TicketLookupDto) {
+    return this.admin.validateTicket(input.code);
+  }
+
+  @Delete('tickets/:code')
+  @UseGuards(AdminGuard)
+  deleteTicket(@Param('code') code: string) {
+    return this.admin.deleteTicket(code);
   }
 }

@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/mysql';
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { Employee } from './employee.entity';
@@ -129,7 +130,9 @@ export class AdminService {
         title: order.title,
         details: order.details,
         total: order.total,
+        email: order.customerEmail,
         createdAt: order.createdAt,
+        checkedInAt: order.checkedInAt,
         status,
         reason,
       };
@@ -163,10 +166,51 @@ export class AdminService {
     };
   }
 
+  async validateTicket(code: string) {
+    const normalizedCode = code.trim().toLowerCase();
+    if (!normalizedCode) throw new BadRequestException('Enter a ticket code');
+
+    const em = this.em.fork();
+    return em.transactional(async tem => {
+      const order = await tem.findOne(
+        TicketOrder,
+        { code: normalizedCode },
+        { lockMode: LockMode.PESSIMISTIC_WRITE },
+      );
+      if (!order) throw new NotFoundException('Ticket not found');
+      if (order.kind !== 'ticket') throw new BadRequestException('Only movie tickets can be validated');
+      if (order.checkedInAt) throw new ConflictException('Ticket is already used');
+
+      order.checkedInAt = new Date();
+      await tem.flush();
+
+      return {
+        code: order.code,
+        checkedInAt: order.checkedInAt,
+      };
+    });
+  }
+
+  async deleteTicket(code: string) {
+    const normalizedCode = code.trim().toLowerCase();
+    if (!normalizedCode) throw new BadRequestException('Enter a ticket code');
+
+    const em = this.em.fork();
+    const order = await em.findOne(TicketOrder, { code: normalizedCode, kind: 'ticket' });
+    if (!order) throw new NotFoundException('Ticket not found');
+
+    em.remove(order);
+    await em.flush();
+    return { deleted: true, code: order.code };
+  }
+
   private getTicketStatus(order: TicketOrder) {
     let status = 'valid';
     let reason = '';
-    if (order.kind === 'ticket') {
+    if (order.checkedInAt) {
+      status = 'invalid';
+      reason = 'already-used';
+    } else if (order.kind === 'ticket') {
       const startsAt = order.details.startsAt;
       if (typeof startsAt !== 'string' || !Number.isFinite(Date.parse(startsAt))) {
         status = 'invalid';

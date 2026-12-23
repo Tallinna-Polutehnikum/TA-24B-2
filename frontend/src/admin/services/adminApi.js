@@ -53,3 +53,16 @@ export function getAdminTickets(search = '') {
   const suffix = query.size ? `?${query.toString()}` : '';
   return request(`/admin/tickets${suffix}`);
 }
+
+export function validateAdminTicket(code) {
+  return request('/admin/tickets/validate', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function deleteAdminTicket(code) {
+  return request(`/admin/tickets/${encodeURIComponent(code)}`, {
+    method: 'DELETE',
+  });
+}

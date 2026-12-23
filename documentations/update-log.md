@@ -344,3 +344,5 @@
 - Added a dashboard for admin panel
 - Now in admin panel you can see all tickets with code and is it expired or valid
 - Made a redesign for panel
+- Added ticket management with validation and deletion
+- QR ticket checks now report tickets already used by staff
