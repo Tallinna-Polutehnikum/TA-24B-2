@@ -66,3 +66,15 @@ export function deleteAdminTicket(code) {
     method: 'DELETE',
   });
 }
+
+export function getClubApplications(status = 'all') {
+  const query = new URLSearchParams({ status });
+  return request(`/club-applications/admin?${query.toString()}`);
+}
+
+export function reviewClubApplication(id, decision) {
+  return request(`/club-applications/admin/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ decision }),
+  });
+}

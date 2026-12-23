@@ -348,3 +348,4 @@
 - QR ticket checks now report tickets already used by staff
 - Added categories to tickets
 - Added Date/Time into dashboard and Main Tools Category
+- Added Bradar Club page into Admin Panel with approve and rejection; member codes generates by the database after form has been sent

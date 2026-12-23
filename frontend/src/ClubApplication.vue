@@ -9,6 +9,7 @@ const applicationForm = ref(null);
 const errorMessage = ref('');
 const submitting = ref(false);
 const submitted = ref(false);
+const confirmationEmailSent = ref(true);
 
 async function submitApplication() {
   const formData = new FormData(applicationForm.value);
@@ -16,12 +17,15 @@ async function submitApplication() {
   submitting.value = true;
 
   try {
-    await submitClubApplication({
+    const result = await submitClubApplication({
       fullName: String(formData.get('fullName') ?? '').trim(),
       email: String(formData.get('email') ?? '').trim(),
+      phone: String(formData.get('phone') ?? '').trim(),
+      birthDate: String(formData.get('birthDate') ?? '').trim(),
       cardType: formData.get('options') === 'option2' ? 'physical' : 'digital',
       locale: locale.value === 'ru' ? 'ru' : 'en',
     });
+    confirmationEmailSent.value = result.emailSent;
     submitted.value = true;
   } catch (error) {
     console.error('Bradar Club application submission failed.', error);
@@ -110,6 +114,9 @@ async function submitApplication() {
     <div v-else class="application-success" role="status">
       <i class="pi pi-check application-success-check" aria-hidden="true"></i>
       <p>{{ $t('text.bradar-club-application-success') }}</p>
+      <p v-if="!confirmationEmailSent" class="application-notice application-notice-error">
+        Your application was saved, but we could not send a confirmation email.
+      </p>
     </div>
   </section>
 </template>

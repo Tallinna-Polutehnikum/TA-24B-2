@@ -4,7 +4,7 @@
   place-items: center;
   padding: 24px;
   box-sizing: border-box;
-  background: radial-gradient(circle at top right, #26375a, #090909 48%);
+  background: radial-gradient(circle at top right, #292929, #090909 48%);
   color: #f7f7f7;
 }
 
@@ -218,7 +218,7 @@
   box-sizing: border-box;
   min-width: 0;
   padding: 38px;
-  background: radial-gradient(circle at top right, #26375a, #090909 48%);
+  background: radial-gradient(circle at top right, #292929, #090909 48%);
 }
 
 .admin-page-title {
@@ -246,6 +246,198 @@
 
 .admin-dashboard-card > span:last-child {
   color: #adb5c4;
+}
+
+.club-admin-page {
+  width: 100%;
+}
+
+.club-admin-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.club-admin-header > div {
+  grid-column: 2;
+  text-align: center;
+}
+
+.club-admin-header .admin-page-title {
+  margin-top: 4px;
+  text-align: center;
+}
+
+.club-admin-header .admin-page-copy {
+  margin-bottom: 0;
+  text-align: center;
+}
+
+.club-admin-eyebrow {
+  margin: 0;
+  color: #7896df;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+
+.club-admin-filter {
+  grid-column: 3;
+  justify-self: end;
+  display: grid;
+  min-width: 180px;
+  gap: 7px;
+  color: #adb5c4;
+  font-size: 12px;
+}
+
+.club-admin-filter select {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #343d50;
+  border-radius: 7px;
+  background: #141414;
+  color: #f7f7f7;
+  font: inherit;
+}
+
+.club-application-list {
+  display: grid;
+  gap: 14px;
+}
+
+.club-application-card {
+  padding: 22px;
+  border: 1px solid #292929;
+  border-radius: 12px;
+  background: #111217;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+}
+
+.club-application-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #292929;
+}
+
+.club-application-card-header h2 {
+  margin: 0 0 7px;
+  font-family: "Outfit", sans-serif;
+  font-size: 24px;
+}
+
+.club-application-card-header a {
+  color: #9fb9f4;
+  overflow-wrap: anywhere;
+}
+
+.club-application-status {
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: #343d50;
+  color: #e1e7f3;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.club-application-status.status-pending {
+  background: #d7f8e3;
+  color: #503905;
+}
+
+.club-application-status.status-approved {
+  display: inline-block;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: #d7f8e3;
+  color: #17653a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.club-application-status.status-rejected {
+  display: inline-block;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: #ffe0e7;
+  color: #8b1832;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.club-application-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.club-application-details div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #292929;
+  border-radius: 8px;
+  background: #0b0b0d;
+}
+
+.club-application-details dt {
+  margin-bottom: 5px;
+  color: #9fa8ba;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.club-application-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.club-application-details .club-member-code {
+  border-color: #345396;
+  background: #151d2c;
+}
+
+.club-member-code dd {
+  color: #b8ccff;
+  font-family: monospace;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+.club-application-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.club-application-actions button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.club-admin-notice {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid #315743;
+  border-radius: 8px;
+  background: #102018;
+  color: #c7f1d5;
+}
+
+.club-admin-notice strong {
+  color: #ffffff;
+  font-family: monospace;
+  font-size: 16px;
 }
 
 .admin-ticket-search {
@@ -593,6 +785,21 @@
 
   .admin-main {
     padding: 24px 16px;
+  }
+
+  .club-admin-header {
+    display: flex;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .club-admin-filter {
+    width: 100%;
+  }
+
+  .club-application-card {
+    padding: 16px;
   }
 
   .admin-ticket-search,

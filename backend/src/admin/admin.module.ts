@@ -9,6 +9,6 @@ import { Employee } from './employee.entity';
   imports: [MikroOrmModule.forFeature([Employee])],
   controllers: [AdminController],
   providers: [AdminService, AdminGuard],
-  exports: [AdminService],
+  exports: [AdminService, AdminGuard],
 })
 export class AdminModule {}

@@ -53,6 +53,7 @@ function logout() {
         <RouterLink to="/admin" exact>Dashboard</RouterLink>
         <RouterLink to="/admin/tickets">Tickets</RouterLink>
         <RouterLink to="/admin/promocodes">Promocodes</RouterLink>
+        <RouterLink to="/admin/club-applications">Bradar Club</RouterLink>
       </nav>
 
       <time class="date-clock" :datetime="currentTime.toISOString()">

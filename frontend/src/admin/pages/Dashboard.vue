@@ -26,5 +26,12 @@ const employeeName = computed(() => employee.value?.name || 'Employee');
         <span>Add, Delete and Valid all Promocodes</span>
       </RouterLink>
     </div>
+    <div class="admin-dashboard-grid">
+      <RouterLink to="/admin/club-applications" class="admin-dashboard-card">
+        <span class="admin-card-icon">BC</span>
+        <strong>Bradar Club Applications</strong>
+        <span>Review membership applications and issue member codes</span>
+      </RouterLink>
+    </div>
   </section>
 </template>

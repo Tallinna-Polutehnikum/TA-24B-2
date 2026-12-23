@@ -4,6 +4,7 @@ import AdminLogin from './AdminLogin.vue';
 import Dashboard from './pages/Dashboard.vue';
 import Tickets from './pages/Tickets.vue';
 import Promocodes from './pages/Promocodes.vue';
+import ClubApplications from './pages/ClubApplications.vue';
 
 export default [
   {
@@ -24,6 +25,7 @@ export default [
           { path: '', component: Dashboard },
           { path: 'tickets', component: Tickets },
           { path: 'promocodes', component: Promocodes },
+          { path: 'club-applications', component: ClubApplications },
         ],
       },
     ],

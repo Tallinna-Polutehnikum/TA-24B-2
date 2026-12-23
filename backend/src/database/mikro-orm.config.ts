@@ -10,6 +10,7 @@ import { Banner } from '../banners/banner.entity';
 import { VoucherOffer } from '../vouchers/voucher-offer.entity';
 import { TicketOrder } from '../orders/ticket-order.entity';
 import { Employee } from '../admin/employee.entity';
+import { ClubApplication } from '../club-applications/club-application.entity';
 
 export default defineConfig({
   host: process.env.DB_HOST ?? 'localhost',
@@ -17,7 +18,7 @@ export default defineConfig({
   user: process.env.DB_USER ?? 'apollo',
   password: process.env.DB_PASSWORD ?? 'apollo',
   dbName: process.env.DB_NAME ?? 'apollo_kino',
-  entities: [Movie, MovieRating, Creator, MovieCreator, CinemaBuilding, Screening, Banner, VoucherOffer, TicketOrder, Employee],
+  entities: [Movie, MovieRating, Creator, MovieCreator, CinemaBuilding, Screening, Banner, VoucherOffer, TicketOrder, Employee, ClubApplication],
   debug: process.env.DB_DEBUG === 'true',
   schemaGenerator: { disableForeignKeys: true },
   migrations: {

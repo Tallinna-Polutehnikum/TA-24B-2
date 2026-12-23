@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class SubmitClubApplicationDto {
   @IsString()
@@ -10,6 +10,16 @@ export class SubmitClubApplicationDto {
   @IsEmail()
   @MaxLength(255)
   email!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  birthDate?: string;
 
   @IsIn(['digital', 'physical'])
   cardType!: 'digital' | 'physical';
