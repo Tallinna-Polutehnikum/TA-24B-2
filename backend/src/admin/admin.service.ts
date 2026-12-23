@@ -106,6 +106,36 @@ export class AdminService {
     return this.publicEmployee(employee);
   }
 
+  async listTickets(search = '') {
+    const term = search.trim();
+    const orders = await this.em.fork().find(
+      TicketOrder,
+      {
+        kind: 'ticket',
+        ...(term ? {
+          $or: [
+            { code: { $like: `%${term}%` } },
+            { title: { $like: `%${term}%` } },
+          ],
+        } : {}),
+      },
+      { orderBy: { createdAt: 'DESC' }, limit: 100 },
+    );
+
+    return orders.map(order => {
+      const { status, reason } = this.getTicketStatus(order);
+      return {
+        code: order.code,
+        title: order.title,
+        details: order.details,
+        total: order.total,
+        createdAt: order.createdAt,
+        status,
+        reason,
+      };
+    });
+  }
+
   async lookupTicket(code: string) {
     const normalizedCode = code.trim().toLowerCase();
     if (!normalizedCode) throw new BadRequestException('Enter a ticket code');
@@ -113,18 +143,7 @@ export class AdminService {
     const order = await this.em.fork().findOne(TicketOrder, { code: normalizedCode });
     if (!order) return { found: false, status: 'not-found', ticket: null };
 
-    let status = 'valid';
-    let reason = '';
-    if (order.kind === 'ticket') {
-      const startsAt = order.details.startsAt;
-      if (typeof startsAt !== 'string' || !Number.isFinite(Date.parse(startsAt))) {
-        status = 'invalid';
-        reason = 'invalid-screening-time';
-      } else if (Date.parse(startsAt) <= Date.now()) {
-        status = 'invalid';
-        reason = 'expired';
-      }
-    }
+    const { status, reason } = this.getTicketStatus(order);
 
     return {
       found: true,
@@ -142,5 +161,21 @@ export class AdminService {
         checkedInAt: order.checkedInAt,
       },
     };
+  }
+
+  private getTicketStatus(order: TicketOrder) {
+    let status = 'valid';
+    let reason = '';
+    if (order.kind === 'ticket') {
+      const startsAt = order.details.startsAt;
+      if (typeof startsAt !== 'string' || !Number.isFinite(Date.parse(startsAt))) {
+        status = 'invalid';
+        reason = 'invalid-screening-time';
+      } else if (Date.parse(startsAt) <= Date.now()) {
+        status = 'invalid';
+        reason = 'expired';
+      }
+    }
+    return { status, reason };
   }
 }

@@ -46,3 +46,10 @@ export function lookupAdminTicket(code) {
     body: JSON.stringify({ code }),
   });
 }
+
+export function getAdminTickets(search = '') {
+  const query = new URLSearchParams();
+  if (search.trim()) query.set('search', search.trim());
+  const suffix = query.size ? `?${query.toString()}` : '';
+  return request(`/admin/tickets${suffix}`);
+}

@@ -342,3 +342,5 @@
 - Created login and registration page for staff and linked to the database
 - Created Administration panel page for checking tickets by code
 - Added a dashboard for admin panel
+- Now in admin panel you can see all tickets with code and is it expired or valid
+- Made a redesign for panel
