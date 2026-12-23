@@ -334,3 +334,7 @@
 - Changed screening design for every screening window
 - Fixed search movie and voucher bars and aligned it to the center
 - Added promocode entering as layout (in development)
+
+## 23.12.2026
+- Created new Admin Panel folder for services and staff
+- Added new Files for admin panel development
