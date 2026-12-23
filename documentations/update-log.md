@@ -347,3 +347,4 @@
 - Added ticket management with validation and deletion
 - QR ticket checks now report tickets already used by staff
 - Added categories to tickets
+- Added Date/Time into dashboard and Main Tools Category

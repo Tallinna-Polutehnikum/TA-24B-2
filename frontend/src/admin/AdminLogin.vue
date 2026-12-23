@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { loginAdmin, registerAdmin, setAdminToken } from './services/adminApi';
+import brandLogo from '../assets/other/bradar_cinema-logo.png';
 import './AdminPanel.css';
 
 const router = useRouter();
@@ -36,7 +37,7 @@ async function submit() {
   <main class="admin-auth-page">
     <section class="admin-auth-card">
       <div class="admin-brand">
-        <span class="admin-brand-mark">B</span>
+        <img class="admin-brand-logo" :src="brandLogo" alt="Bradar Cinema">
         <span class="cinema-logo"><span class="bradar-logo">BRADAR</span> CINEMA</span>
       </div>
 
