@@ -4,17 +4,27 @@
   place-items: center;
   padding: 24px;
   box-sizing: border-box;
-  background: radial-gradient(circle at top, #26375a, #090909 58%);
+  background: radial-gradient(circle at top right, #26375a, #090909 48%);
   color: #f7f7f7;
+}
+
+.bradar-logo {
+    color: #345396;
+}
+
+.cinema-logo {
+    font-weight: 500;
+    color: #e2dfdf;
+    font-style: normal;
 }
 
 .admin-auth-card {
   width: min(420px, 100%);
   box-sizing: border-box;
   padding: 32px;
-  border: 1px solid #29334a;
+  border: 1px solid #292929;
   border-radius: 14px;
-  background: #111217;
+  background: #141414;
   box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
 }
 
@@ -46,6 +56,7 @@
   margin: 28px 0 6px;
   font-family: "Outfit", sans-serif;
   font-size: 30px;
+  text-align: center;
 }
 
 .admin-auth-copy,
@@ -53,6 +64,7 @@
   margin: 0 0 20px;
   color: #adb5c4;
   line-height: 1.5;
+  text-align: center;
 }
 
 .admin-auth-tabs {
@@ -96,9 +108,9 @@
   box-sizing: border-box;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid #343d50;
+  border: 1px solid #292929;
   border-radius: 7px;
-  background: #191b22;
+  background: #090909;
   color: #ffffff;
   font: inherit;
 }
@@ -147,8 +159,8 @@
   flex-direction: column;
   box-sizing: border-box;
   padding: 24px 18px;
-  border-right: 1px solid #252936;
-  background: #111217;
+  border-right: 1px solid #292929;
+  background: #000000;
 }
 
 .admin-sidebar .admin-brand {
@@ -183,9 +195,9 @@
 .admin-account button {
   width: fit-content;
   padding: 7px 10px;
-  border: 1px solid #343d50;
+  border: 1px solid #770a0a;
   border-radius: 6px;
-  background: transparent;
+  background: #740606;
   color: #d8dce5;
   cursor: pointer;
 }
@@ -194,7 +206,7 @@
   box-sizing: border-box;
   min-width: 0;
   padding: 38px;
-  background: radial-gradient(circle at top right, #202a40, #090909 42%);
+  background: radial-gradient(circle at top right, #26375a, #090909 48%);
 }
 
 .admin-page-title {
@@ -212,9 +224,9 @@
   display: grid;
   gap: 10px;
   padding: 20px;
-  border: 1px solid #29334a;
+  border: 1px solid #292929;
   border-radius: 12px;
-  background: #111217;
+  background: #000000;
   color: #f7f7f7;
   text-decoration: none;
 }

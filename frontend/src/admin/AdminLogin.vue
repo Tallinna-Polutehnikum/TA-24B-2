@@ -37,12 +37,12 @@ async function submit() {
     <section class="admin-auth-card">
       <div class="admin-brand">
         <span class="admin-brand-mark">B</span>
-        <span>BRADAR CINEMA</span>
+        <span class="cinema-logo"><span class="bradar-logo">BRADAR</span> CINEMA</span>
       </div>
 
-      <h1>{{ mode === 'login' ? 'Staff login' : 'Create employee account' }}</h1>
+      <h1>{{ mode === 'login' ? 'Login as Administrator' : 'Create account' }}</h1>
       <p class="admin-auth-copy">
-        {{ mode === 'login' ? 'Sign in to manage cinema tickets.' : 'Register an account for a cinema employee.' }}
+        {{ mode === 'login' ? 'Sign in to manage cinema tickets, promocodes and applying cards.' : 'Register an account for a cinema employee/staff.' }}
       </p>
 
       <div class="admin-auth-tabs">
