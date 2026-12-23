@@ -334,3 +334,19 @@
 - Changed screening design for every screening window
 - Fixed search movie and voucher bars and aligned it to the center
 - Added promocode entering as layout (in development)
+
+## 23.12.2026
+- Created new Admin Panel folder for services and staff
+- Added new Files for admin panel development
+- Created Admin launcher for admins only (separated from the original launcher for safety)
+- Created login and registration page for staff and linked to the database
+- Created Administration panel page for checking tickets by code
+- Added a dashboard for admin panel
+- Now in admin panel you can see all tickets with code and is it expired or valid
+- Made a redesign for panel
+- Added ticket management with validation and deletion
+- QR ticket checks now report tickets already used by staff
+- Added categories to tickets
+- Added Date/Time into dashboard and Main Tools Category
+- Added Bradar Club page into Admin Panel with approve and rejection; member codes generates by the database after form has been sent
+- Added new command in bc.js to open Admin Panel

@@ -289,6 +289,9 @@ export class OrdersService {
     if (!order) return { status: 'invalid', reason: 'not-found' };
 
     const ticket = { code: order.code, kind: order.kind, title: order.title, details: order.details, total: order.total };
+    if (order.checkedInAt) {
+      return { status: 'invalid', reason: 'already-used', ticket, checkedInAt: order.checkedInAt };
+    }
     if (order.kind === 'voucher') {
       return { status: 'valid', ticket };
     }

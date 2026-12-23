@@ -1,6 +1,10 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { LockMode } from '@mikro-orm/core';
+import { EntityManager } from '@mikro-orm/mysql';
+import { randomInt } from 'node:crypto';
 import { createTransport } from 'nodemailer';
 import { SubmitClubApplicationDto } from './dto/submit-club-application.dto';
+import { ClubApplication } from './club-application.entity';
 
 const confirmationCopy = {
   en: {
@@ -45,6 +49,92 @@ function getErrorReason(error: unknown) {
 @Injectable()
 export class ClubApplicationsService {
   private readonly logger = new Logger(ClubApplicationsService.name);
+
+  constructor(private readonly em: EntityManager) {}
+
+  async submit(application: SubmitClubApplicationDto) {
+    const em = this.em.fork();
+    const record = em.create(ClubApplication, {
+      fullName: application.fullName.trim(),
+      email: application.email.trim().toLowerCase(),
+      phone: application.phone?.trim() || null,
+      birthDate: application.birthDate?.trim() || null,
+      cardType: application.cardType,
+      locale: application.locale,
+      status: 'pending',
+      createdAt: new Date(),
+    });
+    await em.persistAndFlush(record);
+
+    let emailSent = false;
+    try {
+      await this.sendConfirmation({ ...application, fullName: record.fullName, email: record.email });
+      emailSent = true;
+    } catch {
+      this.logger.warn(`Club application ${record.id} was saved, but its confirmation email could not be sent.`);
+    }
+
+    return { id: record.id, emailSent };
+  }
+
+  async list(status = 'all') {
+    if (!['all', 'pending', 'approved', 'rejected'].includes(status)) {
+      throw new BadRequestException('Invalid application status');
+    }
+
+    const applications = await this.em.fork().find(
+      ClubApplication,
+      status === 'all' ? {} : { status: status as ClubApplication['status'] },
+      { orderBy: { createdAt: 'DESC' }, limit: 100 },
+    );
+    return applications.map(application => this.toView(application));
+  }
+
+  async review(id: number, decision: 'approved' | 'rejected') {
+    const em = this.em.fork();
+    return em.transactional(async tem => {
+      const application = await tem.findOne(
+        ClubApplication,
+        { id },
+        { lockMode: LockMode.PESSIMISTIC_WRITE },
+      );
+      if (!application) throw new NotFoundException('Club application not found');
+      if (application.status !== 'pending') {
+        throw new ConflictException('This application has already been reviewed');
+      }
+
+      application.status = decision;
+      application.processedAt = new Date();
+
+      if (decision === 'approved') {
+        let memberCode: string;
+        do {
+          const digits = randomInt(0, 1_000_000_000_000).toString().padStart(12, '0');
+          memberCode = `${digits.slice(0, 4)} ${digits.slice(4, 8)} ${digits.slice(8, 12)}`;
+        } while (await tem.findOne(ClubApplication, { memberCode }));
+        application.memberCode = memberCode;
+      }
+
+      await tem.flush();
+      return this.toView(application);
+    });
+  }
+
+  private toView(application: ClubApplication) {
+    return {
+      id: application.id,
+      fullName: application.fullName,
+      email: application.email,
+      phone: application.phone,
+      birthDate: application.birthDate,
+      cardType: application.cardType,
+      locale: application.locale,
+      status: application.status,
+      memberCode: application.memberCode,
+      createdAt: application.createdAt,
+      processedAt: application.processedAt,
+    };
+  }
 
   async sendConfirmation(application: SubmitClubApplicationDto): Promise<void> {
     const { SMTP_URL, RECEIPT_FROM } = process.env;

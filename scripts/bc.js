@@ -2,6 +2,7 @@
 
 const { spawn, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
+const http = require("node:http");
 const path = require("node:path");
 const command = process.argv[2] || "help";
 const platform = process.platform;
@@ -68,6 +69,77 @@ function launch(mode) {
             console.error("Unsupported operating system.");
             process.exitCode = 1;
         }
+}
+
+function checkHttpPort(port, pathname) {
+    return new Promise(resolve => {
+        const request = http.get({
+            hostname: "127.0.0.1",
+            port,
+            path: pathname,
+            timeout: 2500
+        }, response => {
+            response.resume();
+            resolve(response.statusCode >= 200 && response.statusCode < 400);
+        });
+
+        request.once("timeout", () => request.destroy());
+        request.once("error", () => resolve(false));
+    });
+}
+
+async function findReadyPort(ports, pathname) {
+    for (const port of ports) {
+        if (await checkHttpPort(port, pathname)) return port;
+    }
+    return null;
+}
+
+async function openAdmin() {
+    if (!requireProjectRoot()) return;
+
+    const apiPort = await findReadyPort([3000, 3100], "/movies");
+    if (!apiPort) {
+        console.error("Bradar Cinema's Main Server is not running. Start it with 'bc dev' or 'bc build' first and try again.");
+        process.exitCode = 1;
+        return;
+    }
+
+    const frontendPort = await findReadyPort([5173, 4173], "/");
+    if (!frontendPort) {
+        console.error("Bradar Cinema's Main Server is not running. Start it with 'bc dev' or 'bc build' first and try again.");
+        process.exitCode = 1;
+        return;
+    }
+
+    const url = `http://localhost:${frontendPort}/admin/login`;
+    let opener;
+    let args;
+
+    switch (platform) {
+        case "win32":
+            opener = "explorer.exe";
+            args = [url];
+            break;
+        case "darwin":
+            opener = "open";
+            args = [url];
+            break;
+        case "linux":
+            opener = "xdg-open";
+            args = [url];
+            break;
+        default:
+            console.error("Unsupported operating system.");
+            process.exitCode = 1;
+            return;
+    }
+
+    const browser = spawn(opener, args, { detached: true, stdio: "ignore" });
+    browser.once("error", reportError);
+    browser.unref();
+    console.log(`Opening Administration Panel...`);
+    console.log(`Admin Panel URL: ${url}`);
 }
 
 function openDockerDesktop() {
@@ -193,6 +265,10 @@ switch (command) {
         launch("build");
         break;
 
+    case "admin":
+        openAdmin().catch(reportError);
+        break;
+
     case "dev":
         launch("dev");
         break;
@@ -220,6 +296,7 @@ bc help     Show available commands
 bc docker   Open Docker Desktop (for Windows and macOS)
 bc root     Show the project directory used by this command
 bc start    Open the launcher
+bc admin    Open the administration panel (requires to run bc dev/build first)
 bc build    Start Build Mode
 bc dev      Start Developer Mode
 bc stop     Stop Bradar Cinema Software

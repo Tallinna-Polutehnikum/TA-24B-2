@@ -15,7 +15,11 @@ export async function submitClubApplication(application) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(application),
   });
-  if (!response.ok) throw new Error('Could not submit the Bradar Club application');
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(message || 'Could not submit the Bradar Club application');
+  }
+  return response.json();
 }
 
 export async function getMovies() {

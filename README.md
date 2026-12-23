@@ -80,6 +80,7 @@ bc root    Show the project directory used by bc
 bc docker  Open Docker Desktop (for Windows and macOS)
 bc dev     Start Developer Mode
 bc build   Start Build Mode
+bc admin   Open the administration panel (requires to run bc dev/build first)
 bc stop    Stop the project
 bc restart Stop and relaunch the project in its last mode
 bc switch  Stop and relaunch the project in the other mode (build or dev)
