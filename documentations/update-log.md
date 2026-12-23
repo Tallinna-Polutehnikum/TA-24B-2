@@ -346,3 +346,4 @@
 - Made a redesign for panel
 - Added ticket management with validation and deletion
 - QR ticket checks now report tickets already used by staff
+- Added categories to tickets

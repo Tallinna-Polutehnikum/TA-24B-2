@@ -25,6 +25,7 @@ function logout() {
       <nav class="admin-nav" aria-label="Administration">
         <RouterLink to="/admin" exact>Dashboard</RouterLink>
         <RouterLink to="/admin/tickets">Tickets</RouterLink>
+        <RouterLink to="/admin/promocodes">Promocodes</RouterLink>
       </nav>
 
       <div class="admin-account">

@@ -3,6 +3,7 @@ import AdminLayout from './AdminLayout.vue';
 import AdminLogin from './AdminLogin.vue';
 import Dashboard from './pages/Dashboard.vue';
 import Tickets from './pages/Tickets.vue';
+import Promocodes from './pages/Promocodes.vue';
 
 export default [
   {
@@ -22,6 +23,7 @@ export default [
         children: [
           { path: '', component: Dashboard },
           { path: 'tickets', component: Tickets },
+          { path: 'promocodes', component: Promocodes },
         ],
       },
     ],

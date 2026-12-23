@@ -1,17 +1,23 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { deleteAdminTicket, getAdminTickets, lookupAdminTicket, validateAdminTicket } from '../services/adminApi';
 
 const search = ref('');
 const loading = ref(false);
 const error = ref('');
 const tickets = ref([]);
+const ticketFilter = ref('all');
 const manageOpen = ref(false);
 const manageCode = ref('');
 const manageTicket = ref(null);
 const manageLoading = ref(false);
 const manageError = ref('');
 const manageMessage = ref('');
+const filteredTickets = computed(() => {
+  if (ticketFilter.value === 'valid') return tickets.value.filter(ticket => ticket.status === 'valid');
+  if (ticketFilter.value === 'expired') return tickets.value.filter(ticket => ticket.reason === 'expired');
+  return tickets.value;
+});
 
 function formatDate(value) {
   return value ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '';
@@ -46,6 +52,12 @@ async function findManagedTicket() {
   } finally {
     manageLoading.value = false;
   }
+}
+
+async function openTicketManagement(code) {
+  manageOpen.value = true;
+  manageCode.value = code;
+  await findManagedTicket();
 }
 
 async function validateManagedTicket() {
@@ -101,23 +113,28 @@ onMounted(loadTickets);
     </form>
 
     <div class="admin-ticket-manage-row">
+      <select v-model="ticketFilter" class="admin-ticket-filter" aria-label="Filter tickets by status">
+        <option value="all">All Tickets</option>
+        <option value="valid">Valid</option>
+        <option value="expired">Expired</option>
+      </select>
       <button class="admin-primary-button" type="button" @click="manageOpen = true">Manage Ticket</button>
     </div>
 
     <p v-if="error" class="admin-error" role="alert">{{ error }}</p>
 
     <p v-if="!error" class="admin-ticket-count">
-      {{ tickets.length }} {{ tickets.length === 1 ? 'ticket' : 'tickets' }}{{ tickets.length === 100 ? ' (latest 100)' : '' }}
+      {{ filteredTickets.length }} {{ filteredTickets.length === 1 ? 'ticket' : 'tickets' }}{{ tickets.length === 100 && ticketFilter === 'all' ? ' (latest 100)' : '' }}
     </p>
 
     <div v-if="loading" class="admin-ticket-empty">Loading tickets...</div>
-    <div v-else-if="!error && tickets.length === 0" class="admin-ticket-empty">
-      {{ search ? 'No tickets match your search.' : 'No purchased tickets yet.' }}
+    <div v-else-if="!error && filteredTickets.length === 0" class="admin-ticket-empty">
+      {{ tickets.length ? 'No tickets in this category.' : search ? 'No tickets match your search.' : 'No purchased tickets yet.' }}
     </div>
 
     <div v-else class="admin-ticket-list">
       <article
-        v-for="ticket in tickets"
+        v-for="ticket in filteredTickets"
         :key="ticket.code"
         class="admin-ticket-result"
         :class="{ invalid: ticket.status !== 'valid' }"
@@ -140,6 +157,11 @@ onMounted(loadTickets);
           <div><dt>Buyer</dt><dd>{{ ticket.email }}</dd></div>
           <div v-if="ticket.checkedInAt"><dt>Used</dt><dd>{{ formatDate(ticket.checkedInAt) }}</dd></div>
         </dl>
+        <div class="admin-ticket-card-actions">
+          <button class="admin-ticket-manage-button" type="button" @click="openTicketManagement(ticket.code)">
+            Manage Ticket
+          </button>
+        </div>
       </article>
     </div>
 
