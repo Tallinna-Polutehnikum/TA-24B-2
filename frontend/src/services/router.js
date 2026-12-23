@@ -10,6 +10,7 @@ import SeatPicker from '../SeatPicker.vue'
 import Settings from '../Settings.vue'
 import Account from '../Account.vue'
 import TicketCheck from '../TicketCheck.vue'
+import adminRoutes from '../admin/router'
 
 export default createRouter({
   history: createWebHistory(),
@@ -17,6 +18,7 @@ export default createRouter({
     return to.hash ? { el: to.hash, behavior: 'smooth' } : { top: 0 }
   },
   routes: [
+    ...adminRoutes,
     { path: '/', name: 'home', component: App },
     { path: '/buy-tickets', name: 'buyTickets', component: App, meta: { page: 'buyTickets', view: SeatPicker } },
     { path: '/about_us', name: 'aboutUs', component: App, meta: { page: 'aboutUs', view: AboutUs } },

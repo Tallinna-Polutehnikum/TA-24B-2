@@ -338,3 +338,7 @@
 ## 23.12.2026
 - Created new Admin Panel folder for services and staff
 - Added new Files for admin panel development
+- Created Admin launcher for admins only (separated from the original launcher for safety)
+- Created login and registration page for staff and linked to the database
+- Created Administration panel page for checking tickets by code
+- Added a dashboard for admin panel

@@ -1,0 +1,146 @@
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { EntityManager } from '@mikro-orm/mysql';
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { Employee } from './employee.entity';
+import { TicketOrder } from '../orders/ticket-order.entity';
+
+interface AuthInput {
+  name?: string;
+  email: string;
+  password: string;
+}
+
+@Injectable()
+export class AdminService {
+  constructor(private readonly em: EntityManager) {}
+
+  private secret() {
+    return process.env.ADMIN_AUTH_SECRET?.trim() || 'bradar-admin-development-secret';
+  }
+
+  private hashPassword(password: string) {
+    const salt = randomBytes(16).toString('hex');
+    const hash = scryptSync(password, salt, 64).toString('hex');
+    return `scrypt:${salt}:${hash}`;
+  }
+
+  private verifyPassword(password: string, stored: string) {
+    const [kind, salt, hash] = stored.split(':');
+    if (kind !== 'scrypt' || !salt || !hash) return false;
+    const actual = scryptSync(password, salt, 64);
+    const expected = Buffer.from(hash, 'hex');
+    return actual.length === expected.length && timingSafeEqual(actual, expected);
+  }
+
+  createToken(employee: Employee) {
+    const payload = Buffer.from(JSON.stringify({
+      id: employee.id,
+      email: employee.email,
+      role: employee.role,
+      expiresAt: Date.now() + 8 * 60 * 60 * 1000,
+    })).toString('base64url');
+    const signature = createHmac('sha256', this.secret()).update(payload).digest('base64url');
+    return `${payload}.${signature}`;
+  }
+
+  verifyToken(token: string): { id: number; email: string; role: 'admin' | 'staff' } | null {
+    const [payload, signature, extra] = token.split('.');
+    if (!payload || !signature || extra) return null;
+    const expected = createHmac('sha256', this.secret()).update(payload).digest('base64url');
+    const signatureBuffer = Buffer.from(signature);
+    const expectedBuffer = Buffer.from(expected);
+    if (signatureBuffer.length !== expectedBuffer.length || !timingSafeEqual(signatureBuffer, expectedBuffer)) return null;
+
+    try {
+      const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+        id: number;
+        email: string;
+        role: 'admin' | 'staff';
+        expiresAt: number;
+      };
+      if (!data.expiresAt || data.expiresAt < Date.now()) return null;
+      return { id: data.id, email: data.email, role: data.role };
+    } catch {
+      return null;
+    }
+  }
+
+  private publicEmployee(employee: Employee) {
+    return { id: employee.id, name: employee.name, email: employee.email, role: employee.role };
+  }
+
+  async register(input: AuthInput) {
+    const name = input.name?.trim() ?? '';
+    const email = input.email.trim().toLowerCase();
+    if (name.length < 2) throw new BadRequestException('Name must contain at least 2 characters');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException('Enter a valid email address');
+    if (input.password.length < 8) throw new BadRequestException('Password must contain at least 8 characters');
+
+    const em = this.em.fork();
+    if (await em.findOne(Employee, { email })) throw new ConflictException('An employee with this email already exists');
+
+    const employee = em.create(Employee, {
+      name,
+      email,
+      passwordHash: this.hashPassword(input.password),
+      role: 'staff',
+      createdAt: new Date(),
+    });
+    await em.persistAndFlush(employee);
+
+    return { token: this.createToken(employee), employee: this.publicEmployee(employee) };
+  }
+
+  async login(input: AuthInput) {
+    const email = input.email.trim().toLowerCase();
+    const employee = await this.em.fork().findOne(Employee, { email });
+    if (!employee || !this.verifyPassword(input.password, employee.passwordHash)) {
+      throw new UnauthorizedException('Incorrect email or password');
+    }
+    return { token: this.createToken(employee), employee: this.publicEmployee(employee) };
+  }
+
+  async me(id: number) {
+    const employee = await this.em.fork().findOne(Employee, { id });
+    if (!employee) throw new UnauthorizedException('Employee session is invalid');
+    return this.publicEmployee(employee);
+  }
+
+  async lookupTicket(code: string) {
+    const normalizedCode = code.trim().toLowerCase();
+    if (!normalizedCode) throw new BadRequestException('Enter a ticket code');
+
+    const order = await this.em.fork().findOne(TicketOrder, { code: normalizedCode });
+    if (!order) return { found: false, status: 'not-found', ticket: null };
+
+    let status = 'valid';
+    let reason = '';
+    if (order.kind === 'ticket') {
+      const startsAt = order.details.startsAt;
+      if (typeof startsAt !== 'string' || !Number.isFinite(Date.parse(startsAt))) {
+        status = 'invalid';
+        reason = 'invalid-screening-time';
+      } else if (Date.parse(startsAt) <= Date.now()) {
+        status = 'invalid';
+        reason = 'expired';
+      }
+    }
+
+    return {
+      found: true,
+      status,
+      reason,
+      ticket: {
+        code: order.code,
+        kind: order.kind,
+        title: order.title,
+        details: order.details,
+        total: order.total,
+        email: order.customerEmail,
+        cardLastDigits: order.cardLastDigits,
+        createdAt: order.createdAt,
+        checkedInAt: order.checkedInAt,
+      },
+    };
+  }
+}
