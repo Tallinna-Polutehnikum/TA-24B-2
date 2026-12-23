@@ -100,14 +100,14 @@ async function openAdmin() {
 
     const apiPort = await findReadyPort([3000, 3100], "/movies");
     if (!apiPort) {
-        console.error("Bradar Cinema backend is not running. Start it with 'bc dev' or 'bc build' first.");
+        console.error("Bradar Cinema's Main Server is not running. Start it with 'bc dev' or 'bc build' first and try again.");
         process.exitCode = 1;
         return;
     }
 
     const frontendPort = await findReadyPort([5173, 4173], "/");
     if (!frontendPort) {
-        console.error("Bradar Cinema frontend is not running. Start it with 'bc dev' or 'bc build' first.");
+        console.error("Bradar Cinema's Main Server is not running. Start it with 'bc dev' or 'bc build' first and try again.");
         process.exitCode = 1;
         return;
     }
@@ -138,7 +138,8 @@ async function openAdmin() {
     const browser = spawn(opener, args, { detached: true, stdio: "ignore" });
     browser.once("error", reportError);
     browser.unref();
-    console.log(`Opening Bradar administration: ${url}`);
+    console.log(`Opening Administration Panel...`);
+    console.log(`Admin Panel URL: ${url}`);
 }
 
 function openDockerDesktop() {
@@ -295,7 +296,7 @@ bc help     Show available commands
 bc docker   Open Docker Desktop (for Windows and macOS)
 bc root     Show the project directory used by this command
 bc start    Open the launcher
-bc admin    Open the administration panel (requires a running mode)
+bc admin    Open the administration panel (requires to run bc dev/build first)
 bc build    Start Build Mode
 bc dev      Start Developer Mode
 bc stop     Stop Bradar Cinema Software
