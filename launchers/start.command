@@ -60,15 +60,18 @@ wait_for_backend() {
 }
 
 wait_for_frontend() {
-  local port="$1"
+  local ports=("$@")
   echo "Waiting for Vite to start..."
   local start_time
   start_time="$(date +%s)"
   while (( $(date +%s) - start_time < 300 )); do
-    if curl --fail --silent --output /dev/null --max-time 10 "http://localhost:$port/"; then
-      echo "Frontend is ready."
-      return 0
-    fi
+    for port in "${ports[@]}"; do
+      if curl --fail --silent --output /dev/null --max-time 10 "http://localhost:$port/"; then
+        FRONTEND_PORT="$port"
+        echo "Frontend is ready on port $port."
+        return 0
+      fi
+    done
     sleep 1
   done
   echo "Frontend did not become ready within 5 minutes." >&2
@@ -113,10 +116,10 @@ if [[ "$MODE" == "Developer Mode" ]]; then
   wait_for_backend
   API_PORT="$(cat .bc-runtime/api-port)"
   launch_terminal "node scripts/service.js frontend dev" >/dev/null
-  wait_for_frontend 5173
-  open_site "http://localhost:5173/"
+  wait_for_frontend 5173 4300
+  open_site "http://localhost:$FRONTEND_PORT/"
 
-  echo "Developer Mode: http://localhost:5173/"
+  echo "Developer Mode: http://localhost:$FRONTEND_PORT/"
   echo "API: http://localhost:$API_PORT"
   exit 0
 fi
@@ -132,7 +135,7 @@ wait_for_backend
 API_PORT="$(cat .bc-runtime/api-port)"
 launch_terminal "node scripts/service.js frontend build" >/dev/null
 wait_for_frontend 4173
-open_site "http://localhost:4173/"
+open_site "http://localhost:$FRONTEND_PORT/"
 
-echo "Main page: http://localhost:4173/"
+echo "Main page: http://localhost:$FRONTEND_PORT/"
 echo "API: http://localhost:$API_PORT"

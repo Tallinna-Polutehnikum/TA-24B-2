@@ -69,7 +69,7 @@ P.S. On a fresh install, initialize the database once before starting the backen
 
 
 
-After `GET /movies` responds successfully, the launchers start the frontend. Once the frontend responds successfully, the site opens automatically in your browser: `http://localhost:5173/` in Developer Mode or `http://localhost:4173/` in Build Mode. If either service does not become ready within five minutes, the launcher reports an error.
+After `GET /movies` responds successfully, the launchers start the frontend. Once the frontend responds successfully, the site opens automatically in your browser: `http://localhost:5173/` in Developer Mode (falling back to `http://localhost:4300/` if port 5173 is unavailable) or `http://localhost:4173/` in Build Mode. If either service does not become ready within five minutes, the launcher reports an error.
 
 The launchers explicitly enable editing only in Developer Mode. Build Mode starts the backend in production with editing disabled, even if the terminal environment has different settings. SQL debug queries are shown only in Developer Mode; errors and startup messages remain visible in Build Mode.
 

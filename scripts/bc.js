@@ -105,7 +105,7 @@ async function openAdmin() {
         return;
     }
 
-    const frontendPort = await findReadyPort([5173, 4173], "/");
+    const frontendPort = await findReadyPort([5173, 4300, 4173], "/");
     if (!frontendPort) {
         console.error("Bradar Cinema's Main Server is not running. Start it with 'bc dev' or 'bc build' first and try again.");
         process.exitCode = 1;

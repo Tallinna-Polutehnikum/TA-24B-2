@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "predev": "node ../scripts/ensure-dependencies.js frontend",
-    "dev": "vite --host 0.0.0.0",
+    "dev": "node dev.js",
     "prebuild": "node ../scripts/ensure-dependencies.js frontend",
     "build": "vite build",
     "prepreview": "node ../scripts/ensure-dependencies.js frontend",
