@@ -42,6 +42,9 @@ async function decide(application, decision) {
     if (decision === 'approved') {
       issuedCode.value = updated.memberCode;
       notice.value = `${updated.fullName} was approved.`;
+      if (!updated.emailSent) {
+        error.value = 'Application approved, but the email could not be sent. Check the mail settings and send the member code manually.';
+      }
     } else {
       notice.value = `${updated.fullName}'s application was rejected.`;
     }

@@ -29,6 +29,21 @@ const confirmationCopy = {
   },
 };
 
+const approvalCopy = {
+  en: {
+    subject: 'Your Bradar Club application was approved',
+    greeting: (name: string) => `Hello, ${name}!`,
+    message: 'Congratulations! Your Bradar Club application has been approved.',
+    memberCode: 'Your member code',
+  },
+  ru: {
+    subject: 'Ваша заявка в Bradar Club одобрена',
+    greeting: (name: string) => `Здравствуйте, ${name}!`,
+    message: 'Поздравляем! Ваша заявка в Bradar Club одобрена.',
+    memberCode: 'Ваш код участника',
+  },
+};
+
 function escapeHtml(text: string) {
   const entities: Record<string, string> = {
     '&': '&amp;',
@@ -92,7 +107,7 @@ export class ClubApplicationsService {
 
   async review(id: number, decision: 'approved' | 'rejected') {
     const em = this.em.fork();
-    return em.transactional(async tem => {
+    const reviewedApplication = await em.transactional(async tem => {
       const application = await tem.findOne(
         ClubApplication,
         { id },
@@ -118,6 +133,25 @@ export class ClubApplicationsService {
       await tem.flush();
       return this.toView(application);
     });
+
+    if (decision !== 'approved') return reviewedApplication;
+    if (!reviewedApplication.memberCode) {
+      throw new ServiceUnavailableException('The approved application has no member code.');
+    }
+
+    let emailSent = false;
+    try {
+      await this.sendApproval({
+        ...reviewedApplication,
+        memberCode: reviewedApplication.memberCode,
+      });
+      emailSent = true;
+    } catch (error) {
+      if (!(error instanceof ServiceUnavailableException)) throw error;
+      this.logger.warn(`Club application ${id} was approved, but its approval email could not be sent.`);
+    }
+
+    return { ...reviewedApplication, emailSent };
   }
 
   private toView(application: ClubApplication) {
@@ -134,6 +168,76 @@ export class ClubApplicationsService {
       createdAt: application.createdAt,
       processedAt: application.processedAt,
     };
+  }
+
+  async sendApproval(application: {
+    fullName: string;
+    email: string;
+    locale: 'en' | 'ru';
+    memberCode: string;
+  }): Promise<void> {
+    const { SMTP_URL, RECEIPT_FROM } = process.env;
+    const missingSettings = Object.entries({ SMTP_URL, RECEIPT_FROM })
+      .filter(([, value]) => !value?.trim())
+      .map(([name]) => name);
+
+    if (missingSettings.length) {
+      this.logger.warn(`Club approval email unavailable. Missing settings: ${missingSettings.join(', ')}`);
+      throw new ServiceUnavailableException('Club approval email is not configured.');
+    }
+
+    const copy = approvalCopy[application.locale];
+    const name = application.fullName.trim();
+    const greeting = copy.greeting(name);
+    const transport = createTransport({
+      url: SMTP_URL,
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 10000,
+    });
+
+    let accepted = false;
+    try {
+      const result = await transport.sendMail({
+        from: { name: 'Bradar Cinema', address: RECEIPT_FROM },
+        to: { name, address: application.email },
+        subject: copy.subject,
+        text: `${greeting}\n\n${copy.message}\n\n${copy.memberCode}: ${application.memberCode}`,
+        html: `
+          <!doctype html>
+          <html lang="${application.locale}">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+          <body style="margin:0;background:#eef2f8;color:#182238;font-family:Arial,sans-serif">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f8">
+              <tr><td align="center" style="padding:20px 10px">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border:1px solid #dce4ef;border-radius:14px">
+                  <tr><td style="padding:24px;background:#152346;color:#fff;border-radius:14px 14px 0 0">
+                    <p style="margin:0;font-size:19px;font-weight:bold">Bradar Club</p>
+                  </td></tr>
+                  <tr><td style="padding:24px">
+                    <p style="margin:0 0 16px;font-size:16px">${escapeHtml(greeting)}</p>
+                    <p style="margin:0 0 20px;font-size:16px;line-height:1.6">${copy.message}</p>
+                    <p style="margin:0 0 8px;font-size:14px;color:#525d70">${copy.memberCode}</p>
+                    <p style="margin:0;font-size:24px"><strong>${escapeHtml(application.memberCode)}</strong></p>
+                  </td></tr>
+                </table>
+              </td></tr>
+            </table>
+          </body>
+          </html>`,
+      });
+      accepted = result.accepted.length > 0;
+    } catch (error) {
+      this.logger.error(`Club approval email delivery failed (${getErrorReason(error)}).`);
+      throw new ServiceUnavailableException('Could not send the club approval email.');
+    } finally {
+      transport.close();
+    }
+
+    if (!accepted) {
+      this.logger.warn('SMTP server did not accept the club approval email.');
+      throw new ServiceUnavailableException('Could not send the club approval email.');
+    }
   }
 
   async sendConfirmation(application: SubmitClubApplicationDto): Promise<void> {
