@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { deleteAdminTicket, getAdminTickets, lookupAdminTicket, validateAdminTicket } from '../services/adminApi';
+import { deleteAdminTicket, getAdminEmployee, getAdminTickets, lookupAdminTicket, validateAdminTicket } from '../services/adminApi';
 
+const isAdmin = getAdminEmployee()?.role === 'admin';
 const search = ref('');
 const loading = ref(false);
 const error = ref('');
@@ -208,7 +209,7 @@ onMounted(loadTickets);
             >
               Validate Ticket
             </button>
-            <button class="admin-delete-button" type="button" :disabled="manageLoading || manageTicket.ticket.kind !== 'ticket'" @click="removeManagedTicket">
+            <button v-if="isAdmin" class="admin-delete-button" type="button" :disabled="manageLoading || manageTicket.ticket.kind !== 'ticket'" @click="removeManagedTicket">
               Delete Ticket
             </button>
           </div>

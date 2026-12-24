@@ -12,10 +12,12 @@ export class AdminGuard implements CanActivate {
 
     const employee = this.admin.verifyToken(header.slice(7));
     if (!employee) throw new UnauthorizedException('Login session expired');
-    if (employee.role !== 'admin') throw new ForbiddenException('Administrator access required');
+    if (employee.role !== 'admin' && employee.role !== 'staff') {
+      throw new ForbiddenException('Employee access required');
+    }
 
     const currentEmployee = await this.admin.me(employee.id);
-    if (currentEmployee.role !== 'admin') throw new ForbiddenException('Administrator access required');
+    if (currentEmployee.role !== employee.role) throw new ForbiddenException('Employee access has changed');
 
     request.employee = currentEmployee;
     return true;

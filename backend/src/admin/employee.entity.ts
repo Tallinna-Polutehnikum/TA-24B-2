@@ -15,7 +15,7 @@ export class Employee {
   passwordHash!: string;
 
   @Property({ length: 20 })
-  role: 'admin' | 'staff' = 'staff';
+  role: 'admin' | 'staff' | 'disabled' = 'staff';
 
   @Property({ type: 'datetime' })
   createdAt: Date = new Date();

@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe
 import { FileInterceptor } from '@nestjs/platform-express';
 import { imageUploadOptions } from '../common/image-upload-options';
 import { EditingEnabledGuard } from '../common/guards/editing-enabled.guard';
+import { AdminRoleGuard } from '../admin/admin-role.guard';
 import { BannerInputDto } from './dto/banner-input.dto';
 import { BannersService } from './banners.service';
 
@@ -20,13 +21,13 @@ export class BannersController {
   }
 
   @Post('manual')
-  @UseGuards(EditingEnabledGuard)
+  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
   createManualBanner(@Body() input: BannerInputDto) {
     return this.bannersService.createManualBanner(input);
   }
 
   @Patch(':id')
-  @UseGuards(EditingEnabledGuard)
+  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
   updateBanner(
     @Param('id', ParseIntPipe) id: number,
     @Body() input: BannerInputDto
@@ -35,13 +36,13 @@ export class BannersController {
   }
 
   @Delete(':id')
-  @UseGuards(EditingEnabledGuard)
+  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
   deleteBanner(@Param('id', ParseIntPipe) id: number) {
     return this.bannersService.deleteBanner(id);
   }
 
   @Post('upload')
-  @UseGuards(EditingEnabledGuard)
+  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
   @UseInterceptors(FileInterceptor('banner', imageUploadOptions('banners')))
   uploadBanner(
     @UploadedFile() file: Express.Multer.File

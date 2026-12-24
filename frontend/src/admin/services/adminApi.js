@@ -13,6 +13,14 @@ export function getAdminToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
 
+export function getAdminEmployee() {
+  try {
+    return JSON.parse(localStorage.getItem('bradar-admin-user') || 'null');
+  } catch {
+    return null;
+  }
+}
+
 export function setAdminToken(token) {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
@@ -40,7 +48,15 @@ export function getAdminSetupStatus() {
   return request('/admin/auth/setup');
 }
 
-export function registerAdmin(input) {
+export function registerFirstAdmin(input) {
+  return request('/admin/auth/setup', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function checkEmployeeInvitation(token) {
+  return request('/admin/auth/invitation', { method: 'POST', body: JSON.stringify({ token }) });
+}
+
+export function registerEmployee(input) {
   return request('/admin/auth/register', { method: 'POST', body: JSON.stringify(input) });
 }
 
@@ -50,6 +66,21 @@ export function loginAdmin(input) {
 
 export function getAdminProfile() {
   return request('/admin/auth/me');
+}
+
+export function getEmployees() {
+  return request('/admin/employees');
+}
+
+export function createEmployeeInvitation(email) {
+  return request('/admin/employees/invitations', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function disableEmployee(id) {
+  return request(`/admin/employees/${id}/disable`, { method: 'PATCH' });
 }
 
 export function lookupAdminTicket(code) {

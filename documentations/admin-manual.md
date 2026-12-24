@@ -1,10 +1,18 @@
+## Admin panel for employees
 
-### Administrator account setup
+1. On the main computer, start `bc dev` or `bc build`.
+2. On that computer, run `ipconfig` and find its IPv4 address.
+3. Open the admin panel using that address:
+   - Developer Mode: `http://<server-ip>:5173/admin/login` (or port `4300` if 5173 is busy)
+   - Build Mode: `http://<server-ip>:4173/admin/login`
+4. Sign in as administrator and open **Employees**.
+5. Enter the employee's email and create an invitation. Click the link field, press `Ctrl+C`, and send the link to them.
+6. The employee opens the link, creates their account, then signs in at the same admin address.
 
-No extra command is needed. If no administrator exists, the backend prints a one-time setup code in its terminal. 
+Create invitations only after opening the panel with the server's IP address. That way, the copied link works from other computers too. Invitations expire after 24 hours.
 
-Example: `[Nest] 4400  - 24.12.2026, 19:53:20 WARN [AdminSetup] No administrator exists. One-time setup code: *32 character code*`
+If another computer cannot open the page, allow Node.js through Windows Firewall on a trusted **Private** network. Keep both computers on the same network; do not expose the panel to the internet.
 
-Open `/admin/login`, choose **First-time setup**, and enter that code to create the first administrator account. If you already registered an employee account, use its existing email and password with the setup code to promote it. The backend automatically creates and saves its authentication secret in the ignored `.bc-runtime` folder.
+If this is the first setup, use the one-time code printed in the backend terminal to create the administrator account.
 
-You can optionally set private `ADMIN_AUTH_SECRET` and `ADMIN_SETUP_KEY` values of at least 32 characters in `backend/.env`; do not commit them. The setup code is accepted only until the first administrator is created. Public registration is then unavailable, and only an administrator account can sign in or use administrative APIs.
+Staff can manage tickets and club applications. Only administrators can manage employees, promo codes, delete tickets, or edit site content. Site content editing is available only in Developer Mode.

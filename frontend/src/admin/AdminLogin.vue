@@ -1,11 +1,19 @@
 <script setup>
 import { onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
-import { getAdminSetupStatus, loginAdmin, registerAdmin, setAdminToken } from './services/adminApi';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  checkEmployeeInvitation,
+  getAdminSetupStatus,
+  loginAdmin,
+  registerEmployee,
+  registerFirstAdmin,
+  setAdminToken,
+} from './services/adminApi';
 import brandLogo from '../assets/other/bradar_cinema-logo.png';
 import './AdminPanel.css';
 
 const router = useRouter();
+const route = useRoute();
 const mode = ref('login');
 const setupAvailable = ref(false);
 const setupStatusError = ref('');
@@ -13,15 +21,29 @@ const name = ref('');
 const email = ref('');
 const password = ref('');
 const setupKey = ref('');
+const inviteToken = ref('');
+const inviteEmail = ref('');
 const error = ref('');
 const loading = ref(false);
 
 onMounted(async () => {
+  const token = route.query.invite;
+  if (typeof token === 'string') {
+    mode.value = 'invite';
+    inviteToken.value = token;
+    try {
+      const invitation = await checkEmployeeInvitation(token);
+      inviteEmail.value = invitation.email;
+    } catch (requestError) {
+      setupStatusError.value = requestError.message;
+    }
+  }
+
   try {
     const setupStatus = await getAdminSetupStatus();
     setupAvailable.value = setupStatus.available;
   } catch (requestError) {
-    setupStatusError.value = requestError.message;
+    if (!setupStatusError.value) setupStatusError.value = requestError.message;
   }
 });
 
@@ -29,10 +51,16 @@ async function submit() {
   error.value = '';
   loading.value = true;
   try {
-    const action = mode.value === 'register' ? registerAdmin : loginAdmin;
-    const input = mode.value === 'register'
+    const action = mode.value === 'setup'
+      ? registerFirstAdmin
+      : mode.value === 'invite'
+        ? registerEmployee
+        : loginAdmin;
+    const input = mode.value === 'setup'
       ? { name: name.value, email: email.value, password: password.value, setupKey: setupKey.value }
-      : { email: email.value, password: password.value };
+      : mode.value === 'invite'
+        ? { name: name.value, password: password.value, inviteToken: inviteToken.value }
+        : { email: email.value, password: password.value };
     const result = await action(input);
     setAdminToken(result.token);
     localStorage.setItem('bradar-admin-user', JSON.stringify(result.employee));
@@ -53,33 +81,39 @@ async function submit() {
         <span class="cinema-logo"><span class="bradar-logo">BRADAR</span> CINEMA</span>
       </div>
 
-      <h1>{{ mode === 'login' ? 'Login as Administrator' : 'Create administrator account' }}</h1>
+      <h1>{{ mode === 'login' ? 'Login as Administrator' : mode === 'invite' ? 'Create employee account' : 'Create administrator account' }}</h1>
       <p class="admin-auth-copy">
-        {{ mode === 'login' ? 'Sign in to manage cinema tickets, promocodes and applying cards.' : 'Enter the one-time setup code configured on the backend to create the first administrator account.' }}
+        {{ mode === 'login'
+          ? 'Sign in to manage cinema tickets, promocodes and applying cards.'
+          : mode === 'invite'
+            ? 'Set your name and password to activate the employee invitation.'
+            : 'Enter the one-time setup code configured on the backend to create the first administrator account.' }}
       </p>
 
-      <div v-if="setupAvailable" class="admin-auth-tabs">
+      <div v-if="setupAvailable && mode !== 'invite'" class="admin-auth-tabs">
         <button type="button" :class="{ active: mode === 'login' }" @click="mode = 'login'">Login</button>
-        <button type="button" :class="{ active: mode === 'register' }" @click="mode = 'register'">First-time setup</button>
+        <button type="button" :class="{ active: mode === 'setup' }" @click="mode = 'setup'">First-time setup</button>
       </div>
 
       <form class="admin-form" @submit.prevent="submit">
-        <label v-if="mode === 'register'">
+        <label v-if="mode === 'setup' || mode === 'invite'">
           Full name
           <input v-model="name" type="text" autocomplete="name" required minlength="2">
         </label>
 
-        <label>
+        <label v-if="mode !== 'invite'">
           Email
           <input v-model="email" type="email" autocomplete="email" required>
         </label>
 
+        <p v-else-if="inviteEmail" class="admin-page-copy">Invitation for {{ inviteEmail }}</p>
+
         <label>
           Password
-          <input v-model="password" type="password" :autocomplete="mode === 'register' ? 'new-password' : 'current-password'" required minlength="8">
+          <input v-model="password" type="password" :autocomplete="mode === 'login' ? 'current-password' : 'new-password'" required minlength="8">
         </label>
 
-        <label v-if="mode === 'register'">
+        <label v-if="mode === 'setup'">
           One-time setup code
           <input v-model="setupKey" type="password" autocomplete="off" required minlength="32">
         </label>
@@ -87,8 +121,8 @@ async function submit() {
         <p v-if="setupStatusError" class="admin-error" role="alert">{{ setupStatusError }}</p>
         <p v-if="error" class="admin-error" role="alert">{{ error }}</p>
 
-        <button class="admin-primary-button" type="submit" :disabled="loading">
-          {{ loading ? 'Please wait...' : mode === 'login' ? 'Sign in' : 'Create administrator account' }}
+        <button class="admin-primary-button" type="submit" :disabled="loading || (mode === 'invite' && !inviteEmail)">
+          {{ loading ? 'Please wait...' : mode === 'login' ? 'Sign in' : mode === 'invite' ? 'Create employee account' : 'Create administrator account' }}
         </button>
       </form>
     </section>

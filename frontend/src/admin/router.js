@@ -5,11 +5,27 @@ import Dashboard from './pages/Dashboard.vue';
 import Tickets from './pages/Tickets.vue';
 import Promocodes from './pages/Promocodes.vue';
 import ClubApplications from './pages/ClubApplications.vue';
-import { AdminApiError, getAdminProfile, getAdminToken, setAdminToken } from './services/adminApi';
+import Employees from './pages/Employees.vue';
+import {
+  AdminApiError,
+  getAdminEmployee,
+  getAdminProfile,
+  getAdminToken,
+  setAdminToken,
+} from './services/adminApi';
+
+function requireAdmin() {
+  if (getAdminEmployee()?.role !== 'admin') return '/admin/tickets';
+  return true;
+}
 
 export default [
   {
     path: '/admin/login',
+    component: AdminLogin,
+  },
+  {
+    path: '/admin/register',
     component: AdminLogin,
   },
   {
@@ -20,7 +36,7 @@ export default [
 
       try {
         const employee = await getAdminProfile();
-        if (employee.role !== 'admin') {
+        if (employee.role !== 'admin' && employee.role !== 'staff') {
           setAdminToken(null);
           localStorage.removeItem('bradar-admin-user');
           return '/admin/login';
@@ -41,8 +57,9 @@ export default [
         children: [
           { path: '', component: Dashboard },
           { path: 'tickets', component: Tickets },
-          { path: 'promocodes', component: Promocodes },
           { path: 'club-applications', component: ClubApplications },
+          { path: 'promocodes', component: Promocodes, beforeEnter: requireAdmin },
+          { path: 'employees', component: Employees, beforeEnter: requireAdmin },
         ],
       },
     ],

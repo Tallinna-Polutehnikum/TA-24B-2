@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 
 const employee = ref(JSON.parse(localStorage.getItem('bradar-admin-user') || 'null'));
 const employeeName = computed(() => employee.value?.name || 'Employee');
+const isAdmin = computed(() => employee.value?.role === 'admin');
 </script>
 
 <template>
@@ -20,7 +21,7 @@ const employeeName = computed(() => employee.value?.name || 'Employee');
       </RouterLink>
     </div>
     <div class="admin-dashboard-grid">
-      <RouterLink to="/admin/promocodes" class="admin-dashboard-card">
+      <RouterLink v-if="isAdmin" to="/admin/promocodes" class="admin-dashboard-card">
         <span class="admin-card-icon">T</span>
         <strong>Promocodes</strong>
         <span>Add, Delete and Valid all Promocodes</span>

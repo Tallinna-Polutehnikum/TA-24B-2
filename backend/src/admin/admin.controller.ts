@@ -1,6 +1,7 @@
-import { Body, Controller, Delete, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { IsEmail, IsString, MinLength } from 'class-validator';
 import { AdminGuard } from './admin.guard';
+import { AdminRoleGuard } from './admin-role.guard';
 import { AdminService } from './admin.service';
 
 class LoginDto {
@@ -12,7 +13,7 @@ class LoginDto {
   password!: string;
 }
 
-class AdminRegistrationDto extends LoginDto {
+class AdminSetupDto extends LoginDto {
   @IsString()
   @MinLength(2)
   name!: string;
@@ -22,13 +23,38 @@ class AdminRegistrationDto extends LoginDto {
   setupKey!: string;
 }
 
+class EmployeeRegistrationDto {
+  @IsString()
+  @MinLength(2)
+  name!: string;
+
+  @IsString()
+  @MinLength(8)
+  password!: string;
+
+  @IsString()
+  @MinLength(32)
+  inviteToken!: string;
+}
+
+class EmployeeInvitationDto {
+  @IsEmail()
+  email!: string;
+}
+
+class EmployeeInvitationCheckDto {
+  @IsString()
+  @MinLength(32)
+  token!: string;
+}
+
 class TicketLookupDto {
   @IsString()
   code!: string;
 }
 
 interface AuthenticatedRequest {
-  employee: { id: number; email: string; role: 'admin' | 'staff' };
+  employee: { id: number; name: string; email: string; role: 'admin' | 'staff' | 'disabled' };
 }
 
 @Controller('admin')
@@ -40,9 +66,19 @@ export class AdminController {
     return this.admin.adminRegistrationStatus();
   }
 
-  @Post('auth/register')
-  register(@Body() input: AdminRegistrationDto) {
+  @Post('auth/setup')
+  setupAdmin(@Body() input: AdminSetupDto) {
     return this.admin.register(input);
+  }
+
+  @Post('auth/invitation')
+  checkEmployeeInvitation(@Body() input: EmployeeInvitationCheckDto) {
+    return this.admin.getEmployeeInvitation(input.token);
+  }
+
+  @Post('auth/register')
+  registerEmployee(@Body() input: EmployeeRegistrationDto) {
+    return this.admin.registerEmployee(input);
   }
 
   @Post('auth/login')
@@ -53,7 +89,25 @@ export class AdminController {
   @Get('auth/me')
   @UseGuards(AdminGuard)
   me(@Req() request: AuthenticatedRequest) {
-    return this.admin.me(request.employee.id);
+    return request.employee;
+  }
+
+  @Get('employees')
+  @UseGuards(AdminRoleGuard)
+  listEmployees() {
+    return this.admin.listEmployees();
+  }
+
+  @Post('employees/invitations')
+  @UseGuards(AdminRoleGuard)
+  createEmployeeInvitation(@Body() input: EmployeeInvitationDto) {
+    return this.admin.createEmployeeInvitation(input.email);
+  }
+
+  @Patch('employees/:id/disable')
+  @UseGuards(AdminRoleGuard)
+  disableEmployee(@Param('id', ParseIntPipe) id: number) {
+    return this.admin.disableEmployee(id);
   }
 
   @Post('tickets/lookup')
@@ -75,7 +129,7 @@ export class AdminController {
   }
 
   @Delete('tickets/:code')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminRoleGuard)
   deleteTicket(@Param('code') code: string) {
     return this.admin.deleteTicket(code);
   }

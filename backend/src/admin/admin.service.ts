@@ -9,7 +9,7 @@ import {
   OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
-import { LockMode } from '@mikro-orm/core';
+import { LockMode, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/mysql';
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -25,6 +25,12 @@ interface AuthInput {
 interface AdminRegistrationInput extends AuthInput {
   name: string;
   setupKey: string;
+}
+
+interface EmployeeRegistrationInput {
+  name: string;
+  password: string;
+  inviteToken: string;
 }
 
 function hasErrorCode(error: unknown, code: string) {
@@ -126,11 +132,15 @@ export class AdminService implements OnModuleInit {
       role: employee.role,
       expiresAt: Date.now() + 8 * 60 * 60 * 1000,
     })).toString('base64url');
+    return this.signPayload(payload);
+  }
+
+  private signPayload(payload: string) {
     const signature = createHmac('sha256', this.secret()).update(payload).digest('base64url');
     return `${payload}.${signature}`;
   }
 
-  verifyToken(token: string): { id: number; email: string; role: 'admin' | 'staff' } | null {
+  private verifySignedPayload(token: string) {
     const [payload, signature, extra] = token.split('.');
     if (!payload || !signature || extra) return null;
     const expected = createHmac('sha256', this.secret()).update(payload).digest('base64url');
@@ -139,17 +149,23 @@ export class AdminService implements OnModuleInit {
     if (signatureBuffer.length !== expectedBuffer.length || !timingSafeEqual(signatureBuffer, expectedBuffer)) return null;
 
     try {
-      const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
-        id: number;
-        email: string;
-        role: 'admin' | 'staff';
-        expiresAt: number;
-      };
-      if (!data.expiresAt || data.expiresAt < Date.now()) return null;
-      return { id: data.id, email: data.email, role: data.role };
+      return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as Record<string, unknown>;
     } catch {
       return null;
     }
+  }
+
+  verifyToken(token: string): { id: number; email: string; role: 'admin' | 'staff' } | null {
+    const data = this.verifySignedPayload(token);
+    if (
+      !data ||
+      !Number.isSafeInteger(data.id) ||
+      typeof data.email !== 'string' ||
+      (data.role !== 'admin' && data.role !== 'staff') ||
+      typeof data.expiresAt !== 'number' ||
+      data.expiresAt < Date.now()
+    ) return null;
+    return { id: data.id as number, email: data.email, role: data.role };
   }
 
   private publicEmployee(employee: Employee) {
@@ -207,10 +223,105 @@ export class AdminService implements OnModuleInit {
     }
   }
 
+  async createEmployeeInvitation(emailInput: string) {
+    const email = emailInput.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException('Enter a valid email address');
+
+    const employee = await this.em.fork().findOne(Employee, { email });
+    if (employee && employee.role !== 'disabled') {
+      throw new ConflictException('An active employee account already uses this email');
+    }
+
+    const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+    const payload = Buffer.from(JSON.stringify({
+      email,
+      purpose: 'employee-invitation',
+      expiresAt,
+      nonce: randomBytes(16).toString('base64url'),
+    })).toString('base64url');
+    return { email, expiresAt, token: this.signPayload(payload) };
+  }
+
+  getEmployeeInvitation(token: string) {
+    const invitation = this.verifySignedPayload(token);
+    if (
+      !invitation ||
+      invitation.purpose !== 'employee-invitation' ||
+      typeof invitation.email !== 'string' ||
+      typeof invitation.expiresAt !== 'number' ||
+      invitation.expiresAt < Date.now() ||
+      typeof invitation.nonce !== 'string'
+    ) {
+      throw new UnauthorizedException('This employee invitation is invalid or expired');
+    }
+    return { email: invitation.email, expiresAt: invitation.expiresAt };
+  }
+
+  async registerEmployee(input: EmployeeRegistrationInput) {
+    const { email } = this.getEmployeeInvitation(input.inviteToken);
+    const name = input.name.trim();
+    if (name.length < 2) throw new BadRequestException('Name must contain at least 2 characters');
+    if (input.password.length < 8) throw new BadRequestException('Password must contain at least 8 characters');
+
+    const em = this.em.fork();
+    const employee = await em.findOne(Employee, { email });
+    if (employee && employee.role !== 'disabled') {
+      throw new ConflictException('This employee invitation has already been used');
+    }
+
+    if (employee) {
+      employee.name = name;
+      employee.passwordHash = this.hashPassword(input.password);
+      employee.role = 'staff';
+      employee.createdAt = new Date();
+      await em.flush();
+    } else {
+      const newEmployee = em.create(Employee, {
+        name,
+        email,
+        passwordHash: this.hashPassword(input.password),
+        role: 'staff',
+        createdAt: new Date(),
+      });
+      try {
+        await em.persistAndFlush(newEmployee);
+        return { token: this.createToken(newEmployee), employee: this.publicEmployee(newEmployee) };
+      } catch (error) {
+        if (error instanceof UniqueConstraintViolationException) {
+          throw new ConflictException('This employee invitation has already been used');
+        }
+        throw error;
+      }
+    }
+
+    return { token: this.createToken(employee), employee: this.publicEmployee(employee) };
+  }
+
+  async listEmployees() {
+    const employees = await this.em.fork().find(Employee, {}, { orderBy: { createdAt: 'ASC' } });
+    return employees.map(employee => this.publicEmployee(employee));
+  }
+
+  async disableEmployee(id: number) {
+    const em = this.em.fork();
+    const employee = await em.findOne(Employee, { id });
+    if (!employee) throw new NotFoundException('Employee not found');
+    if (employee.role !== 'staff') throw new BadRequestException('Only staff accounts can be disabled');
+
+    employee.role = 'disabled';
+    employee.passwordHash = this.hashPassword(randomBytes(32).toString('base64url'));
+    await em.flush();
+    return this.publicEmployee(employee);
+  }
+
   async login(input: AuthInput) {
     const email = input.email.trim().toLowerCase();
     const employee = await this.em.fork().findOne(Employee, { email });
-    if (!employee || !this.verifyPassword(input.password, employee.passwordHash) || employee.role !== 'admin') {
+    if (
+      !employee ||
+      !this.verifyPassword(input.password, employee.passwordHash) ||
+      (employee.role !== 'admin' && employee.role !== 'staff')
+    ) {
       throw new UnauthorizedException('Incorrect email or password');
     }
     return { token: this.createToken(employee), employee: this.publicEmployee(employee) };

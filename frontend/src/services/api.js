@@ -1,6 +1,11 @@
 const API_URL = import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:${import.meta.env.VITE_API_PORT || 3000}`;
 const TICKET_BASE_URL = import.meta.env.VITE_TICKET_BASE_URL || window.location.origin;
 
+function adminHeaders(headers = {}) {
+  const token = localStorage.getItem('bradar-admin-token');
+  return { ...headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+}
+
 export function getTicketUrl(code) {
   return new URL(`/ticket/${code}`, TICKET_BASE_URL).toString();
 }
@@ -49,7 +54,7 @@ export async function getCinemas() {
 export async function updateMovie(id, changes) {
   const response = await fetch(`${API_URL}/movies/${id}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(changes),
   });
   if (!response.ok) {
@@ -62,7 +67,7 @@ export async function updateMovie(id, changes) {
 export async function createMovie(movie) {
   const response = await fetch(`${API_URL}/movies/manual`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(movie),
   });
   if (!response.ok) {
@@ -73,7 +78,7 @@ export async function createMovie(movie) {
 }
 
 export async function deleteMovie(id) {
-  const response = await fetch(`${API_URL}/movies/${id}`, {method: 'DELETE'});
+  const response = await fetch(`${API_URL}/movies/${id}`, { method: 'DELETE', headers: adminHeaders() });
   if (!response.ok) {
     const message = await response.text();
     throw new Error(message || 'Could not delete movie');
@@ -86,6 +91,7 @@ export async function uploadMoviePoster(file) {
   formData.append('poster', file);
   const response = await fetch(`${API_URL}/movies/poster`, {
     method: 'POST',
+    headers: adminHeaders(),
     body: formData,
   });
   if (!response.ok) {
@@ -106,7 +112,7 @@ export async function getScreeningSeats(screeningId) {
 export async function updateScreeningSeats(screeningId, blockedSeats) {
   const response = await fetch(`${API_URL}/movies/screenings/${screeningId}/seats`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ blockedSeats }),
   });
   if (!response.ok) {
@@ -127,7 +133,7 @@ const response = await fetch(`${API_URL}/banners`);
 export async function updateBanner(id, changes) {
   const response = await fetch(`${API_URL}/banners/${id}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(changes),
   });
   if (!response.ok) {
@@ -140,7 +146,7 @@ export async function updateBanner(id, changes) {
 export async function createBanner(banner) {
   const response = await fetch(`${API_URL}/banners/manual`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(banner),
   });
   if (!response.ok) {
@@ -151,7 +157,7 @@ export async function createBanner(banner) {
 }
 
 export async function deleteBanner(id) {
-  const response = await fetch(`${API_URL}/banners/${id}`, {method: 'DELETE'});
+  const response = await fetch(`${API_URL}/banners/${id}`, { method: 'DELETE', headers: adminHeaders() });
   if (!response.ok) {
     const message = await response.text();
     throw new Error(message || 'Could not delete banner');
@@ -162,7 +168,7 @@ export async function deleteBanner(id) {
 export async function uploadBannerImage(file) {
   const formData = new FormData();
   formData.append('banner', file);
-  const response = await fetch(`${API_URL}/banners/upload`, {method: 'POST', body: formData});
+  const response = await fetch(`${API_URL}/banners/upload`, { method: 'POST', headers: adminHeaders(), body: formData });
   if (!response.ok) {
     const message = await response.text();
     throw new Error(message || 'Could not upload banner image');
@@ -179,7 +185,7 @@ export async function getVoucherOffers() {
 export async function createVoucherOffer(offer) {
   const response = await fetch(`${API_URL}/vouchers`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(offer),
   });
   if (!response.ok) {
@@ -192,7 +198,7 @@ export async function createVoucherOffer(offer) {
 export async function updateVoucherOffer(id, changes) {
   const response = await fetch(`${API_URL}/vouchers/${id}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: adminHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(changes),
   });
   if (!response.ok) {
@@ -203,7 +209,7 @@ export async function updateVoucherOffer(id, changes) {
 }
 
 export async function deleteVoucherOffer(id) {
-  const response = await fetch(`${API_URL}/vouchers/${id}`, { method: 'DELETE' });
+  const response = await fetch(`${API_URL}/vouchers/${id}`, { method: 'DELETE', headers: adminHeaders() });
   if (!response.ok) {
     const message = await response.text();
     throw new Error(message || 'Could not delete voucher offer');
@@ -214,7 +220,7 @@ export async function deleteVoucherOffer(id) {
 export async function uploadVoucherImage(file) {
   const formData = new FormData();
   formData.append('image', file);
-  const response = await fetch(`${API_URL}/vouchers/upload`, { method: 'POST', body: formData });
+  const response = await fetch(`${API_URL}/vouchers/upload`, { method: 'POST', headers: adminHeaders(), body: formData });
   if (!response.ok) {
     const message = await response.text();
     throw new Error(message || 'Could not upload voucher image');
