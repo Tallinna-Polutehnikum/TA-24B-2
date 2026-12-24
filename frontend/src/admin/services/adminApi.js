@@ -1,8 +1,24 @@
 const API_URL = import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:${import.meta.env.VITE_API_PORT || 3000}`;
 const TOKEN_KEY = 'bradar-admin-token';
 
+export class AdminApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'AdminApiError';
+    this.status = status;
+  }
+}
+
 export function getAdminToken() {
   return localStorage.getItem(TOKEN_KEY);
+}
+
+export function getAdminEmployee() {
+  try {
+    return JSON.parse(localStorage.getItem('bradar-admin-user') || 'null');
+  } catch {
+    return null;
+  }
 }
 
 export function setAdminToken(token) {
@@ -23,12 +39,24 @@ async function request(path, options = {}) {
 
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(data?.message || 'The request could not be completed');
+    throw new AdminApiError(data?.message || 'The request could not be completed', response.status);
   }
   return data;
 }
 
-export function registerAdmin(input) {
+export function getAdminSetupStatus() {
+  return request('/admin/auth/setup');
+}
+
+export function registerFirstAdmin(input) {
+  return request('/admin/auth/setup', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function checkEmployeeInvitation(token) {
+  return request('/admin/auth/invitation', { method: 'POST', body: JSON.stringify({ token }) });
+}
+
+export function registerEmployee(input) {
   return request('/admin/auth/register', { method: 'POST', body: JSON.stringify(input) });
 }
 
@@ -38,6 +66,21 @@ export function loginAdmin(input) {
 
 export function getAdminProfile() {
   return request('/admin/auth/me');
+}
+
+export function getEmployees() {
+  return request('/admin/employees');
+}
+
+export function createEmployeeInvitation(email) {
+  return request('/admin/employees/invitations', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function disableEmployee(id) {
+  return request(`/admin/employees/${id}/disable`, { method: 'PATCH' });
 }
 
 export function lookupAdminTicket(code) {
@@ -67,14 +110,24 @@ export function deleteAdminTicket(code) {
   });
 }
 
+export function clearObsoleteAdminTickets() {
+  return request('/admin/tickets', { method: 'DELETE' });
+}
+
 export function getClubApplications(status = 'all') {
   const query = new URLSearchParams({ status });
   return request(`/club-applications/admin?${query.toString()}`);
 }
 
-export function reviewClubApplication(id, decision) {
+export function clearRejectedClubApplications() {
+  return request('/club-applications/admin/rejected', { method: 'DELETE' });
+}
+
+export function reviewClubApplication(id, decision, reason) {
+  const input = { decision };
+  if (reason !== undefined) input.reason = reason;
   return request(`/club-applications/admin/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify({ decision }),
+    body: JSON.stringify(input),
   });
 }

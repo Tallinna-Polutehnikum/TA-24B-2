@@ -1,22 +1,114 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { LockMode } from '@mikro-orm/core';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { LockMode, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/mysql';
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { Employee } from './employee.entity';
 import { TicketOrder } from '../orders/ticket-order.entity';
 
 interface AuthInput {
-  name?: string;
   email: string;
   password: string;
 }
 
+interface AdminRegistrationInput extends AuthInput {
+  name: string;
+  setupKey: string;
+}
+
+interface EmployeeRegistrationInput {
+  name: string;
+  password: string;
+  inviteToken: string;
+}
+
+function hasErrorCode(error: unknown, code: string) {
+  return error instanceof Error && 'code' in error && error.code === code;
+}
+
 @Injectable()
-export class AdminService {
+export class AdminService implements OnModuleInit {
+  private initialAdminSetupKey: string | null = null;
+  private registrationInProgress = false;
+  private authSecret: string | null = null;
+
   constructor(private readonly em: EntityManager) {}
 
   private secret() {
-    return process.env.ADMIN_AUTH_SECRET?.trim() || 'bradar-admin-development-secret';
+    if (this.authSecret) return this.authSecret;
+
+    const configuredSecret = process.env.ADMIN_AUTH_SECRET?.trim();
+    if (configuredSecret) {
+      if (Buffer.byteLength(configuredSecret, 'utf8') < 32) {
+        throw new InternalServerErrorException('ADMIN_AUTH_SECRET must contain at least 32 characters');
+      }
+      this.authSecret = configuredSecret;
+      return this.authSecret;
+    }
+
+    const runtimeDirectory = resolve(__dirname, '..', '..', '..', '.bc-runtime');
+    const secretPath = join(runtimeDirectory, 'admin-auth-secret');
+    mkdirSync(runtimeDirectory, { recursive: true });
+
+    try {
+      const savedSecret = readFileSync(secretPath, 'utf8').trim();
+      if (Buffer.byteLength(savedSecret, 'utf8') < 32) {
+        throw new InternalServerErrorException('Stored admin authentication secret is invalid');
+      }
+      this.authSecret = savedSecret;
+      return this.authSecret;
+    } catch (error) {
+      if (!hasErrorCode(error, 'ENOENT')) throw error;
+    }
+
+    const generatedSecret = randomBytes(32).toString('base64url');
+    try {
+      writeFileSync(secretPath, generatedSecret, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+      this.authSecret = generatedSecret;
+    } catch (error) {
+      if (!hasErrorCode(error, 'EEXIST')) throw error;
+      const savedSecret = readFileSync(secretPath, 'utf8').trim();
+      if (Buffer.byteLength(savedSecret, 'utf8') < 32) {
+        throw new InternalServerErrorException('Stored admin authentication secret is invalid');
+      }
+      this.authSecret = savedSecret;
+    }
+    return this.authSecret;
+  }
+
+  async onModuleInit() {
+    this.secret();
+    const admin = await this.em.fork().findOne(Employee, { role: 'admin' });
+    if (admin) return;
+
+    const setupKey = process.env.ADMIN_SETUP_KEY?.trim();
+    if (setupKey && Buffer.byteLength(setupKey, 'utf8') < 32) {
+      throw new InternalServerErrorException('ADMIN_SETUP_KEY must contain at least 32 characters');
+    }
+    if (setupKey) {
+      this.initialAdminSetupKey = setupKey;
+      new Logger('AdminSetup').warn('No administrator exists. Complete first-time setup using ADMIN_SETUP_KEY.');
+    } else {
+      this.initialAdminSetupKey = randomBytes(32).toString('base64url');
+      new Logger('AdminSetup').warn(`No administrator exists. One-time setup code: ${this.initialAdminSetupKey}`);
+    }
+  }
+
+  async adminRegistrationStatus() {
+    if (!this.initialAdminSetupKey || this.registrationInProgress) return { available: false };
+    const admin = await this.em.fork().findOne(Employee, { role: 'admin' });
+    return { available: !admin };
   }
 
   private hashPassword(password: string) {
@@ -40,11 +132,15 @@ export class AdminService {
       role: employee.role,
       expiresAt: Date.now() + 8 * 60 * 60 * 1000,
     })).toString('base64url');
+    return this.signPayload(payload);
+  }
+
+  private signPayload(payload: string) {
     const signature = createHmac('sha256', this.secret()).update(payload).digest('base64url');
     return `${payload}.${signature}`;
   }
 
-  verifyToken(token: string): { id: number; email: string; role: 'admin' | 'staff' } | null {
+  private verifySignedPayload(token: string) {
     const [payload, signature, extra] = token.split('.');
     if (!payload || !signature || extra) return null;
     const expected = createHmac('sha256', this.secret()).update(payload).digest('base64url');
@@ -53,49 +149,179 @@ export class AdminService {
     if (signatureBuffer.length !== expectedBuffer.length || !timingSafeEqual(signatureBuffer, expectedBuffer)) return null;
 
     try {
-      const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
-        id: number;
-        email: string;
-        role: 'admin' | 'staff';
-        expiresAt: number;
-      };
-      if (!data.expiresAt || data.expiresAt < Date.now()) return null;
-      return { id: data.id, email: data.email, role: data.role };
+      return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as Record<string, unknown>;
     } catch {
       return null;
     }
+  }
+
+  verifyToken(token: string): { id: number; email: string; role: 'admin' | 'staff' } | null {
+    const data = this.verifySignedPayload(token);
+    if (
+      !data ||
+      !Number.isSafeInteger(data.id) ||
+      typeof data.email !== 'string' ||
+      (data.role !== 'admin' && data.role !== 'staff') ||
+      typeof data.expiresAt !== 'number' ||
+      data.expiresAt < Date.now()
+    ) return null;
+    return { id: data.id as number, email: data.email, role: data.role };
   }
 
   private publicEmployee(employee: Employee) {
     return { id: employee.id, name: employee.name, email: employee.email, role: employee.role };
   }
 
-  async register(input: AuthInput) {
-    const name = input.name?.trim() ?? '';
-    const email = input.email.trim().toLowerCase();
-    if (name.length < 2) throw new BadRequestException('Name must contain at least 2 characters');
+  async register(input: AdminRegistrationInput) {
+    const setupKey = this.initialAdminSetupKey;
+    if (!setupKey || this.registrationInProgress) {
+      throw new ForbiddenException('Administrator setup is closed');
+    }
+
+    const suppliedKey = Buffer.from(input.setupKey.trim());
+    const expectedKey = Buffer.from(setupKey);
+    if (suppliedKey.length !== expectedKey.length || !timingSafeEqual(suppliedKey, expectedKey)) {
+      throw new UnauthorizedException('Invalid administrator setup code');
+    }
+
+    this.registrationInProgress = true;
+    try {
+      const em = this.em.fork();
+      if (await em.findOne(Employee, { role: 'admin' })) {
+        this.initialAdminSetupKey = null;
+        throw new ForbiddenException('Administrator setup is closed');
+      }
+
+      const name = input.name.trim();
+      const email = input.email.trim().toLowerCase();
+      if (name.length < 2) throw new BadRequestException('Name must contain at least 2 characters');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException('Enter a valid email address');
+      if (input.password.length < 8) throw new BadRequestException('Password must contain at least 8 characters');
+
+      let employee = await em.findOne(Employee, { email });
+      if (employee) {
+        if (employee.role === 'admin' || !this.verifyPassword(input.password, employee.passwordHash)) {
+          throw new UnauthorizedException('Incorrect email or password');
+        }
+        employee.role = 'admin';
+        await em.flush();
+      } else {
+        employee = em.create(Employee, {
+          name,
+          email,
+          passwordHash: this.hashPassword(input.password),
+          role: 'admin',
+          createdAt: new Date(),
+        });
+        await em.persistAndFlush(employee);
+      }
+
+      this.initialAdminSetupKey = null;
+      return { token: this.createToken(employee), employee: this.publicEmployee(employee) };
+    } finally {
+      this.registrationInProgress = false;
+    }
+  }
+
+  async createEmployeeInvitation(emailInput: string) {
+    const email = emailInput.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException('Enter a valid email address');
+
+    const employee = await this.em.fork().findOne(Employee, { email });
+    if (employee && employee.role !== 'disabled') {
+      throw new ConflictException('An active employee account already uses this email');
+    }
+
+    const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+    const payload = Buffer.from(JSON.stringify({
+      email,
+      purpose: 'employee-invitation',
+      expiresAt,
+      nonce: randomBytes(16).toString('base64url'),
+    })).toString('base64url');
+    return { email, expiresAt, token: this.signPayload(payload) };
+  }
+
+  getEmployeeInvitation(token: string) {
+    const invitation = this.verifySignedPayload(token);
+    if (
+      !invitation ||
+      invitation.purpose !== 'employee-invitation' ||
+      typeof invitation.email !== 'string' ||
+      typeof invitation.expiresAt !== 'number' ||
+      invitation.expiresAt < Date.now() ||
+      typeof invitation.nonce !== 'string'
+    ) {
+      throw new UnauthorizedException('This employee invitation is invalid or expired');
+    }
+    return { email: invitation.email, expiresAt: invitation.expiresAt };
+  }
+
+  async registerEmployee(input: EmployeeRegistrationInput) {
+    const { email } = this.getEmployeeInvitation(input.inviteToken);
+    const name = input.name.trim();
+    if (name.length < 2) throw new BadRequestException('Name must contain at least 2 characters');
     if (input.password.length < 8) throw new BadRequestException('Password must contain at least 8 characters');
 
     const em = this.em.fork();
-    if (await em.findOne(Employee, { email })) throw new ConflictException('An employee with this email already exists');
+    const employee = await em.findOne(Employee, { email });
+    if (employee && employee.role !== 'disabled') {
+      throw new ConflictException('This employee invitation has already been used');
+    }
 
-    const employee = em.create(Employee, {
-      name,
-      email,
-      passwordHash: this.hashPassword(input.password),
-      role: 'staff',
-      createdAt: new Date(),
-    });
-    await em.persistAndFlush(employee);
+    if (employee) {
+      employee.name = name;
+      employee.passwordHash = this.hashPassword(input.password);
+      employee.role = 'staff';
+      employee.createdAt = new Date();
+      await em.flush();
+    } else {
+      const newEmployee = em.create(Employee, {
+        name,
+        email,
+        passwordHash: this.hashPassword(input.password),
+        role: 'staff',
+        createdAt: new Date(),
+      });
+      try {
+        await em.persistAndFlush(newEmployee);
+        return { token: this.createToken(newEmployee), employee: this.publicEmployee(newEmployee) };
+      } catch (error) {
+        if (error instanceof UniqueConstraintViolationException) {
+          throw new ConflictException('This employee invitation has already been used');
+        }
+        throw error;
+      }
+    }
 
     return { token: this.createToken(employee), employee: this.publicEmployee(employee) };
+  }
+
+  async listEmployees() {
+    const employees = await this.em.fork().find(Employee, {}, { orderBy: { createdAt: 'ASC' } });
+    return employees.map(employee => this.publicEmployee(employee));
+  }
+
+  async disableEmployee(id: number) {
+    const em = this.em.fork();
+    const employee = await em.findOne(Employee, { id });
+    if (!employee) throw new NotFoundException('Employee not found');
+    if (employee.role !== 'staff') throw new BadRequestException('Only staff accounts can be disabled');
+
+    employee.role = 'disabled';
+    employee.passwordHash = this.hashPassword(randomBytes(32).toString('base64url'));
+    await em.flush();
+    return this.publicEmployee(employee);
   }
 
   async login(input: AuthInput) {
     const email = input.email.trim().toLowerCase();
     const employee = await this.em.fork().findOne(Employee, { email });
-    if (!employee || !this.verifyPassword(input.password, employee.passwordHash)) {
+    if (
+      !employee ||
+      !this.verifyPassword(input.password, employee.passwordHash) ||
+      (employee.role !== 'admin' && employee.role !== 'staff')
+    ) {
       throw new UnauthorizedException('Incorrect email or password');
     }
     return { token: this.createToken(employee), employee: this.publicEmployee(employee) };
@@ -202,6 +428,31 @@ export class AdminService {
     em.remove(order);
     await em.flush();
     return { deleted: true, code: order.code };
+  }
+
+  async clearObsoleteTickets() {
+    const em = this.em.fork();
+    return em.transactional(async tem => {
+      const tickets = await tem.find(
+        TicketOrder,
+        { kind: 'ticket' },
+        { lockMode: LockMode.PESSIMISTIC_WRITE },
+      );
+      const used = tickets.filter(ticket => Boolean(ticket.checkedInAt));
+      const expired = tickets.filter(ticket =>
+        !ticket.checkedInAt && this.getTicketStatus(ticket).reason === 'expired',
+      );
+      const obsolete = [...used, ...expired];
+
+      for (const ticket of obsolete) tem.remove(ticket);
+      await tem.flush();
+
+      return {
+        deletedCount: obsolete.length,
+        expiredCount: expired.length,
+        usedCount: used.length,
+      };
+    });
   }
 
   private getTicketStatus(order: TicketOrder) {

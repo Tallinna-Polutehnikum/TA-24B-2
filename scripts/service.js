@@ -148,9 +148,12 @@ if (role === "backend") {
 if (role === "frontend") {
     const lanAddress = process.env.BRADAR_PUBLIC_HOST || getLanAddress();
     if (lanAddress) {
-        const port = mode === "dev" ? "5173" : "4173";
-        env.VITE_TICKET_BASE_URL = env.VITE_TICKET_BASE_URL || `http://${lanAddress}:${port}`;
-        console.log(`Ticket links for phones: ${env.VITE_TICKET_BASE_URL}`);
+        if (mode === "dev") {
+            env.VITE_TICKET_HOST = env.VITE_TICKET_HOST || lanAddress;
+        } else {
+            env.VITE_TICKET_BASE_URL = env.VITE_TICKET_BASE_URL || `http://${lanAddress}:4173`;
+            console.log(`Ticket links for phones: ${env.VITE_TICKET_BASE_URL}`);
+        }
     } else {
         console.warn("No LAN address detected. Set BRADAR_PUBLIC_HOST if phones cannot open ticket links.");
     }

@@ -29,6 +29,9 @@ export class ClubApplication {
   @Property({ length: 19, nullable: true, unique: true })
   memberCode: string | null = null;
 
+  @Property({ type: 'text', nullable: true })
+  rejectionReason: string | null = null;
+
   @Property({ type: 'datetime' })
   createdAt: Date = new Date();
 

@@ -1,13 +1,10 @@
-import { Body, Controller, Delete, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { IsEmail, IsString, MinLength } from 'class-validator';
 import { AdminGuard } from './admin.guard';
+import { AdminRoleGuard } from './admin-role.guard';
 import { AdminService } from './admin.service';
 
-class AuthDto {
-  @IsOptional()
-  @IsString()
-  name?: string;
-
+class LoginDto {
   @IsEmail()
   email!: string;
 
@@ -16,33 +13,101 @@ class AuthDto {
   password!: string;
 }
 
+class AdminSetupDto extends LoginDto {
+  @IsString()
+  @MinLength(2)
+  name!: string;
+
+  @IsString()
+  @MinLength(32)
+  setupKey!: string;
+}
+
+class EmployeeRegistrationDto {
+  @IsString()
+  @MinLength(2)
+  name!: string;
+
+  @IsString()
+  @MinLength(8)
+  password!: string;
+
+  @IsString()
+  @MinLength(32)
+  inviteToken!: string;
+}
+
+class EmployeeInvitationDto {
+  @IsEmail()
+  email!: string;
+}
+
+class EmployeeInvitationCheckDto {
+  @IsString()
+  @MinLength(32)
+  token!: string;
+}
+
 class TicketLookupDto {
   @IsString()
   code!: string;
 }
 
 interface AuthenticatedRequest {
-  employee: { id: number; email: string; role: 'admin' | 'staff' };
+  employee: { id: number; name: string; email: string; role: 'admin' | 'staff' | 'disabled' };
 }
 
 @Controller('admin')
 export class AdminController {
   constructor(private readonly admin: AdminService) {}
 
-  @Post('auth/register')
-  register(@Body() input: AuthDto) {
+  @Get('auth/setup')
+  registrationStatus() {
+    return this.admin.adminRegistrationStatus();
+  }
+
+  @Post('auth/setup')
+  setupAdmin(@Body() input: AdminSetupDto) {
     return this.admin.register(input);
   }
 
+  @Post('auth/invitation')
+  checkEmployeeInvitation(@Body() input: EmployeeInvitationCheckDto) {
+    return this.admin.getEmployeeInvitation(input.token);
+  }
+
+  @Post('auth/register')
+  registerEmployee(@Body() input: EmployeeRegistrationDto) {
+    return this.admin.registerEmployee(input);
+  }
+
   @Post('auth/login')
-  login(@Body() input: AuthDto) {
+  login(@Body() input: LoginDto) {
     return this.admin.login(input);
   }
 
   @Get('auth/me')
   @UseGuards(AdminGuard)
   me(@Req() request: AuthenticatedRequest) {
-    return this.admin.me(request.employee.id);
+    return request.employee;
+  }
+
+  @Get('employees')
+  @UseGuards(AdminRoleGuard)
+  listEmployees() {
+    return this.admin.listEmployees();
+  }
+
+  @Post('employees/invitations')
+  @UseGuards(AdminRoleGuard)
+  createEmployeeInvitation(@Body() input: EmployeeInvitationDto) {
+    return this.admin.createEmployeeInvitation(input.email);
+  }
+
+  @Patch('employees/:id/disable')
+  @UseGuards(AdminRoleGuard)
+  disableEmployee(@Param('id', ParseIntPipe) id: number) {
+    return this.admin.disableEmployee(id);
   }
 
   @Post('tickets/lookup')
@@ -64,8 +129,14 @@ export class AdminController {
   }
 
   @Delete('tickets/:code')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminRoleGuard)
   deleteTicket(@Param('code') code: string) {
     return this.admin.deleteTicket(code);
+  }
+
+  @Delete('tickets')
+  @UseGuards(AdminRoleGuard)
+  clearObsoleteTickets() {
+    return this.admin.clearObsoleteTickets();
   }
 }

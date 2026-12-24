@@ -89,14 +89,19 @@ wait_for_backend() {
 }
 
 wait_for_frontend() {
-  port=$1
+  primary_port=$1
+  fallback_port=${2:-}
   printf '%s\n' "Waiting for Vite to start..."
   start_time=$(date +%s)
   while [ "$(( $(date +%s) - start_time ))" -lt 300 ]; do
-    if curl --fail --silent --output /dev/null --max-time 10 "http://localhost:$port/"; then
-      printf '%s\n' "Frontend is ready."
-      return 0
-    fi
+    for port in $primary_port $fallback_port; do
+      [ -n "$port" ] || continue
+      if curl --fail --silent --output /dev/null --max-time 10 "http://localhost:$port/"; then
+        FRONTEND_PORT="$port"
+        printf '%s\n' "Frontend is ready on port $port."
+        return 0
+      fi
+    done
     sleep 1
   done
   printf '%s\n' "Frontend did not become ready within 5 minutes." >&2
@@ -151,9 +156,10 @@ case "$MODE" in
     wait_for_backend
     API_PORT=$(cat .bc-runtime/api-port)
     launch_terminal "Frontend - Development" "$PROJECT_DIR" node scripts/service.js frontend dev
-    wait_for_frontend 5173
-    open_site "http://localhost:5173/"
-    printf '%s\n' "Developer Mode: http://localhost:5173/" "API: http://localhost:$API_PORT"
+    wait_for_frontend 5173 4300
+    open_site "http://localhost:$FRONTEND_PORT/"
+
+    printf '%s\n' "Developer Mode: http://localhost:$FRONTEND_PORT/" "API: http://localhost:$API_PORT"
     ;;
   "Build Mode")
     printf '%s\n' "Starting Site in Build Mode..." \
@@ -165,8 +171,8 @@ case "$MODE" in
     API_PORT=$(cat .bc-runtime/api-port)
     launch_terminal "Frontend - Preview" "$PROJECT_DIR" node scripts/service.js frontend build
     wait_for_frontend 4173
-    open_site "http://localhost:4173/"
-    printf '%s\n' "Main page: http://localhost:4173/" "API: http://localhost:$API_PORT"
+    open_site "http://localhost:$FRONTEND_PORT/"
+    printf '%s\n' "Main page: http://localhost:$FRONTEND_PORT/" "API: http://localhost:$API_PORT"
     ;;
   *)
     printf 'Unexpected launcher mode: %s\n' "$MODE" >&2

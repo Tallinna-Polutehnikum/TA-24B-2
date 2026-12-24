@@ -1,12 +1,19 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { IsIn } from 'class-validator';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { IsIn, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { AdminGuard } from '../admin/admin.guard';
+import { AdminRoleGuard } from '../admin/admin-role.guard';
 import { SubmitClubApplicationDto } from './dto/submit-club-application.dto';
 import { ClubApplicationsService } from './club-applications.service';
 
 class ReviewClubApplicationDto {
   @IsIn(['approved', 'rejected'])
   decision!: 'approved' | 'rejected';
+
+  @ValidateIf(input => input.decision === 'rejected')
+  @IsString()
+  @MinLength(1)
+  @MaxLength(2000)
+  reason?: string;
 }
 
 @Controller('club-applications')
@@ -31,6 +38,12 @@ export class ClubApplicationsController {
     @Param('id', ParseIntPipe) id: number,
     @Body() input: ReviewClubApplicationDto,
   ) {
-    return this.applications.review(id, input.decision);
+    return this.applications.review(id, input.decision, input.reason);
+  }
+
+  @Delete('admin/rejected')
+  @UseGuards(AdminRoleGuard)
+  clearRejected() {
+    return this.applications.clearRejected();
   }
 }

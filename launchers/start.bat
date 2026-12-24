@@ -107,11 +107,13 @@ goto end
 :build
 set "MODE=build"
 set "PORT=4173"
+set "FALLBACK_PORT="
 goto launch_services
 
 :developer
 set "MODE=dev"
 set "PORT=5173"
+set "FALLBACK_PORT=4300"
 goto launch_services
 
 :launch_services
@@ -126,8 +128,9 @@ if errorlevel 1 exit /b 1
 
 echo [Frontend] Starting...
 start "" /b node scripts/service.js frontend %MODE%
-call :wait_for_frontend %PORT%
+call :wait_for_frontend %PORT% %FALLBACK_PORT%
 if errorlevel 1 exit /b 1
+set /p PORT=<.bc-runtime\frontend-port
 
 echo.
 echo Site: http://localhost:%PORT%/
@@ -151,5 +154,5 @@ exit /b %errorlevel%
 
 :wait_for_frontend
 echo Waiting for Vite to start...
-powershell -NoProfile -Command "$url = 'http://localhost:%~1/'; $deadline = (Get-Date).AddMinutes(5); do { try { $response = Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 10; if ($response.StatusCode -eq 200) { Write-Host 'Frontend is ready.'; exit 0 } } catch { }; Start-Sleep -Milliseconds 500 } while ((Get-Date) -lt $deadline); Write-Error 'Frontend did not start.'; exit 1"
+powershell -NoProfile -Command "$ports = @('%~1','%~2') | Where-Object { $_ }; $deadline = (Get-Date).AddMinutes(5); do { foreach ($port in $ports) { try { $response = Invoke-WebRequest -UseBasicParsing -Uri ('http://localhost:' + $port + '/') -TimeoutSec 10; if ($response.StatusCode -eq 200) { [System.IO.File]::WriteAllText((Join-Path '.bc-runtime' 'frontend-port'),$port); Write-Host ('Frontend is ready on port ' + $port); exit 0 } } catch { } }; Start-Sleep -Milliseconds 500 } while ((Get-Date) -lt $deadline); Write-Error 'Frontend did not start.'; exit 1"
 exit /b %errorlevel%

@@ -5,6 +5,19 @@ import Dashboard from './pages/Dashboard.vue';
 import Tickets from './pages/Tickets.vue';
 import Promocodes from './pages/Promocodes.vue';
 import ClubApplications from './pages/ClubApplications.vue';
+import Employees from './pages/Employees.vue';
+import {
+  AdminApiError,
+  getAdminEmployee,
+  getAdminProfile,
+  getAdminToken,
+  setAdminToken,
+} from './services/adminApi';
+
+function requireAdmin() {
+  if (getAdminEmployee()?.role !== 'admin') return '/admin/tickets';
+  return true;
+}
 
 export default [
   {
@@ -12,10 +25,30 @@ export default [
     component: AdminLogin,
   },
   {
+    path: '/admin/register',
+    component: AdminLogin,
+  },
+  {
     path: '/admin',
     component: AdminPanel,
-    beforeEnter() {
-      if (!localStorage.getItem('bradar-admin-token')) return '/admin/login';
+    async beforeEnter() {
+      if (!getAdminToken()) return '/admin/login';
+
+      try {
+        const employee = await getAdminProfile();
+        if (employee.role !== 'admin' && employee.role !== 'staff') {
+          setAdminToken(null);
+          localStorage.removeItem('bradar-admin-user');
+          return '/admin/login';
+        }
+        localStorage.setItem('bradar-admin-user', JSON.stringify(employee));
+        return true;
+      } catch (error) {
+        if (!(error instanceof AdminApiError) || ![401, 403].includes(error.status)) throw error;
+        setAdminToken(null);
+        localStorage.removeItem('bradar-admin-user');
+        return '/admin/login';
+      }
     },
     children: [
       {
@@ -24,8 +57,9 @@ export default [
         children: [
           { path: '', component: Dashboard },
           { path: 'tickets', component: Tickets },
-          { path: 'promocodes', component: Promocodes },
           { path: 'club-applications', component: ClubApplications },
+          { path: 'promocodes', component: Promocodes, beforeEnter: requireAdmin },
+          { path: 'employees', component: Employees, beforeEnter: requireAdmin },
         ],
       },
     ],

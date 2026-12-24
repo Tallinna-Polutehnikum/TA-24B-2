@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { EditingEnabledGuard } from '../common/guards/editing-enabled.guard';
+import { AdminRoleGuard } from '../admin/admin-role.guard';
 import { VouchersService } from './vouchers.service';
 
 const uploadDirectory = join(process.cwd(), 'uploads', 'vouchers');
@@ -26,25 +27,25 @@ export class VouchersController {
   }
 
   @Post()
-  @UseGuards(EditingEnabledGuard)
+  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
   create(@Body() input: unknown) {
     return this.vouchers.create(input);
   }
 
   @Patch(':id')
-  @UseGuards(EditingEnabledGuard)
+  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
   update(@Param('id', ParseIntPipe) id: number, @Body() input: unknown) {
     return this.vouchers.update(id, input);
   }
 
   @Delete(':id')
-  @UseGuards(EditingEnabledGuard)
+  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.vouchers.delete(id);
   }
 
   @Post('upload')
-  @UseGuards(EditingEnabledGuard)
+  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
   @UseInterceptors(FileInterceptor('image', {
     storage: diskStorage({
       destination: uploadDirectory,

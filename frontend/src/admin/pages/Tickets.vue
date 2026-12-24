@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { deleteAdminTicket, getAdminTickets, lookupAdminTicket, validateAdminTicket } from '../services/adminApi';
+import { clearObsoleteAdminTickets, deleteAdminTicket, getAdminEmployee, getAdminTickets, lookupAdminTicket, validateAdminTicket } from '../services/adminApi';
 
+const isAdmin = getAdminEmployee()?.role === 'admin';
 const search = ref('');
 const loading = ref(false);
 const error = ref('');
@@ -13,6 +14,8 @@ const manageTicket = ref(null);
 const manageLoading = ref(false);
 const manageError = ref('');
 const manageMessage = ref('');
+const cleaning = ref(false);
+const cleanupNotice = ref('');
 const filteredTickets = computed(() => {
   if (ticketFilter.value === 'valid') return tickets.value.filter(ticket => ticket.status === 'valid');
   if (ticketFilter.value === 'expired') return tickets.value.filter(ticket => ticket.reason === 'expired');
@@ -97,6 +100,22 @@ async function removeManagedTicket() {
   }
 }
 
+async function clearObsoleteTickets() {
+  if (!isAdmin || !window.confirm('Delete all expired and used tickets?')) return;
+  error.value = '';
+  cleanupNotice.value = '';
+  cleaning.value = true;
+  try {
+    const result = await clearObsoleteAdminTickets();
+    cleanupNotice.value = `Removed ${result.deletedCount} tickets: ${result.expiredCount} expired and ${result.usedCount} used.`;
+    await loadTickets();
+  } catch (requestError) {
+    error.value = requestError.message;
+  } finally {
+    cleaning.value = false;
+  }
+}
+
 onMounted(loadTickets);
 </script>
 
@@ -119,9 +138,19 @@ onMounted(loadTickets);
         <option value="expired">Expired</option>
       </select>
       <button class="admin-primary-button" type="button" @click="manageOpen = true">Manage Ticket</button>
+      <button
+        v-if="isAdmin"
+        class="admin-delete-button admin-cleanup-button"
+        type="button"
+        :disabled="cleaning"
+        @click="clearObsoleteTickets"
+      >
+        {{ cleaning ? 'Cleaning...' : 'Clear expired & used' }}
+      </button>
     </div>
 
     <p v-if="error" class="admin-error" role="alert">{{ error }}</p>
+    <p v-if="cleanupNotice" class="admin-manage-message" role="status">{{ cleanupNotice }}</p>
 
     <p v-if="!error" class="admin-ticket-count">
       {{ filteredTickets.length }} {{ filteredTickets.length === 1 ? 'ticket' : 'tickets' }}{{ tickets.length === 100 && ticketFilter === 'all' ? ' (latest 100)' : '' }}
@@ -208,7 +237,7 @@ onMounted(loadTickets);
             >
               Validate Ticket
             </button>
-            <button class="admin-delete-button" type="button" :disabled="manageLoading || manageTicket.ticket.kind !== 'ticket'" @click="removeManagedTicket">
+            <button v-if="isAdmin" class="admin-delete-button" type="button" :disabled="manageLoading || manageTicket.ticket.kind !== 'ticket'" @click="removeManagedTicket">
               Delete Ticket
             </button>
           </div>
