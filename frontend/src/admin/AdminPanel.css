@@ -686,6 +686,26 @@
   gap: 10px;
 }
 
+.club-rejection-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+  color: #d4d8e2;
+}
+
+.club-rejection-form textarea {
+  width: 100%;
+  min-height: 120px;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #343d50;
+  border-radius: 7px;
+  background: #191b22;
+  color: #ffffff;
+  font: inherit;
+  resize: vertical;
+}
+
 .admin-manage-search input {
   min-width: 0;
   height: 44px;

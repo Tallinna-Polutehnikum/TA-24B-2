@@ -115,9 +115,11 @@ export function getClubApplications(status = 'all') {
   return request(`/club-applications/admin?${query.toString()}`);
 }
 
-export function reviewClubApplication(id, decision) {
+export function reviewClubApplication(id, decision, reason) {
+  const input = { decision };
+  if (reason !== undefined) input.reason = reason;
   return request(`/club-applications/admin/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify({ decision }),
+    body: JSON.stringify(input),
   });
 }

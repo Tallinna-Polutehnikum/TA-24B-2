@@ -9,6 +9,9 @@ const updatingId = ref(null);
 const error = ref('');
 const notice = ref('');
 const issuedCode = ref('');
+const rejectingApplication = ref(null);
+const rejectionReason = ref('');
+const rejectionError = ref('');
 
 const visibleApplications = computed(() => filter.value === 'all'
   ? applications.value
@@ -30,13 +33,26 @@ async function loadApplications() {
   }
 }
 
-async function decide(application, decision) {
+function openRejection(application) {
+  rejectingApplication.value = application;
+  rejectionReason.value = '';
+  rejectionError.value = '';
+}
+
+function closeRejection() {
+  if (rejectingApplication.value && updatingId.value === rejectingApplication.value.id) return;
+  rejectingApplication.value = null;
+  rejectionReason.value = '';
+  rejectionError.value = '';
+}
+
+async function decide(application, decision, reason) {
   updatingId.value = application.id;
   error.value = '';
   notice.value = '';
   issuedCode.value = '';
   try {
-    const updated = await reviewClubApplication(application.id, decision);
+    const updated = await reviewClubApplication(application.id, decision, reason);
     const index = applications.value.findIndex(item => item.id === updated.id);
     if (index !== -1) applications.value[index] = updated;
     if (decision === 'approved') {
@@ -47,12 +63,30 @@ async function decide(application, decision) {
       }
     } else {
       notice.value = `${updated.fullName}'s application was rejected.`;
+      if (!updated.emailSent) {
+        error.value = 'Application rejected, but the email could not be sent. Check the mail settings and send the rejection manually.';
+      }
     }
+    return true;
   } catch (requestError) {
-    error.value = requestError.message;
+    if (decision === 'rejected') rejectionError.value = requestError.message;
+    else error.value = requestError.message;
+    return false;
   } finally {
     updatingId.value = null;
   }
+}
+
+async function submitRejection() {
+  const application = rejectingApplication.value;
+  const reason = rejectionReason.value.trim();
+  if (!application) return;
+  if (!reason) {
+    rejectionError.value = 'Enter a reason for rejection.';
+    return;
+  }
+
+  if (await decide(application, 'rejected', reason)) closeRejection();
 }
 
 onMounted(loadApplications);
@@ -112,6 +146,9 @@ onMounted(loadApplications);
           <div v-if="application.memberCode" class="club-member-code">
             <dt>Member code</dt><dd>{{ application.memberCode }}</dd>
           </div>
+          <div v-if="application.rejectionReason">
+            <dt>Rejection reason</dt><dd>{{ application.rejectionReason }}</dd>
+          </div>
         </dl>
 
         <div v-if="application.status === 'pending'" class="club-application-actions">
@@ -127,12 +164,55 @@ onMounted(loadApplications);
             class="admin-delete-button"
             type="button"
             :disabled="updatingId === application.id"
-            @click="decide(application, 'rejected')"
+            @click="openRejection(application)"
           >
             Reject
           </button>
         </div>
       </article>
+    </div>
+
+    <div v-if="rejectingApplication" class="admin-modal-backdrop" @click.self="closeRejection">
+      <section class="admin-manage-modal" role="dialog" aria-modal="true" aria-labelledby="reject-application-title">
+        <button
+          class="admin-modal-close"
+          type="button"
+          aria-label="Close"
+          :disabled="updatingId === rejectingApplication.id"
+          @click="closeRejection"
+        >×</button>
+        <h2 id="reject-application-title">Reject application</h2>
+        <p class="admin-page-copy">Enter the reason that will be included in the email to {{ rejectingApplication.fullName }}.</p>
+        <form class="club-rejection-form" @submit.prevent="submitRejection">
+          <label for="club-rejection-reason">Reason for rejection</label>
+          <textarea
+            id="club-rejection-reason"
+            v-model="rejectionReason"
+            rows="5"
+            maxlength="2000"
+            required
+            :disabled="updatingId === rejectingApplication.id"
+          ></textarea>
+          <p v-if="rejectionError" class="admin-error" role="alert">{{ rejectionError }}</p>
+          <div class="club-application-actions">
+            <button
+              class="admin-delete-button"
+              type="submit"
+              :disabled="updatingId === rejectingApplication.id"
+            >
+              {{ updatingId === rejectingApplication.id ? 'Sending...' : 'Reject & send email' }}
+            </button>
+            <button
+              class="admin-primary-button"
+              type="button"
+              :disabled="updatingId === rejectingApplication.id"
+              @click="closeRejection"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
   </section>
 </template>

@@ -44,6 +44,19 @@ const approvalCopy = {
   },
 };
 
+const rejectionCopy = {
+  en: {
+    subject: 'Your Bradar Club application was rejected',
+    introduction: 'Hello, your application to join Bradar Club was rejected for the following reason:',
+    apology: 'We apologize for this unexpected decision. You may submit a new application.',
+  },
+  ru: {
+    subject: 'Ваша заявка в Bradar Club отклонена',
+    introduction: 'Здравствуйте, ваша заявка на вступление в Bradar Club была отказана по причине:',
+    apology: 'Приносим извинения за неожиданный отказ! Вы также можете снова переподать заявление с новой попытки.',
+  },
+};
+
 function escapeHtml(text: string) {
   const entities: Record<string, string> = {
     '&': '&amp;',
@@ -105,7 +118,12 @@ export class ClubApplicationsService {
     return applications.map(application => this.toView(application));
   }
 
-  async review(id: number, decision: 'approved' | 'rejected') {
+  async review(id: number, decision: 'approved' | 'rejected', rejectionReason?: string) {
+    const normalizedReason = decision === 'rejected' ? rejectionReason?.trim() ?? null : null;
+    if (decision === 'rejected' && !normalizedReason) {
+      throw new BadRequestException('A rejection reason is required.');
+    }
+
     const em = this.em.fork();
     const reviewedApplication = await em.transactional(async tem => {
       const application = await tem.findOne(
@@ -120,6 +138,7 @@ export class ClubApplicationsService {
 
       application.status = decision;
       application.processedAt = new Date();
+      application.rejectionReason = normalizedReason;
 
       if (decision === 'approved') {
         let memberCode: string;
@@ -134,21 +153,28 @@ export class ClubApplicationsService {
       return this.toView(application);
     });
 
-    if (decision !== 'approved') return reviewedApplication;
-    if (!reviewedApplication.memberCode) {
-      throw new ServiceUnavailableException('The approved application has no member code.');
-    }
-
     let emailSent = false;
     try {
-      await this.sendApproval({
-        ...reviewedApplication,
-        memberCode: reviewedApplication.memberCode,
-      });
+      if (decision === 'approved') {
+        if (!reviewedApplication.memberCode) {
+          throw new ServiceUnavailableException('The approved application has no member code.');
+        }
+        await this.sendApproval({
+          ...reviewedApplication,
+          memberCode: reviewedApplication.memberCode,
+        });
+      } else {
+        const reason = reviewedApplication.rejectionReason;
+        if (!reason) throw new ServiceUnavailableException('The rejected application has no rejection reason.');
+        await this.sendRejection({
+          ...reviewedApplication,
+          rejectionReason: reason,
+        });
+      }
       emailSent = true;
     } catch (error) {
       if (!(error instanceof ServiceUnavailableException)) throw error;
-      this.logger.warn(`Club application ${id} was approved, but its approval email could not be sent.`);
+      this.logger.warn(`Club application ${id} was ${decision}, but its notification email could not be sent.`);
     }
 
     return { ...reviewedApplication, emailSent };
@@ -165,6 +191,7 @@ export class ClubApplicationsService {
       locale: application.locale,
       status: application.status,
       memberCode: application.memberCode,
+      rejectionReason: application.rejectionReason,
       createdAt: application.createdAt,
       processedAt: application.processedAt,
     };
@@ -237,6 +264,75 @@ export class ClubApplicationsService {
     if (!accepted) {
       this.logger.warn('SMTP server did not accept the club approval email.');
       throw new ServiceUnavailableException('Could not send the club approval email.');
+    }
+  }
+
+  async sendRejection(application: {
+    fullName: string;
+    email: string;
+    locale: 'en' | 'ru';
+    rejectionReason: string;
+  }): Promise<void> {
+    const { SMTP_URL, RECEIPT_FROM } = process.env;
+    const missingSettings = Object.entries({ SMTP_URL, RECEIPT_FROM })
+      .filter(([, value]) => !value?.trim())
+      .map(([name]) => name);
+
+    if (missingSettings.length) {
+      this.logger.warn(`Club rejection email unavailable. Missing settings: ${missingSettings.join(', ')}`);
+      throw new ServiceUnavailableException('Club rejection email is not configured.');
+    }
+
+    const copy = rejectionCopy[application.locale];
+    const name = application.fullName.trim();
+    const reason = application.rejectionReason.trim();
+    const transport = createTransport({
+      url: SMTP_URL,
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 10000,
+    });
+
+    let accepted = false;
+    try {
+      const result = await transport.sendMail({
+        from: { name: 'Bradar Cinema', address: RECEIPT_FROM },
+        to: { name, address: application.email },
+        subject: copy.subject,
+        text: `${copy.introduction}\n\n${reason}\n\n${copy.apology}`,
+        html: `
+          <!doctype html>
+          <html lang="${application.locale}">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+          <body style="margin:0;background:#eef2f8;color:#182238;font-family:Arial,sans-serif">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f8">
+              <tr><td align="center" style="padding:20px 10px">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border:1px solid #dce4ef;border-radius:14px">
+                  <tr><td style="padding:24px;background:#152346;color:#fff;border-radius:14px 14px 0 0">
+                    <p style="margin:0;font-size:19px;font-weight:bold">Bradar Club</p>
+                  </td></tr>
+                  <tr><td style="padding:24px">
+                    <p style="margin:0 0 16px;font-size:16px;line-height:1.6">${escapeHtml(copy.introduction)}</p>
+                    <p style="margin:0 0 20px;font-size:16px;line-height:1.6;white-space:pre-wrap">${escapeHtml(reason)}</p>
+                    <p style="margin:0;font-size:16px;line-height:1.6">${escapeHtml(copy.apology)}</p>
+                  </td></tr>
+                </table>
+              </td></tr>
+            </table>
+          </body>
+          </html>`,
+      });
+      accepted = result.accepted.length > 0;
+    } catch (error) {
+      this.logger.error(`Club rejection email delivery failed (${getErrorReason(error)}).`);
+      throw new ServiceUnavailableException('Could not send the club rejection email.');
+    } finally {
+      transport.close();
+    }
+
+    if (!accepted) {
+      this.logger.warn('SMTP server did not accept the club rejection email.');
+      throw new ServiceUnavailableException('Could not send the club rejection email.');
     }
   }
 
