@@ -110,9 +110,17 @@ export function deleteAdminTicket(code) {
   });
 }
 
+export function clearObsoleteAdminTickets() {
+  return request('/admin/tickets', { method: 'DELETE' });
+}
+
 export function getClubApplications(status = 'all') {
   const query = new URLSearchParams({ status });
   return request(`/club-applications/admin?${query.toString()}`);
+}
+
+export function clearRejectedClubApplications() {
+  return request('/club-applications/admin/rejected', { method: 'DELETE' });
 }
 
 export function reviewClubApplication(id, decision, reason) {

@@ -318,7 +318,7 @@
 - Fixed seats in seat selection 
 
 ## 20.12.2026
-- Added a full supported port range for other system. The stock port is 3000, but if your port range on your PC is 2775 to 3095, it automatically turns it to 3100 or higher
+- Added a full supported port range for other systems in backend. The stock port is 3000, but if your port range on your PC is 2775 to 3095, it automatically turns it to 3100 or higher
 - Fully completed Russian translation in 100% (only movie database is in English)
 - Corrected grammatical errors for Russian translation and English Translation
 - Added to the Bradar Club page a fully functional Application Form that now can send to E-mail an information that the Card is preparing
@@ -350,3 +350,20 @@
 - Added Date/Time into dashboard and Main Tools Category
 - Added Bradar Club page into Admin Panel with approve and rejection; member codes generates by the database after form has been sent
 - Added new command in bc.js to open Admin Panel
+
+## 24.12.2026
+- Added a full supported port range for other systems in frontend. The stock port is 5173/4173, but EACESS can provide you an error that refuses to use those blocked ports. So it will automatically change to other accessible ports
+- An improved security update for panels that has;
+    - Fully functional IP link with a separate pages (admin panel)
+    - Added for Administrator an Employee page. Only for developers and administrator
+    - Registration as Employee is providing by Administrator by generating invitation as link
+    - Other accessible functions can be separated and hidden between Administrator and Employee (other levels)
+    - Other levels of deletion, approving and rejection for Employees. An Administrator has all access to functions
+    - Now a user cannot open admin's page by typing in URL /admin/login or /admin
+    - Only developers has an access to the admin panel for further development and setting
+- Added connection to the email receiver for approve Bradar Club membership by sending a message to user
+- Added connection to the email receiver for rejection Bradar Club membership by sending a message to user
+- Also you can comment a reason why you had to reject a membership
+- Impoved email message receiving for Bradar Club Card system
+- Added button Clear rejected for clearing old rejected application forms from admin's database
+- Added button Clear expired and used for clearing expired tickets and also used tickets

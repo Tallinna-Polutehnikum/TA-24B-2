@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { getClubApplications, reviewClubApplication } from '../services/adminApi';
+import { clearRejectedClubApplications, getAdminEmployee, getClubApplications, reviewClubApplication } from '../services/adminApi';
 
+const isAdmin = getAdminEmployee()?.role === 'admin';
 const applications = ref([]);
 const filter = ref('pending');
 const loading = ref(false);
@@ -12,6 +13,7 @@ const issuedCode = ref('');
 const rejectingApplication = ref(null);
 const rejectionReason = ref('');
 const rejectionError = ref('');
+const clearingRejected = ref(false);
 
 const visibleApplications = computed(() => filter.value === 'all'
   ? applications.value
@@ -89,6 +91,22 @@ async function submitRejection() {
   if (await decide(application, 'rejected', reason)) closeRejection();
 }
 
+async function clearRejected() {
+  if (!isAdmin || !window.confirm('Delete rejected applications? Approved and Pending applications will not be deleted')) return;
+  error.value = '';
+  notice.value = '';
+  clearingRejected.value = true;
+  try {
+    const result = await clearRejectedClubApplications();
+    applications.value = applications.value.filter(application => application.status !== 'rejected');
+    notice.value = `Removed ${result.deletedCount} rejected applications.`;
+  } catch (requestError) {
+    error.value = requestError.message;
+  } finally {
+    clearingRejected.value = false;
+  }
+}
+
 onMounted(loadApplications);
 </script>
 
@@ -109,6 +127,17 @@ onMounted(loadApplications);
         </select>
       </label>
     </header>
+
+    <div v-if="isAdmin" class="club-admin-cleanup-row">
+      <button
+        class="admin-delete-button admin-cleanup-button"
+        type="button"
+        :disabled="clearingRejected"
+        @click="clearRejected"
+      >
+        {{ clearingRejected ? 'Cleaning...' : 'Clear rejected' }}
+      </button>
+    </div>
 
     <p v-if="error" class="admin-error" role="alert">{{ error }}</p>
     <div v-if="notice" class="club-admin-notice" role="status">

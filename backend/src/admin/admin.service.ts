@@ -430,6 +430,31 @@ export class AdminService implements OnModuleInit {
     return { deleted: true, code: order.code };
   }
 
+  async clearObsoleteTickets() {
+    const em = this.em.fork();
+    return em.transactional(async tem => {
+      const tickets = await tem.find(
+        TicketOrder,
+        { kind: 'ticket' },
+        { lockMode: LockMode.PESSIMISTIC_WRITE },
+      );
+      const used = tickets.filter(ticket => Boolean(ticket.checkedInAt));
+      const expired = tickets.filter(ticket =>
+        !ticket.checkedInAt && this.getTicketStatus(ticket).reason === 'expired',
+      );
+      const obsolete = [...used, ...expired];
+
+      for (const ticket of obsolete) tem.remove(ticket);
+      await tem.flush();
+
+      return {
+        deletedCount: obsolete.length,
+        expiredCount: expired.length,
+        usedCount: used.length,
+      };
+    });
+  }
+
   private getTicketStatus(order: TicketOrder) {
     let status = 'valid';
     let reason = '';

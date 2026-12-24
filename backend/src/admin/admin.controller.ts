@@ -133,4 +133,10 @@ export class AdminController {
   deleteTicket(@Param('code') code: string) {
     return this.admin.deleteTicket(code);
   }
+
+  @Delete('tickets')
+  @UseGuards(AdminRoleGuard)
+  clearObsoleteTickets() {
+    return this.admin.clearObsoleteTickets();
+  }
 }

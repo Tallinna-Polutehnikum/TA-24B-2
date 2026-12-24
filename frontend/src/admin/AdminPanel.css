@@ -275,6 +275,17 @@
   text-align: center;
 }
 
+.club-admin-cleanup-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 18px;
+}
+
+.admin-cleanup-button {
+  width: 190px;
+  box-sizing: border-box;
+}
+
 .club-admin-eyebrow {
   margin: 0;
   color: #7896df;
@@ -610,6 +621,7 @@
 
 .admin-ticket-manage-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   justify-content: flex-end;

@@ -1,6 +1,7 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { IsIn, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { AdminGuard } from '../admin/admin.guard';
+import { AdminRoleGuard } from '../admin/admin-role.guard';
 import { SubmitClubApplicationDto } from './dto/submit-club-application.dto';
 import { ClubApplicationsService } from './club-applications.service';
 
@@ -38,5 +39,11 @@ export class ClubApplicationsController {
     @Body() input: ReviewClubApplicationDto,
   ) {
     return this.applications.review(id, input.decision, input.reason);
+  }
+
+  @Delete('admin/rejected')
+  @UseGuards(AdminRoleGuard)
+  clearRejected() {
+    return this.applications.clearRejected();
   }
 }

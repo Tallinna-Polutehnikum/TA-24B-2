@@ -36,6 +36,7 @@ You can discover Bradar Cinema's Software Requirements Specification in the `SRS
 - [Software Requirements Specification](documentations/SRS%20Documentation.md)
 - [Feature List](documentations/feature-list.md)
 - [Update Log](documentations/update-log.md)
+- [Administration Panel Guide](documentations/admin-manual.md)
 
 ------------------------------------------------------------------------
 

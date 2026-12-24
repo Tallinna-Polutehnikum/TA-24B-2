@@ -118,6 +118,11 @@ export class ClubApplicationsService {
     return applications.map(application => this.toView(application));
   }
 
+  async clearRejected() {
+    const deletedCount = await this.em.fork().nativeDelete(ClubApplication, { status: 'rejected' });
+    return { deletedCount };
+  }
+
   async review(id: number, decision: 'approved' | 'rejected', rejectionReason?: string) {
     const normalizedReason = decision === 'rejected' ? rejectionReason?.trim() ?? null : null;
     if (decision === 'rejected' && !normalizedReason) {
