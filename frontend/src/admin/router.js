@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard.vue';
 import Tickets from './pages/Tickets.vue';
 import Promocodes from './pages/Promocodes.vue';
 import ClubApplications from './pages/ClubApplications.vue';
+import { AdminApiError, getAdminProfile, getAdminToken, setAdminToken } from './services/adminApi';
 
 export default [
   {
@@ -14,8 +15,24 @@ export default [
   {
     path: '/admin',
     component: AdminPanel,
-    beforeEnter() {
-      if (!localStorage.getItem('bradar-admin-token')) return '/admin/login';
+    async beforeEnter() {
+      if (!getAdminToken()) return '/admin/login';
+
+      try {
+        const employee = await getAdminProfile();
+        if (employee.role !== 'admin') {
+          setAdminToken(null);
+          localStorage.removeItem('bradar-admin-user');
+          return '/admin/login';
+        }
+        localStorage.setItem('bradar-admin-user', JSON.stringify(employee));
+        return true;
+      } catch (error) {
+        if (!(error instanceof AdminApiError) || ![401, 403].includes(error.status)) throw error;
+        setAdminToken(null);
+        localStorage.removeItem('bradar-admin-user');
+        return '/admin/login';
+      }
     },
     children: [
       {

@@ -1,6 +1,14 @@
 const API_URL = import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:${import.meta.env.VITE_API_PORT || 3000}`;
 const TOKEN_KEY = 'bradar-admin-token';
 
+export class AdminApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'AdminApiError';
+    this.status = status;
+  }
+}
+
 export function getAdminToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -23,9 +31,13 @@ async function request(path, options = {}) {
 
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(data?.message || 'The request could not be completed');
+    throw new AdminApiError(data?.message || 'The request could not be completed', response.status);
   }
   return data;
+}
+
+export function getAdminSetupStatus() {
+  return request('/admin/auth/setup');
 }
 
 export function registerAdmin(input) {

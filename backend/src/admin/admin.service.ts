@@ -1,22 +1,108 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/mysql';
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { Employee } from './employee.entity';
 import { TicketOrder } from '../orders/ticket-order.entity';
 
 interface AuthInput {
-  name?: string;
   email: string;
   password: string;
 }
 
+interface AdminRegistrationInput extends AuthInput {
+  name: string;
+  setupKey: string;
+}
+
+function hasErrorCode(error: unknown, code: string) {
+  return error instanceof Error && 'code' in error && error.code === code;
+}
+
 @Injectable()
-export class AdminService {
+export class AdminService implements OnModuleInit {
+  private initialAdminSetupKey: string | null = null;
+  private registrationInProgress = false;
+  private authSecret: string | null = null;
+
   constructor(private readonly em: EntityManager) {}
 
   private secret() {
-    return process.env.ADMIN_AUTH_SECRET?.trim() || 'bradar-admin-development-secret';
+    if (this.authSecret) return this.authSecret;
+
+    const configuredSecret = process.env.ADMIN_AUTH_SECRET?.trim();
+    if (configuredSecret) {
+      if (Buffer.byteLength(configuredSecret, 'utf8') < 32) {
+        throw new InternalServerErrorException('ADMIN_AUTH_SECRET must contain at least 32 characters');
+      }
+      this.authSecret = configuredSecret;
+      return this.authSecret;
+    }
+
+    const runtimeDirectory = resolve(__dirname, '..', '..', '..', '.bc-runtime');
+    const secretPath = join(runtimeDirectory, 'admin-auth-secret');
+    mkdirSync(runtimeDirectory, { recursive: true });
+
+    try {
+      const savedSecret = readFileSync(secretPath, 'utf8').trim();
+      if (Buffer.byteLength(savedSecret, 'utf8') < 32) {
+        throw new InternalServerErrorException('Stored admin authentication secret is invalid');
+      }
+      this.authSecret = savedSecret;
+      return this.authSecret;
+    } catch (error) {
+      if (!hasErrorCode(error, 'ENOENT')) throw error;
+    }
+
+    const generatedSecret = randomBytes(32).toString('base64url');
+    try {
+      writeFileSync(secretPath, generatedSecret, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+      this.authSecret = generatedSecret;
+    } catch (error) {
+      if (!hasErrorCode(error, 'EEXIST')) throw error;
+      const savedSecret = readFileSync(secretPath, 'utf8').trim();
+      if (Buffer.byteLength(savedSecret, 'utf8') < 32) {
+        throw new InternalServerErrorException('Stored admin authentication secret is invalid');
+      }
+      this.authSecret = savedSecret;
+    }
+    return this.authSecret;
+  }
+
+  async onModuleInit() {
+    this.secret();
+    const admin = await this.em.fork().findOne(Employee, { role: 'admin' });
+    if (admin) return;
+
+    const setupKey = process.env.ADMIN_SETUP_KEY?.trim();
+    if (setupKey && Buffer.byteLength(setupKey, 'utf8') < 32) {
+      throw new InternalServerErrorException('ADMIN_SETUP_KEY must contain at least 32 characters');
+    }
+    if (setupKey) {
+      this.initialAdminSetupKey = setupKey;
+      new Logger('AdminSetup').warn('No administrator exists. Complete first-time setup using ADMIN_SETUP_KEY.');
+    } else {
+      this.initialAdminSetupKey = randomBytes(32).toString('base64url');
+      new Logger('AdminSetup').warn(`No administrator exists. One-time setup code: ${this.initialAdminSetupKey}`);
+    }
+  }
+
+  async adminRegistrationStatus() {
+    if (!this.initialAdminSetupKey || this.registrationInProgress) return { available: false };
+    const admin = await this.em.fork().findOne(Employee, { role: 'admin' });
+    return { available: !admin };
   }
 
   private hashPassword(password: string) {
@@ -70,32 +156,61 @@ export class AdminService {
     return { id: employee.id, name: employee.name, email: employee.email, role: employee.role };
   }
 
-  async register(input: AuthInput) {
-    const name = input.name?.trim() ?? '';
-    const email = input.email.trim().toLowerCase();
-    if (name.length < 2) throw new BadRequestException('Name must contain at least 2 characters');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException('Enter a valid email address');
-    if (input.password.length < 8) throw new BadRequestException('Password must contain at least 8 characters');
+  async register(input: AdminRegistrationInput) {
+    const setupKey = this.initialAdminSetupKey;
+    if (!setupKey || this.registrationInProgress) {
+      throw new ForbiddenException('Administrator setup is closed');
+    }
 
-    const em = this.em.fork();
-    if (await em.findOne(Employee, { email })) throw new ConflictException('An employee with this email already exists');
+    const suppliedKey = Buffer.from(input.setupKey.trim());
+    const expectedKey = Buffer.from(setupKey);
+    if (suppliedKey.length !== expectedKey.length || !timingSafeEqual(suppliedKey, expectedKey)) {
+      throw new UnauthorizedException('Invalid administrator setup code');
+    }
 
-    const employee = em.create(Employee, {
-      name,
-      email,
-      passwordHash: this.hashPassword(input.password),
-      role: 'staff',
-      createdAt: new Date(),
-    });
-    await em.persistAndFlush(employee);
+    this.registrationInProgress = true;
+    try {
+      const em = this.em.fork();
+      if (await em.findOne(Employee, { role: 'admin' })) {
+        this.initialAdminSetupKey = null;
+        throw new ForbiddenException('Administrator setup is closed');
+      }
 
-    return { token: this.createToken(employee), employee: this.publicEmployee(employee) };
+      const name = input.name.trim();
+      const email = input.email.trim().toLowerCase();
+      if (name.length < 2) throw new BadRequestException('Name must contain at least 2 characters');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException('Enter a valid email address');
+      if (input.password.length < 8) throw new BadRequestException('Password must contain at least 8 characters');
+
+      let employee = await em.findOne(Employee, { email });
+      if (employee) {
+        if (employee.role === 'admin' || !this.verifyPassword(input.password, employee.passwordHash)) {
+          throw new UnauthorizedException('Incorrect email or password');
+        }
+        employee.role = 'admin';
+        await em.flush();
+      } else {
+        employee = em.create(Employee, {
+          name,
+          email,
+          passwordHash: this.hashPassword(input.password),
+          role: 'admin',
+          createdAt: new Date(),
+        });
+        await em.persistAndFlush(employee);
+      }
+
+      this.initialAdminSetupKey = null;
+      return { token: this.createToken(employee), employee: this.publicEmployee(employee) };
+    } finally {
+      this.registrationInProgress = false;
+    }
   }
 
   async login(input: AuthInput) {
     const email = input.email.trim().toLowerCase();
     const employee = await this.em.fork().findOne(Employee, { email });
-    if (!employee || !this.verifyPassword(input.password, employee.passwordHash)) {
+    if (!employee || !this.verifyPassword(input.password, employee.passwordHash) || employee.role !== 'admin') {
       throw new UnauthorizedException('Incorrect email or password');
     }
     return { token: this.createToken(employee), employee: this.publicEmployee(employee) };

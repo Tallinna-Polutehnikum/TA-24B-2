@@ -1,19 +1,25 @@
 import { Body, Controller, Delete, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsString, MinLength } from 'class-validator';
 import { AdminGuard } from './admin.guard';
 import { AdminService } from './admin.service';
 
-class AuthDto {
-  @IsOptional()
-  @IsString()
-  name?: string;
-
+class LoginDto {
   @IsEmail()
   email!: string;
 
   @IsString()
   @MinLength(8)
   password!: string;
+}
+
+class AdminRegistrationDto extends LoginDto {
+  @IsString()
+  @MinLength(2)
+  name!: string;
+
+  @IsString()
+  @MinLength(32)
+  setupKey!: string;
 }
 
 class TicketLookupDto {
@@ -29,13 +35,18 @@ interface AuthenticatedRequest {
 export class AdminController {
   constructor(private readonly admin: AdminService) {}
 
+  @Get('auth/setup')
+  registrationStatus() {
+    return this.admin.adminRegistrationStatus();
+  }
+
   @Post('auth/register')
-  register(@Body() input: AuthDto) {
+  register(@Body() input: AdminRegistrationDto) {
     return this.admin.register(input);
   }
 
   @Post('auth/login')
-  login(@Body() input: AuthDto) {
+  login(@Body() input: LoginDto) {
     return this.admin.login(input);
   }
 
