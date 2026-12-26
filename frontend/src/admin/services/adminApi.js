@@ -94,6 +94,22 @@ export function updateEmployeeRole(id, role) {
   });
 }
 
+export function getPromoCodes() {
+  return request('/admin/promocodes');
+}
+
+export function createPromoCode(promoCode) {
+  return request('/admin/promocodes', { method: 'POST', body: JSON.stringify(promoCode) });
+}
+
+export function updatePromoCode(id, changes) {
+  return request(`/admin/promocodes/${id}`, { method: 'PATCH', body: JSON.stringify(changes) });
+}
+
+export function deactivatePromoCode(id) {
+  return request(`/admin/promocodes/${id}`, { method: 'DELETE' });
+}
+
 export function lookupAdminTicket(code) {
   return request('/admin/tickets/lookup', {
     method: 'POST',

@@ -3,7 +3,7 @@ import './Checkout.css';
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { checkoutTicketCart, createOrder, getAssetUrl, getTicketUrl } from './services/api'
+import { checkoutTicketCart, createOrder, getAssetUrl, getTicketUrl, validatePromoCode } from './services/api'
 import { getLastEmail, saveCode, saveLastEmail } from './services/myOrders'
 import { addTicketToCart, clearTicketCart, ticketCart } from './services/ticketCart'
 import QrCode from './QrCode.vue'
@@ -47,10 +47,59 @@ const cartSeatCount = computed(() => ticketCart.value.reduce(
   0,
 ))
 const cartTotal = computed(() => ticketCart.value.reduce((total, item) => total + Number(item.totalPrice), 0))
+const promoTarget = computed(() => cartCheckout.value || booking.value?.type !== 'voucher' ? 'tickets' : 'vouchers')
+const appliedPromo = ref(null)
+const promoApplying = ref(false)
+const promoMessage = ref('')
+const baseTotal = computed(() => cartCheckout.value
+  ? cartTotal.value
+  : Number(booking.value?.type === 'voucher' ? booking.value?.voucher?.price : booking.value?.totalPrice) || 0)
+const promoSavings = computed(() => {
+  if (!appliedPromo.value) return 0
+  const percent = appliedPromo.value.discountPercent
+  if (!cartCheckout.value) return promoDiscountFor(baseTotal.value, percent)
+
+  const totalsByScreening = new Map()
+  for (const item of ticketCart.value) {
+    const screeningId = String(item.screening.id)
+    totalsByScreening.set(screeningId, (totalsByScreening.get(screeningId) ?? 0) + Number(item.totalPrice))
+  }
+  return [...totalsByScreening.values()].reduce((total, subtotal) => total + promoDiscountFor(subtotal, percent), 0)
+})
+const payableTotal = computed(() => Math.max(0, Math.round((baseTotal.value - promoSavings.value) * 100) / 100))
 const cartReceiptTotal = computed(() => new Intl.NumberFormat(locale.value, {
   style: 'currency',
   currency: 'EUR',
 }).format(paidCartOrders.value?.reduce((total, order) => total + Number(order.total), 0) ?? 0))
+
+function promoDiscountFor(subtotal, percent) {
+  return Math.round(Math.round(Number(subtotal) * 100) * percent / 100) / 100
+}
+
+function clearAppliedPromo() {
+  appliedPromo.value = null
+  promoMessage.value = ''
+}
+
+async function applyPromoCode() {
+  const code = promoCode.value.trim()
+  if (!code) {
+    promoMessage.value = t('text.promo-code-required')
+    return
+  }
+
+  promoApplying.value = true
+  promoMessage.value = ''
+  try {
+    appliedPromo.value = await validatePromoCode(code, promoTarget.value)
+    promoMessage.value = t('text.promo-applied-percent', { value1: appliedPromo.value.discountPercent })
+  } catch {
+    appliedPromo.value = null
+    promoMessage.value = t('text.promo-code-unavailable')
+  } finally {
+    promoApplying.value = false
+  }
+}
 
 function describeBookingSeat(seat) {
   if (seat.type === 'vip') return `VIP-${seat.seat}`
@@ -158,8 +207,12 @@ const errors = computed(() => {
 async function pay() {
   touched.value = true
   payError.value = ''
-  if (Object.keys(errors.value).length || paying.value) return
+  if (Object.keys(errors.value).length || paying.value || promoApplying.value) return
   if (cartCheckout.value ? !ticketCart.value.length : !booking.value) return
+  if (promoCode.value.trim() && !appliedPromo.value) {
+    promoMessage.value = t('text.apply-promo-before-payment')
+    return
+  }
 
   paying.value = true
   try {
@@ -175,6 +228,7 @@ async function pay() {
       const result = await checkoutTicketCart({
         email: email.value.trim(),
         receiptLocale: receiptLocale.value,
+        ...(appliedPromo.value ? { promoCode: appliedPromo.value.code } : {}),
         card: { number: cardNumber.value, expiry: expiry.value, cvc: cvc.value, holder: holder.value.trim() },
         items: [...groups.values()],
       })
@@ -195,6 +249,7 @@ async function pay() {
       type: isVoucher ? 'voucher' : 'ticket',
       email: email.value.trim(),
       receiptLocale: receiptLocale.value,
+      ...(appliedPromo.value ? { promoCode: appliedPromo.value.code } : {}),
       card: { number: cardNumber.value, expiry: expiry.value, cvc: cvc.value, holder: holder.value.trim() },
       ...(isVoucher
         ? booking.value.voucher.imageKey
@@ -412,16 +467,27 @@ function formatTime(value) {
 
       <aside class="checkout-total">
         <span class="checkout-total-label">{{ $t('text.total') }}</span>
-        <strong>€{{ cartCheckout ? cartTotal.toFixed(2) : Number(booking.type === 'voucher' ? booking.voucher.price : booking.totalPrice).toFixed(2) }}</strong>
+        <strong>€{{ payableTotal.toFixed(2) }}</strong>
+        <p v-if="appliedPromo" class="promo-discount-line">
+          {{ $t('text.promo-discount-value1', { value1: appliedPromo.discountPercent }) }}: -€{{ promoSavings.toFixed(2) }}
+        </p>
         <p v-if="cartCheckout">{{ cartSeatCount }} {{ $t('text.tickets-across') }} {{ ticketCart.length }} {{ $t('text.cart') }} {{ ticketCart.length === 1 ? $t('text.item') : $t('text.items') }}</p>
         <p v-else-if="booking.type === 'voucher'">{{ $t('text.voucher-total') }}</p>
         <p v-else>{{ $t('text.standard-5374616e') }}{{ Number(booking.screening.ticketPrice).toFixed(2) }}{{ $t('text.vip-5-double-seats-charged-for-two') }}</p>
-        <label class="pay-field promo-code-field">
-          <span>{{ $t('text.promo-code') }}</span>
-          <input v-model="promoCode" type="text" autocomplete="off" :placeholder="$t('text.enter-promo-code')" :disabled="paying" />
-        </label>
-        <button type="submit" form="payment-form" class="continue-button" :disabled="paying">
-          {{ paying ? $t('text.processing') : cartCheckout ? $t('text.pay-all-value1', { value1: cartTotal.toFixed(2) }) : $t('text.pay-value1', { value1: Number(booking.type === 'voucher' ? booking.voucher.price : booking.totalPrice).toFixed(2) }) }}
+        <div class="pay-field promo-code-field">
+          <label for="checkout-promo-code">{{ $t('text.promo-code') }}</label>
+          <span class="promo-code-controls">
+            <input id="checkout-promo-code" v-model="promoCode" type="text" autocomplete="off" :placeholder="$t('text.enter-promo-code')" :disabled="paying || promoApplying" @input="clearAppliedPromo" />
+            <button type="button" class="promo-code-apply" :disabled="paying || promoApplying" @click="applyPromoCode">
+              {{ promoApplying ? $t('text.checking-promo-code') : $t('text.apply-promo-code') }}
+            </button>
+          </span>
+        </div>
+        <p v-if="promoMessage" class="promo-code-message" :class="{ 'promo-code-message-error': !appliedPromo }" role="status">
+          {{ promoMessage }}
+        </p>
+        <button type="submit" form="payment-form" class="continue-button" :disabled="paying || promoApplying">
+          {{ paying ? $t('text.processing') : cartCheckout ? $t('text.pay-all-value1', { value1: payableTotal.toFixed(2) }) : $t('text.pay-value1', { value1: payableTotal.toFixed(2) }) }}
         </button>
         <button v-if="!cartCheckout && booking?.type !== 'voucher' && booking?.movie" type="button" class="checkout-add-to-cart" :disabled="paying" @click="addBookingToCart">{{ $t('text.add-to-cart') }}</button>
       </aside>

@@ -9,6 +9,7 @@ import { VoucherOffer } from '../vouchers/voucher-offer.entity';
 import { CardDto, CartCheckoutDto, CheckoutDto, FIXED_VOUCHER_KEYS, SeatDto } from './dto/checkout.dto';
 import { TicketOrder } from './ticket-order.entity';
 import { OrderReceiptService } from './order-receipt.service';
+import { PromocodesService } from '../promocodes/promocodes.service';
 
 const fixedVoucherOffers = {
   'family-voucher': {
@@ -58,6 +59,7 @@ export class OrdersService {
   constructor(
     private readonly em: EntityManager,
     private readonly receipts: OrderReceiptService,
+    private readonly promocodes: PromocodesService,
   ) {}
 
   private authorizeCard(card: CardDto): string {
@@ -88,6 +90,7 @@ export class OrdersService {
       input.email,
       input.card.holder.trim(),
       lastDigits,
+      input.promoCode,
     );
     const orderViews = await Promise.all(orders.map(async order => ({
       ...this.toView(order),
@@ -106,25 +109,29 @@ export class OrdersService {
     }
 
     const em = this.em.fork();
-    const offer = input.voucherId !== undefined
-      ? await em.findOne(VoucherOffer, { id: input.voucherId, active: true })
-      : fixedVoucherOffers[input.voucherKey!];
-    if (!offer) throw new NotFoundException('Voucher not found');
+    return em.transactional(async tem => {
+      const offer = input.voucherId !== undefined
+        ? await tem.findOne(VoucherOffer, { id: input.voucherId, active: true })
+        : fixedVoucherOffers[input.voucherKey!];
+      if (!offer) throw new NotFoundException('Voucher not found');
 
-    const order = em.create(TicketOrder, {
-      code: this.newCode(),
-      kind: 'voucher',
-      customerEmail: input.email,
-      cardholderName: input.card.holder.trim(),
-      cardLastDigits: lastDigits,
-      screeningId: null,
-      title: offer.title,
-      details: { description: offer.description },
-      total: Math.round(offer.price * 100) / 100,
-      createdAt: new Date(),
+      const order = tem.create(TicketOrder, {
+        code: this.newCode(),
+        kind: 'voucher',
+        customerEmail: input.email,
+        cardholderName: input.card.holder.trim(),
+        cardLastDigits: lastDigits,
+        screeningId: null,
+        title: offer.title,
+        details: { description: offer.description },
+        total: Math.round(offer.price * 100) / 100,
+        createdAt: new Date(),
+      });
+      const promoCode = await this.promocodes.redeem(tem, input.promoCode, 'vouchers');
+      if (promoCode) this.applyPromoDiscount(order, promoCode);
+      await tem.flush();
+      return order;
     });
-    await em.flush();
-    return order;
   }
 
   private async buyTickets(input: CheckoutDto, lastDigits: string) {
@@ -133,6 +140,7 @@ export class OrdersService {
       input.email,
       input.card.holder.trim(),
       lastDigits,
+      input.promoCode,
     );
     return order;
   }
@@ -142,6 +150,7 @@ export class OrdersService {
     email: string,
     cardholderName: string,
     lastDigits: string,
+    promoCode?: string,
   ) {
     const seatsByScreening = new Map<number, SeatDto[]>();
     for (const item of items) {
@@ -252,9 +261,26 @@ export class OrdersService {
         }));
       }
 
+      const redeemedPromo = await this.promocodes.redeem(tem, promoCode, 'tickets');
+      if (redeemedPromo) {
+        for (const order of orders) this.applyPromoDiscount(order, redeemedPromo);
+      }
+
       await tem.flush();
       return orders;
     });
+  }
+
+  private applyPromoDiscount(order: TicketOrder, promoCode: { code: string; discountPercent: number }) {
+    const subtotalCents = Math.round(order.total * 100);
+    const discountCents = Math.round(subtotalCents * promoCode.discountPercent / 100);
+    order.total = (subtotalCents - discountCents) / 100;
+    order.details = {
+      ...order.details,
+      promoCode: promoCode.code,
+      promoDiscountPercent: promoCode.discountPercent,
+      promoDiscount: discountCents / 100,
+    };
   }
 
   async lookup(codes: string[]) {
