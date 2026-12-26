@@ -135,6 +135,8 @@
 
 .admin-primary-button {
   min-height: 44px;
+  min-width: 0%;
+  max-width: 100%;
   padding: 0 18px;
   border: 0;
   border-radius: 7px;
@@ -305,7 +307,8 @@
 }
 
 .club-admin-filter select {
-  min-height: 42px;
+  min-height: 44px;
+  width: 191px;
   padding: 0 12px;
   border: 1px solid #343d50;
   border-radius: 7px;
@@ -453,9 +456,16 @@
 
 .admin-ticket-search {
   display: grid;
-  grid-template-columns: minmax(180px, 420px) auto;
+  grid-template-columns: minmax(0, 1fr) 180px;
   gap: 10px;
   margin: 24px 0 18px;
+}
+
+.admin-ticket-search .admin-primary-button {
+  width: 180px;
+  min-width: 180px;
+  max-width: none;
+  box-sizing: border-box;
 }
 
 .admin-ticket-result {

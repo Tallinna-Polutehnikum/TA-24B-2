@@ -34,5 +34,13 @@ const isAdmin = computed(() => employee.value?.role === 'admin');
         <span>Review membership applications and issue member codes</span>
       </RouterLink>
     </div>
+    <h1 class="main-tool-title">Admin Tools</h1>
+    <div class="admin-dashboard-grid">
+      <RouterLink to="/admin/employees" class="admin-dashboard-card">
+        <span class="admin-card-icon">E</span>
+        <strong>Accessibility Settings</strong>
+        <span>Control invitation and account accessibility for employees</span>
+      </RouterLink>
+    </div>
   </section>
 </template>
