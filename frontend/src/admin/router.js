@@ -8,14 +8,14 @@ import ClubApplications from './pages/ClubApplications.vue';
 import Employees from './pages/Employees.vue';
 import {
   AdminApiError,
-  getAdminEmployee,
   getAdminProfile,
   getAdminToken,
+  hasAdminPrivileges,
   setAdminToken,
 } from './services/adminApi';
 
 function requireAdmin() {
-  if (getAdminEmployee()?.role !== 'admin') return '/admin/tickets';
+  if (!hasAdminPrivileges()) return '/admin/tickets';
   return true;
 }
 
@@ -36,7 +36,7 @@ export default [
 
       try {
         const employee = await getAdminProfile();
-        if (employee.role !== 'admin' && employee.role !== 'staff') {
+        if (employee.role !== 'manager' && employee.role !== 'admin' && employee.role !== 'staff') {
           setAdminToken(null);
           localStorage.removeItem('bradar-admin-user');
           return '/admin/login';

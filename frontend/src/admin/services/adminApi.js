@@ -21,6 +21,10 @@ export function getAdminEmployee() {
   }
 }
 
+export function hasAdminPrivileges(employee = getAdminEmployee()) {
+  return employee?.role === 'admin' || employee?.role === 'manager';
+}
+
 export function setAdminToken(token) {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);

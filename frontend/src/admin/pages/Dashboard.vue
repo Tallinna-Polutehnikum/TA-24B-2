@@ -1,9 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { hasAdminPrivileges } from '../services/adminApi';
 
 const employee = ref(JSON.parse(localStorage.getItem('bradar-admin-user') || 'null'));
 const employeeName = computed(() => employee.value?.name || 'Employee');
-const isAdmin = computed(() => employee.value?.role === 'admin');
+const canManageAdminTools = computed(() => hasAdminPrivileges(employee.value));
 </script>
 
 <template>
@@ -34,10 +35,10 @@ const isAdmin = computed(() => employee.value?.role === 'admin');
         <span>Review membership applications and issue member codes</span>
       </RouterLink>
     </div>
-    <hr v-if="isAdmin" class="admin-dashboard-divider">
-    <h1 v-if="isAdmin" class="main-tool-title">Admin Tools</h1>
+    <hr v-if="canManageAdminTools" class="admin-dashboard-divider">
+    <h1 v-if="canManageAdminTools" class="main-tool-title">Admin Tools</h1>
     <div class="admin-dashboard-grid">
-      <RouterLink v-if="isAdmin" to="/admin/employees" class="admin-dashboard-card">
+      <RouterLink v-if="canManageAdminTools" to="/admin/employees" class="admin-dashboard-card">
         <span class="admin-card-icon">E</span>
         <strong>Accessibility Settings</strong>
         <span>Control invitation and account accessibility for employees</span>

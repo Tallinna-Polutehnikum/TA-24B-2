@@ -8,7 +8,9 @@ export class AdminRoleGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     await this.employeeGuard.canActivate(context);
     const request = context.switchToHttp().getRequest<{ employee?: { role: string } }>();
-    if (request.employee?.role !== 'admin') throw new ForbiddenException('Administrator access required');
+    if (request.employee?.role !== 'admin' && request.employee?.role !== 'manager') {
+      throw new ForbiddenException('Administrator or manager access required');
+    }
     return true;
   }
 }

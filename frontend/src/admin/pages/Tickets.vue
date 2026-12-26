@@ -1,8 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { clearObsoleteAdminTickets, deleteAdminTicket, getAdminEmployee, getAdminTickets, lookupAdminTicket, validateAdminTicket } from '../services/adminApi';
+import { clearObsoleteAdminTickets, deleteAdminTicket, getAdminTickets, hasAdminPrivileges, lookupAdminTicket, validateAdminTicket } from '../services/adminApi';
 
-const isAdmin = getAdminEmployee()?.role === 'admin';
+const isAdmin = hasAdminPrivileges();
 const search = ref('');
 const loading = ref(false);
 const error = ref('');

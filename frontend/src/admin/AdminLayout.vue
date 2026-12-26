@@ -3,13 +3,13 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import brandLogo from '../assets/other/bradar_cinema-logo.png';
-import { getAdminEmployee, setAdminToken } from './services/adminApi';
+import { getAdminEmployee, hasAdminPrivileges, setAdminToken } from './services/adminApi';
 
 const router = useRouter();
 const { locale } = useI18n({ useScope: 'global' });
 const employee = ref(getAdminEmployee());
 const employeeName = computed(() => employee.value?.name || 'Employee');
-const isAdmin = computed(() => employee.value?.role === 'admin');
+const canManageAdminTools = computed(() => hasAdminPrivileges(employee.value));
 const currentTime = ref(new Date());
 let clockInterval = null;
 
@@ -55,7 +55,7 @@ function logout() {
         <RouterLink to="/admin/tickets">Tickets</RouterLink>
         <RouterLink to="/admin/club-applications">Bradar Club</RouterLink>
         <RouterLink to="/admin/promocodes">Promocodes</RouterLink>
-        <RouterLink v-if="isAdmin" to="/admin/employees">Employees</RouterLink>
+        <RouterLink v-if="canManageAdminTools" to="/admin/employees">Employees</RouterLink>
       </nav>
 
       <time class="date-clock" :datetime="currentTime.toISOString()">

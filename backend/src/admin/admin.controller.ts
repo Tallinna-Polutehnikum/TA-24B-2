@@ -59,7 +59,7 @@ class TicketLookupDto {
 }
 
 interface AuthenticatedRequest {
-  employee: { id: number; name: string; email: string; role: 'admin' | 'staff' | 'disabled' };
+  employee: { id: number; name: string; email: string; role: 'manager' | 'admin' | 'staff' | 'disabled' };
 }
 
 @Controller('admin')
@@ -111,14 +111,18 @@ export class AdminController {
 
   @Patch('employees/:id/disable')
   @UseGuards(AdminRoleGuard)
-  disableEmployee(@Param('id', ParseIntPipe) id: number) {
-    return this.admin.disableEmployee(id);
+  disableEmployee(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest) {
+    return this.admin.disableEmployee(id, request.employee);
   }
 
   @Patch('employees/:id/role')
   @UseGuards(AdminRoleGuard)
-  updateEmployeeRole(@Param('id', ParseIntPipe) id: number, @Body() input: EmployeeRoleDto) {
-    return this.admin.updateEmployeeRole(id, input.role);
+  updateEmployeeRole(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() input: EmployeeRoleDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.admin.updateEmployeeRole(id, input.role, request.employee);
   }
 
   @Post('tickets/lookup')

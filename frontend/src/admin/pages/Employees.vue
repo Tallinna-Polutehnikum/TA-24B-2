@@ -1,7 +1,9 @@
 <script setup>
 import { onMounted, ref } from 'vue';
-import { createEmployeeInvitation, disableEmployee, getEmployees, updateEmployeeRole } from '../services/adminApi';
+import { createEmployeeInvitation, disableEmployee, getAdminEmployee, getEmployees, updateEmployeeRole } from '../services/adminApi';
 
+const currentEmployee = getAdminEmployee();
+const isManager = currentEmployee?.role === 'manager';
 const employees = ref([]);
 const email = ref('');
 const inviteUrl = ref('');
@@ -40,7 +42,9 @@ async function inviteEmployee() {
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(new Date(invitation.expiresAt));
-    notice.value = `Invitation created for ${invitation.email}. Send this link to the employee privately.`;
+    notice.value = invitation.role === 'manager'
+      ? `Invitation created for ${invitation.email}. This account will have Manager access.`
+      : `Invitation created for ${invitation.email}. Send this link to the employee privately.`;
     email.value = '';
   } catch (requestError) {
     error.value = requestError.message;
@@ -50,17 +54,24 @@ async function inviteEmployee() {
 }
 
 async function revokeEmployee(employee) {
-  if (employee.role !== 'staff' || !window.confirm(`Disable access for ${employee.email}?`)) return;
+  if (!canManageEmployee(employee) || !window.confirm(`Disable access for ${employee.email}?`)) return;
   error.value = '';
   notice.value = '';
   try {
     const updated = await disableEmployee(employee.id);
     const index = employees.value.findIndex(item => item.id === updated.id);
     if (index !== -1) employees.value[index] = updated;
+    if (managingEmployeeId.value === updated.id) managingEmployeeId.value = null;
     notice.value = `Access disabled for ${updated.email}.`;
   } catch (requestError) {
     error.value = requestError.message;
   }
+}
+
+function canManageEmployee(employee) {
+  return employee.id !== currentEmployee?.id
+    && employee.role !== 'manager'
+    && (employee.role === 'staff' || (isManager && employee.role === 'admin'));
 }
 
 function toggleManageAccess(employee) {
@@ -118,7 +129,7 @@ onMounted(loadEmployees);
     <p v-if="error" class="admin-error" role="alert">{{ error }}</p>
     <p v-if="notice" class="employee-notice" role="status">{{ notice }}</p>
 
-    <h2 class="employee-list-heading">Employee accounts</h2>
+    <h2 class="employee-list-heading">Team accounts</h2>
     <p v-if="loading" class="admin-ticket-empty">Loading employees...</p>
     <p v-else-if="employees.length === 0" class="admin-ticket-empty">No employee accounts yet.</p>
     <div v-else class="employee-list">
@@ -126,9 +137,9 @@ onMounted(loadEmployees);
         <div>
           <strong>{{ employee.name }}</strong>
           <span>{{ employee.email }}</span>
-          <small>{{ employee.role === 'admin' ? 'Administrator' : employee.role === 'disabled' ? 'Disabled' : 'Employee' }}</small>
+          <small>{{ employee.role === 'manager' ? 'Manager' : employee.role === 'admin' ? 'Administrator' : employee.role === 'disabled' ? 'Disabled' : 'Employee' }}</small>
         </div>
-        <div v-if="employee.role !== 'disabled'" class="employee-actions">
+        <div v-if="canManageEmployee(employee)" class="employee-actions">
           <button
             class="admin-primary-button"
             type="button"
@@ -138,7 +149,7 @@ onMounted(loadEmployees);
             {{ managingEmployeeId === employee.id ? 'Cancel' : 'Manage Access' }}
           </button>
           <button
-            v-if="employee.role === 'staff'"
+            v-if="employee.role === 'staff' || isManager"
             class="admin-delete-button"
             type="button"
             :disabled="roleSaving"
@@ -148,7 +159,7 @@ onMounted(loadEmployees);
           </button>
         </div>
         <form
-          v-if="managingEmployeeId === employee.id"
+          v-if="managingEmployeeId === employee.id && canManageEmployee(employee)"
           class="employee-access-form"
           @submit.prevent="saveEmployeeRole(employee)"
         >

@@ -1,8 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { clearRejectedClubApplications, getAdminEmployee, getClubApplications, reviewClubApplication } from '../services/adminApi';
+import { clearRejectedClubApplications, getClubApplications, hasAdminPrivileges, reviewClubApplication } from '../services/adminApi';
 
-const isAdmin = getAdminEmployee()?.role === 'admin';
+const isAdmin = hasAdminPrivileges();
 const applications = ref([]);
 const filter = ref('pending');
 const loading = ref(false);

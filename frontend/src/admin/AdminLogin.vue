@@ -23,6 +23,7 @@ const password = ref('');
 const setupKey = ref('');
 const inviteToken = ref('');
 const inviteEmail = ref('');
+const inviteRole = ref('staff');
 const error = ref('');
 const loading = ref(false);
 
@@ -34,6 +35,7 @@ onMounted(async () => {
     try {
       const invitation = await checkEmployeeInvitation(token);
       inviteEmail.value = invitation.email;
+      inviteRole.value = invitation.role;
     } catch (requestError) {
       setupStatusError.value = requestError.message;
     }
@@ -81,13 +83,15 @@ async function submit() {
         <span class="cinema-logo"><span class="bradar-logo">BRADAR</span> CINEMA</span>
       </div>
 
-      <h1>{{ mode === 'login' ? 'Login as Administrator' : mode === 'invite' ? 'Create employee account' : 'Create administrator account' }}</h1>
+      <h1>{{ mode === 'login' ? 'Admin / Manager Login' : mode === 'invite' ? inviteRole === 'manager' ? 'Create Manager account' : 'Create employee account' : 'Create Manager account' }}</h1>
       <p class="admin-auth-copy">
         {{ mode === 'login'
           ? 'Sign in to manage cinema tickets, promocodes and applying cards.'
           : mode === 'invite'
-            ? 'Set your name and password to activate the employee invitation.'
-            : 'Enter the one-time setup code configured on the backend to create the first administrator account.' }}
+            ? inviteRole === 'manager'
+              ? 'Set your name and password to activate the Manager account.'
+              : 'Set your name and password to activate the employee account.'
+            : 'Use samircibis2008@gmail.com and the one-time setup code to create the Manager account.' }}
       </p>
 
       <div v-if="setupAvailable && mode !== 'invite'" class="admin-auth-tabs">
@@ -122,7 +126,7 @@ async function submit() {
         <p v-if="error" class="admin-error" role="alert">{{ error }}</p>
 
         <button class="admin-primary-button" type="submit" :disabled="loading || (mode === 'invite' && !inviteEmail)">
-          {{ loading ? 'Please wait...' : mode === 'login' ? 'Sign in' : mode === 'invite' ? 'Create employee account' : 'Create administrator account' }}
+          {{ loading ? 'Please wait...' : mode === 'login' ? 'Sign in' : mode === 'invite' ? inviteRole === 'manager' ? 'Create Manager account' : 'Create employee account' : 'Create Manager account' }}
         </button>
       </form>
     </section>
