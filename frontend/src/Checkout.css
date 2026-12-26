@@ -93,6 +93,44 @@ margin-top: 22px;
 .promo-code-field {
 margin: 18px 0;
 }
+.promo-code-controls {
+display: flex;
+gap: 8px;
+}
+.promo-code-controls input {
+flex: 1;
+min-width: 0;
+}
+.promo-code-apply {
+padding: 0 12px;
+border: 1px solid var(--cinema-border);
+border-radius: 3px;
+background: transparent;
+color: var(--cinema-text);
+cursor: pointer;
+font: inherit;
+font-weight: 600;
+white-space: nowrap;
+}
+.promo-code-apply:hover:not(:disabled) {
+border-color: var(--cinema-accent);
+color: var(--cinema-accent);
+}
+.promo-code-apply:disabled {
+cursor: wait;
+opacity: .6;
+}
+.promo-code-message {
+margin: -8px 0 14px;
+color: #a7e8bb;
+font-size: 13px;
+}
+.checkout-total .promo-code-message-error {
+color: #d64545;
+}
+.checkout-total .promo-discount-line {
+color: #a7e8bb;
+}
 .checkout-add-to-cart {
 width: 100%;
 margin-top: 10px;
@@ -269,7 +307,8 @@ color: var(--cinema-text);
   gap: 6px;
   min-width: 0;
 }
-.pay-field span {
+.pay-field span,
+.pay-field label {
   color: var(--cinema-muted);
   font-size: 13px;
 }

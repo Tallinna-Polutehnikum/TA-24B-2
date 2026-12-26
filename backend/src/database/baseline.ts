@@ -2,6 +2,7 @@ import { MikroORM } from '@mikro-orm/mysql';
 import mikroOrmConfig from './mikro-orm.config';
 import { TicketOrder } from '../orders/ticket-order.entity';
 import { VoucherOffer } from '../vouchers/voucher-offer.entity';
+import { PromoCode } from '../promocodes/promo-code.entity';
 
 const existingMigrations = ['Migration20261112111555'];
 
@@ -20,7 +21,7 @@ async function baselineDatabase() {
         }
       },
     },
-    entities: entities.filter(entity => entity !== TicketOrder && entity !== VoucherOffer),
+    entities: entities.filter(entity => entity !== TicketOrder && entity !== VoucherOffer && entity !== PromoCode),
   });
 
   try {

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createTransport } from 'nodemailer';
+import { join } from 'node:path';
 import { toBuffer } from 'qrcode';
 import { ReceiptLocale } from './dto/checkout.dto';
 import { TicketOrder } from './ticket-order.entity';
@@ -14,6 +15,8 @@ const receiptCopy = {
     order: 'Order number',
     date: 'Order date',
     total: 'Total',
+    promoCode: 'Promo code',
+    discount: 'Discount',
     cinema: 'Cinema',
     hall: 'Hall',
     screening: 'Screening',
@@ -32,6 +35,8 @@ const receiptCopy = {
     order: 'Tellimuse number',
     date: 'Tellimuse kuupäev',
     total: 'Kokku',
+    promoCode: 'Sooduskood',
+    discount: 'Allahindlus',
     cinema: 'Kino',
     hall: 'Saal',
     screening: 'Seanss',
@@ -50,6 +55,8 @@ const receiptCopy = {
     order: 'Номер заказа',
     date: 'Дата заказа',
     total: 'Итого',
+    promoCode: 'Промокод',
+    discount: 'Скидка',
     cinema: 'Кинотеатр',
     hall: 'Зал',
     screening: 'Сеанс',
@@ -103,10 +110,11 @@ export class OrderReceiptService {
         dateStyle: 'medium',
         timeStyle: 'short',
       });
-      const total = new Intl.NumberFormat(copy.locale, {
+      const currency = new Intl.NumberFormat(copy.locale, {
         style: 'currency',
         currency: 'EUR',
-      }).format(order.total);
+      });
+      const total = currency.format(order.total);
       const details = [
         [copy.order, order.code],
         [copy.date, date.format(order.createdAt)],
@@ -127,6 +135,14 @@ export class OrderReceiptService {
           [copy.seats, seatDisplay],
         );
       }
+      const promoCode = order.details.promoCode;
+      if (typeof promoCode === 'string' && promoCode) {
+        details.push([copy.promoCode, promoCode]);
+        const promoDiscount = order.details.promoDiscount;
+        if (typeof promoDiscount === 'number' && Number.isFinite(promoDiscount) && promoDiscount >= 0) {
+          details.push([copy.discount, `-${currency.format(promoDiscount)}`]);
+        }
+      }
       const description = order.kind === 'voucher' ? String(order.details.description ?? '') : '';
       const qrHint = order.kind === 'ticket' ? copy.ticketHint : copy.voucherHint;
       const rows = details.map(([label, value]) => `
@@ -146,7 +162,7 @@ export class OrderReceiptService {
         to: { name: '', address: order.customerEmail },
         subject: copy.subject,
         text: [
-          greeting, copy.thanks, order.title, description,
+          'BRADAR CINEMA', greeting, copy.thanks, order.title, description,
           ...details.map(([label, value]) => `${label}: ${value}`),
           `${copy.total}: ${total}`, copy.testPayment, qrHint,
         ].filter(Boolean).join('\n'),
@@ -159,8 +175,17 @@ export class OrderReceiptService {
               <tr><td align="center" style="padding:20px 10px">
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border:1px solid #dce4ef;border-radius:14px">
                   <tr><td style="padding:24px;background:#152346;color:#fff;border-radius:14px 14px 0 0">
-                    <p style="margin:0;font-size:19px;font-weight:bold">Bradar Cinema</p>
-                    <p style="margin:6px 0 0;font-size:14px;color:#c5d5f7">${copy.heading}</p>
+                    <table role="presentation" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td style="padding-right:14px;vertical-align:middle">
+                          <img src="cid:bradar-cinema-logo@bradar" width="64" alt="Bradar Cinema" style="display:block;width:64px;height:auto">
+                        </td>
+                        <td style="vertical-align:middle">
+                          <p style="margin:0;font-size:20px;font-weight:bold;letter-spacing:1px">BRADAR CINEMA</p>
+                          <p style="margin:6px 0 0;font-size:14px;color:#c5d5f7">${copy.heading}</p>
+                        </td>
+                      </tr>
+                    </table>
                   </td></tr>
                   <tr><td style="padding:24px">
                     <p style="margin:0 0 8px;font-size:16px">${escapeHtml(greeting)}</p>
@@ -186,12 +211,19 @@ export class OrderReceiptService {
             </table>
           </body>
           </html>`,
-        attachments: [{
-          filename: 'order-qr.png',
-          content: qr,
-          contentType: 'image/png',
-          cid: 'order-qr@bradar',
-        }],
+        attachments: [
+          {
+            filename: 'bradar-cinema-logo.png',
+            path: join(__dirname, 'assets', 'bradar_cinema-logo.png'),
+            cid: 'bradar-cinema-logo@bradar',
+          },
+          {
+            filename: 'order-qr.png',
+            content: qr,
+            contentType: 'image/png',
+            cid: 'order-qr@bradar',
+          },
+        ],
       });
       return result.accepted.length ? 'sent' : 'failed';
     } catch (error) {

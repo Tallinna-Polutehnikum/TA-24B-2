@@ -80,6 +80,12 @@ export class CartCheckoutDto {
   email!: string;
 
   @IsOptional()
+  @IsString()
+  @Length(3, 40)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{2,39}$/)
+  promoCode?: string;
+
+  @IsOptional()
   @IsIn(RECEIPT_LOCALES)
   receiptLocale?: ReceiptLocale;
 
@@ -99,6 +105,12 @@ export class CartCheckoutDto {
 export class CheckoutDto {
   @IsIn(['ticket', 'voucher'])
   type!: 'ticket' | 'voucher';
+
+  @IsOptional()
+  @IsString()
+  @Length(3, 40)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{2,39}$/)
+  promoCode?: string;
 
   @IsEmail()
   @MaxLength(255)

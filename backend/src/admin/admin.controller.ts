@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsString, MinLength } from 'class-validator';
 import { AdminGuard } from './admin.guard';
 import { AdminRoleGuard } from './admin-role.guard';
 import { AdminService } from './admin.service';
@@ -42,19 +42,24 @@ class EmployeeInvitationDto {
   email!: string;
 }
 
+class EmployeeRoleDto {
+  @IsIn(['admin', 'staff'])
+  role!: 'admin' | 'staff';
+}
+
 class EmployeeInvitationCheckDto {
   @IsString()
   @MinLength(32)
   token!: string;
 }
 
-class TicketLookupDto {
+class OrderCodeDto {
   @IsString()
   code!: string;
 }
 
 interface AuthenticatedRequest {
-  employee: { id: number; name: string; email: string; role: 'admin' | 'staff' | 'disabled' };
+  employee: { id: number; name: string; email: string; role: 'manager' | 'admin' | 'staff' | 'disabled' };
 }
 
 @Controller('admin')
@@ -106,13 +111,23 @@ export class AdminController {
 
   @Patch('employees/:id/disable')
   @UseGuards(AdminRoleGuard)
-  disableEmployee(@Param('id', ParseIntPipe) id: number) {
-    return this.admin.disableEmployee(id);
+  disableEmployee(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest) {
+    return this.admin.disableEmployee(id, request.employee);
+  }
+
+  @Patch('employees/:id/role')
+  @UseGuards(AdminRoleGuard)
+  updateEmployeeRole(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() input: EmployeeRoleDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.admin.updateEmployeeRole(id, input.role, request.employee);
   }
 
   @Post('tickets/lookup')
   @UseGuards(AdminGuard)
-  lookupTicket(@Body() input: TicketLookupDto) {
+  lookupTicket(@Body() input: OrderCodeDto) {
     return this.admin.lookupTicket(input.code);
   }
 
@@ -122,9 +137,33 @@ export class AdminController {
     return this.admin.listTickets(search);
   }
 
+  @Post('vouchers/lookup')
+  @UseGuards(AdminGuard)
+  lookupVoucher(@Body() input: OrderCodeDto) {
+    return this.admin.lookupVoucher(input.code);
+  }
+
+  @Get('vouchers')
+  @UseGuards(AdminGuard)
+  listVouchers(@Query('search') search = '') {
+    return this.admin.listVouchers(search);
+  }
+
+  @Post('vouchers/validate')
+  @UseGuards(AdminGuard)
+  validateVoucher(@Body() input: OrderCodeDto) {
+    return this.admin.validateVoucher(input.code);
+  }
+
+  @Delete('vouchers/:code')
+  @UseGuards(AdminRoleGuard)
+  deleteVoucher(@Param('code') code: string) {
+    return this.admin.deleteVoucher(code);
+  }
+
   @Post('tickets/validate')
   @UseGuards(AdminGuard)
-  validateTicket(@Body() input: TicketLookupDto) {
+  validateTicket(@Body() input: OrderCodeDto) {
     return this.admin.validateTicket(input.code);
   }
 

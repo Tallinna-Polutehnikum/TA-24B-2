@@ -217,6 +217,19 @@ export async function deleteVoucherOffer(id) {
   return response.json();
 }
 
+export async function validatePromoCode(code, appliesTo) {
+  const response = await fetch(`${API_URL}/promocodes/validate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, appliesTo }),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.message || 'Promo code is invalid or unavailable');
+  }
+  return response.json();
+}
+
 export async function uploadVoucherImage(file) {
   const formData = new FormData();
   formData.append('image', file);

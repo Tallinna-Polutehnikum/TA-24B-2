@@ -21,6 +21,10 @@ export function getAdminEmployee() {
   }
 }
 
+export function hasAdminPrivileges(employee = getAdminEmployee()) {
+  return employee?.role === 'admin' || employee?.role === 'manager';
+}
+
 export function setAdminToken(token) {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
@@ -83,11 +87,66 @@ export function disableEmployee(id) {
   return request(`/admin/employees/${id}/disable`, { method: 'PATCH' });
 }
 
+export function updateEmployeeRole(id, role) {
+  return request(`/admin/employees/${id}/role`, {
+    method: 'PATCH',
+    body: JSON.stringify({ role }),
+  });
+}
+
+export function getPromoCodes() {
+  return request('/admin/promocodes');
+}
+
+export function createPromoCode(promoCode) {
+  return request('/admin/promocodes', { method: 'POST', body: JSON.stringify(promoCode) });
+}
+
+export function updatePromoCode(id, changes) {
+  return request(`/admin/promocodes/${id}`, { method: 'PATCH', body: JSON.stringify(changes) });
+}
+
+export function deactivatePromoCode(id) {
+  return request(`/admin/promocodes/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ active: false }),
+  });
+}
+
+export function deletePromoCode(id) {
+  return request(`/admin/promocodes/${id}`, { method: 'DELETE' });
+}
+
 export function lookupAdminTicket(code) {
   return request('/admin/tickets/lookup', {
     method: 'POST',
     body: JSON.stringify({ code }),
   });
+}
+
+export function getAdminVouchers(search = '') {
+  const query = new URLSearchParams();
+  if (search.trim()) query.set('search', search.trim());
+  const suffix = query.size ? `?${query.toString()}` : '';
+  return request(`/admin/vouchers${suffix}`);
+}
+
+export function lookupAdminVoucher(code) {
+  return request('/admin/vouchers/lookup', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function validateAdminVoucher(code) {
+  return request('/admin/vouchers/validate', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function deleteAdminVoucher(code) {
+  return request(`/admin/vouchers/${encodeURIComponent(code)}`, { method: 'DELETE' });
 }
 
 export function getAdminTickets(search = '') {

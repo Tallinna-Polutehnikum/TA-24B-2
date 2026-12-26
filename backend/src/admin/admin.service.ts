@@ -33,6 +33,8 @@ interface EmployeeRegistrationInput {
   inviteToken: string;
 }
 
+const MANAGER_EMAIL = 'samircibis2008@gmail.com';
+
 function hasErrorCode(error: unknown, code: string) {
   return error instanceof Error && 'code' in error && error.code === code;
 }
@@ -89,8 +91,14 @@ export class AdminService implements OnModuleInit {
 
   async onModuleInit() {
     this.secret();
-    const admin = await this.em.fork().findOne(Employee, { role: 'admin' });
-    if (admin) return;
+    const em = this.em.fork();
+    const managerAccount = await em.findOne(Employee, { email: MANAGER_EMAIL });
+    if (managerAccount && (managerAccount.role === 'admin' || managerAccount.role === 'staff')) {
+      managerAccount.role = 'manager';
+      await em.flush();
+    }
+    const privilegedEmployee = await em.findOne(Employee, { role: { $in: ['admin', 'manager'] } });
+    if (privilegedEmployee) return;
 
     const setupKey = process.env.ADMIN_SETUP_KEY?.trim();
     if (setupKey && Buffer.byteLength(setupKey, 'utf8') < 32) {
@@ -98,17 +106,17 @@ export class AdminService implements OnModuleInit {
     }
     if (setupKey) {
       this.initialAdminSetupKey = setupKey;
-      new Logger('AdminSetup').warn('No administrator exists. Complete first-time setup using ADMIN_SETUP_KEY.');
+      new Logger('AdminSetup').warn('No Manager account exists. Complete first-time setup using ADMIN_SETUP_KEY.');
     } else {
       this.initialAdminSetupKey = randomBytes(32).toString('base64url');
-      new Logger('AdminSetup').warn(`No administrator exists. One-time setup code: ${this.initialAdminSetupKey}`);
+      new Logger('AdminSetup').warn(`No Manager account exists. One-time setup code: ${this.initialAdminSetupKey}`);
     }
   }
 
   async adminRegistrationStatus() {
     if (!this.initialAdminSetupKey || this.registrationInProgress) return { available: false };
-    const admin = await this.em.fork().findOne(Employee, { role: 'admin' });
-    return { available: !admin };
+    const privilegedEmployee = await this.em.fork().findOne(Employee, { role: { $in: ['admin', 'manager'] } });
+    return { available: !privilegedEmployee };
   }
 
   private hashPassword(password: string) {
@@ -155,13 +163,13 @@ export class AdminService implements OnModuleInit {
     }
   }
 
-  verifyToken(token: string): { id: number; email: string; role: 'admin' | 'staff' } | null {
+  verifyToken(token: string): { id: number; email: string; role: 'manager' | 'admin' | 'staff' } | null {
     const data = this.verifySignedPayload(token);
     if (
       !data ||
       !Number.isSafeInteger(data.id) ||
       typeof data.email !== 'string' ||
-      (data.role !== 'admin' && data.role !== 'staff') ||
+      (data.role !== 'manager' && data.role !== 'admin' && data.role !== 'staff') ||
       typeof data.expiresAt !== 'number' ||
       data.expiresAt < Date.now()
     ) return null;
@@ -175,7 +183,7 @@ export class AdminService implements OnModuleInit {
   async register(input: AdminRegistrationInput) {
     const setupKey = this.initialAdminSetupKey;
     if (!setupKey || this.registrationInProgress) {
-      throw new ForbiddenException('Administrator setup is closed');
+      throw new ForbiddenException('Manager setup is closed');
     }
 
     const suppliedKey = Buffer.from(input.setupKey.trim());
@@ -187,30 +195,33 @@ export class AdminService implements OnModuleInit {
     this.registrationInProgress = true;
     try {
       const em = this.em.fork();
-      if (await em.findOne(Employee, { role: 'admin' })) {
+      if (await em.findOne(Employee, { role: { $in: ['admin', 'manager'] } })) {
         this.initialAdminSetupKey = null;
-        throw new ForbiddenException('Administrator setup is closed');
+        throw new ForbiddenException('Manager setup is closed');
       }
 
       const name = input.name.trim();
       const email = input.email.trim().toLowerCase();
       if (name.length < 2) throw new BadRequestException('Name must contain at least 2 characters');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException('Enter a valid email address');
+      if (email !== MANAGER_EMAIL) {
+        throw new BadRequestException(`The initial Manager account must use ${MANAGER_EMAIL}`);
+      }
       if (input.password.length < 8) throw new BadRequestException('Password must contain at least 8 characters');
 
       let employee = await em.findOne(Employee, { email });
       if (employee) {
-        if (employee.role === 'admin' || !this.verifyPassword(input.password, employee.passwordHash)) {
+        if (employee.role === 'manager' || !this.verifyPassword(input.password, employee.passwordHash)) {
           throw new UnauthorizedException('Incorrect email or password');
         }
-        employee.role = 'admin';
+        employee.role = 'manager';
         await em.flush();
       } else {
         employee = em.create(Employee, {
           name,
           email,
           passwordHash: this.hashPassword(input.password),
-          role: 'admin',
+          role: 'manager',
           createdAt: new Date(),
         });
         await em.persistAndFlush(employee);
@@ -239,7 +250,7 @@ export class AdminService implements OnModuleInit {
       expiresAt,
       nonce: randomBytes(16).toString('base64url'),
     })).toString('base64url');
-    return { email, expiresAt, token: this.signPayload(payload) };
+    return { email, expiresAt, role: email === MANAGER_EMAIL ? 'manager' : 'staff', token: this.signPayload(payload) };
   }
 
   getEmployeeInvitation(token: string) {
@@ -254,7 +265,11 @@ export class AdminService implements OnModuleInit {
     ) {
       throw new UnauthorizedException('This employee invitation is invalid or expired');
     }
-    return { email: invitation.email, expiresAt: invitation.expiresAt };
+    return {
+      email: invitation.email,
+      expiresAt: invitation.expiresAt,
+      role: invitation.email === MANAGER_EMAIL ? 'manager' : 'staff',
+    };
   }
 
   async registerEmployee(input: EmployeeRegistrationInput) {
@@ -269,10 +284,11 @@ export class AdminService implements OnModuleInit {
       throw new ConflictException('This employee invitation has already been used');
     }
 
+    const role = email === MANAGER_EMAIL ? 'manager' : 'staff';
     if (employee) {
       employee.name = name;
       employee.passwordHash = this.hashPassword(input.password);
-      employee.role = 'staff';
+      employee.role = role;
       employee.createdAt = new Date();
       await em.flush();
     } else {
@@ -280,7 +296,7 @@ export class AdminService implements OnModuleInit {
         name,
         email,
         passwordHash: this.hashPassword(input.password),
-        role: 'staff',
+        role,
         createdAt: new Date(),
       });
       try {
@@ -302,16 +318,60 @@ export class AdminService implements OnModuleInit {
     return employees.map(employee => this.publicEmployee(employee));
   }
 
-  async disableEmployee(id: number) {
+  async disableEmployee(
+    id: number,
+    actor: { id: number; role: 'manager' | 'admin' | 'staff' | 'disabled' },
+  ) {
+    if (actor.role !== 'manager' && actor.role !== 'admin') {
+      throw new ForbiddenException('Administrator or manager access required');
+    }
     const em = this.em.fork();
-    const employee = await em.findOne(Employee, { id });
-    if (!employee) throw new NotFoundException('Employee not found');
-    if (employee.role !== 'staff') throw new BadRequestException('Only staff accounts can be disabled');
+    return em.transactional(async tem => {
+      const employee = await tem.findOne(Employee, { id }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+      if (!employee) throw new NotFoundException('Employee not found');
+      if (employee.role === 'manager' || employee.email.trim().toLowerCase() === MANAGER_EMAIL) {
+        throw new ForbiddenException('Manager access cannot be removed');
+      }
+      if (employee.role === 'admin' && actor.role !== 'manager') {
+        throw new ForbiddenException('Only a manager can remove administrator access');
+      }
+      if (employee.role !== 'staff' && employee.role !== 'admin') {
+        throw new BadRequestException('This account cannot be disabled');
+      }
 
-    employee.role = 'disabled';
-    employee.passwordHash = this.hashPassword(randomBytes(32).toString('base64url'));
-    await em.flush();
-    return this.publicEmployee(employee);
+      employee.role = 'disabled';
+      employee.passwordHash = this.hashPassword(randomBytes(32).toString('base64url'));
+      await tem.flush();
+      return this.publicEmployee(employee);
+    });
+  }
+
+  async updateEmployeeRole(
+    id: number,
+    role: 'admin' | 'staff',
+    actor: { id: number; role: 'manager' | 'admin' | 'staff' | 'disabled' },
+  ) {
+    if (actor.role !== 'manager' && actor.role !== 'admin') {
+      throw new ForbiddenException('Administrator or manager access required');
+    }
+    const em = this.em.fork();
+    return em.transactional(async tem => {
+      const employee = await tem.findOne(Employee, { id }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+      if (!employee) throw new NotFoundException('Employee not found');
+      if (employee.role === 'disabled') {
+        throw new BadRequestException('Disabled accounts cannot be assigned a role');
+      }
+      if (employee.role === 'manager' || employee.email.trim().toLowerCase() === MANAGER_EMAIL) {
+        throw new ForbiddenException('Manager access cannot be changed');
+      }
+      if (employee.role === 'admin' && actor.role !== 'manager') {
+        throw new ForbiddenException('Only a manager can change administrator access');
+      }
+
+      employee.role = role;
+      await tem.flush();
+      return this.publicEmployee(employee);
+    });
   }
 
   async login(input: AuthInput) {
@@ -320,7 +380,7 @@ export class AdminService implements OnModuleInit {
     if (
       !employee ||
       !this.verifyPassword(input.password, employee.passwordHash) ||
-      (employee.role !== 'admin' && employee.role !== 'staff')
+      (employee.role !== 'manager' && employee.role !== 'admin' && employee.role !== 'staff')
     ) {
       throw new UnauthorizedException('Incorrect email or password');
     }
@@ -339,6 +399,38 @@ export class AdminService implements OnModuleInit {
       TicketOrder,
       {
         kind: 'ticket',
+        ...(term ? {
+          $or: [
+            { code: { $like: `%${term}%` } },
+            { title: { $like: `%${term}%` } },
+          ],
+        } : {}),
+      },
+      { orderBy: { createdAt: 'DESC' }, limit: 100 },
+    );
+
+    return orders.map(order => {
+      const { status, reason } = this.getTicketStatus(order);
+      return {
+        code: order.code,
+        title: order.title,
+        details: order.details,
+        total: order.total,
+        email: order.customerEmail,
+        createdAt: order.createdAt,
+        checkedInAt: order.checkedInAt,
+        status,
+        reason,
+      };
+    });
+  }
+
+  async listVouchers(search = '') {
+    const term = search.trim();
+    const orders = await this.em.fork().find(
+      TicketOrder,
+      {
+        kind: 'voucher',
         ...(term ? {
           $or: [
             { code: { $like: `%${term}%` } },
@@ -392,6 +484,32 @@ export class AdminService implements OnModuleInit {
     };
   }
 
+  async lookupVoucher(code: string) {
+    const normalizedCode = code.trim().toLowerCase();
+    if (!normalizedCode) throw new BadRequestException('Enter a voucher code');
+
+    const order = await this.em.fork().findOne(TicketOrder, { code: normalizedCode, kind: 'voucher' });
+    if (!order) return { found: false, status: 'not-found', voucher: null };
+
+    const { status, reason } = this.getTicketStatus(order);
+    return {
+      found: true,
+      status,
+      reason,
+      voucher: {
+        code: order.code,
+        kind: order.kind,
+        title: order.title,
+        details: order.details,
+        total: order.total,
+        email: order.customerEmail,
+        cardLastDigits: order.cardLastDigits,
+        createdAt: order.createdAt,
+        checkedInAt: order.checkedInAt,
+      },
+    };
+  }
+
   async validateTicket(code: string) {
     const normalizedCode = code.trim().toLowerCase();
     if (!normalizedCode) throw new BadRequestException('Enter a ticket code');
@@ -417,6 +535,30 @@ export class AdminService implements OnModuleInit {
     });
   }
 
+  async validateVoucher(code: string) {
+    const normalizedCode = code.trim().toLowerCase();
+    if (!normalizedCode) throw new BadRequestException('Enter a voucher code');
+
+    const em = this.em.fork();
+    return em.transactional(async tem => {
+      const order = await tem.findOne(
+        TicketOrder,
+        { code: normalizedCode, kind: 'voucher' },
+        { lockMode: LockMode.PESSIMISTIC_WRITE },
+      );
+      if (!order) throw new NotFoundException('Voucher not found');
+      if (order.checkedInAt) throw new ConflictException('Voucher is already used');
+
+      order.checkedInAt = new Date();
+      await tem.flush();
+
+      return {
+        code: order.code,
+        checkedInAt: order.checkedInAt,
+      };
+    });
+  }
+
   async deleteTicket(code: string) {
     const normalizedCode = code.trim().toLowerCase();
     if (!normalizedCode) throw new BadRequestException('Enter a ticket code');
@@ -424,6 +566,19 @@ export class AdminService implements OnModuleInit {
     const em = this.em.fork();
     const order = await em.findOne(TicketOrder, { code: normalizedCode, kind: 'ticket' });
     if (!order) throw new NotFoundException('Ticket not found');
+
+    em.remove(order);
+    await em.flush();
+    return { deleted: true, code: order.code };
+  }
+
+  async deleteVoucher(code: string) {
+    const normalizedCode = code.trim().toLowerCase();
+    if (!normalizedCode) throw new BadRequestException('Enter a voucher code');
+
+    const em = this.em.fork();
+    const order = await em.findOne(TicketOrder, { code: normalizedCode, kind: 'voucher' });
+    if (!order) throw new NotFoundException('Voucher not found');
 
     em.remove(order);
     await em.flush();
