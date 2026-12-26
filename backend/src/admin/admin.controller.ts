@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsString, MinLength } from 'class-validator';
 import { AdminGuard } from './admin.guard';
 import { AdminRoleGuard } from './admin-role.guard';
 import { AdminService } from './admin.service';
@@ -40,6 +40,11 @@ class EmployeeRegistrationDto {
 class EmployeeInvitationDto {
   @IsEmail()
   email!: string;
+}
+
+class EmployeeRoleDto {
+  @IsIn(['admin', 'staff'])
+  role!: 'admin' | 'staff';
 }
 
 class EmployeeInvitationCheckDto {
@@ -108,6 +113,12 @@ export class AdminController {
   @UseGuards(AdminRoleGuard)
   disableEmployee(@Param('id', ParseIntPipe) id: number) {
     return this.admin.disableEmployee(id);
+  }
+
+  @Patch('employees/:id/role')
+  @UseGuards(AdminRoleGuard)
+  updateEmployeeRole(@Param('id', ParseIntPipe) id: number, @Body() input: EmployeeRoleDto) {
+    return this.admin.updateEmployeeRole(id, input.role);
   }
 
   @Post('tickets/lookup')

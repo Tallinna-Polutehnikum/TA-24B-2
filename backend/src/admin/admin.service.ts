@@ -314,6 +314,24 @@ export class AdminService implements OnModuleInit {
     return this.publicEmployee(employee);
   }
 
+  async updateEmployeeRole(id: number, role: 'admin' | 'staff') {
+    const em = this.em.fork();
+    return em.transactional(async tem => {
+      const employee = await tem.findOne(Employee, { id }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+      if (!employee) throw new NotFoundException('Employee not found');
+      if (employee.role === 'disabled') {
+        throw new BadRequestException('Disabled accounts cannot be assigned a role');
+      }
+      if (employee.role === 'admin' && role === 'staff' && await tem.count(Employee, { role: 'admin' }) <= 1) {
+        throw new BadRequestException('At least one administrator must remain');
+      }
+
+      employee.role = role;
+      await tem.flush();
+      return this.publicEmployee(employee);
+    });
+  }
+
   async login(input: AuthInput) {
     const email = input.email.trim().toLowerCase();
     const employee = await this.em.fork().findOne(Employee, { email });

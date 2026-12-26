@@ -21,7 +21,7 @@ const isAdmin = computed(() => employee.value?.role === 'admin');
       </RouterLink>
     </div>
     <div class="admin-dashboard-grid">
-      <RouterLink v-if="isAdmin" to="/admin/promocodes" class="admin-dashboard-card">
+      <RouterLink to="/admin/promocodes" class="admin-dashboard-card">
         <span class="admin-card-icon">T</span>
         <strong>Promocodes</strong>
         <span>Add, Delete and Valid all Promocodes</span>
@@ -34,9 +34,10 @@ const isAdmin = computed(() => employee.value?.role === 'admin');
         <span>Review membership applications and issue member codes</span>
       </RouterLink>
     </div>
-    <h1 class="main-tool-title">Admin Tools</h1>
+    <hr v-if="isAdmin" class="admin-dashboard-divider">
+    <h1 v-if="isAdmin" class="main-tool-title">Admin Tools</h1>
     <div class="admin-dashboard-grid">
-      <RouterLink to="/admin/employees" class="admin-dashboard-card">
+      <RouterLink v-if="isAdmin" to="/admin/employees" class="admin-dashboard-card">
         <span class="admin-card-icon">E</span>
         <strong>Accessibility Settings</strong>
         <span>Control invitation and account accessibility for employees</span>

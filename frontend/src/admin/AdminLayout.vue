@@ -54,7 +54,7 @@ function logout() {
         <RouterLink to="/admin" exact>Dashboard</RouterLink>
         <RouterLink to="/admin/tickets">Tickets</RouterLink>
         <RouterLink to="/admin/club-applications">Bradar Club</RouterLink>
-        <RouterLink v-if="isAdmin" to="/admin/promocodes">Promocodes</RouterLink>
+        <RouterLink to="/admin/promocodes">Promocodes</RouterLink>
         <RouterLink v-if="isAdmin" to="/admin/employees">Employees</RouterLink>
       </nav>
 

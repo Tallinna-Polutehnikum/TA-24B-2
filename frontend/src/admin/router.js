@@ -58,7 +58,7 @@ export default [
           { path: '', component: Dashboard },
           { path: 'tickets', component: Tickets },
           { path: 'club-applications', component: ClubApplications },
-          { path: 'promocodes', component: Promocodes, beforeEnter: requireAdmin },
+          { path: 'promocodes', component: Promocodes },
           { path: 'employees', component: Employees, beforeEnter: requireAdmin },
         ],
       },

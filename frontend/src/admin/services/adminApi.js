@@ -83,6 +83,13 @@ export function disableEmployee(id) {
   return request(`/admin/employees/${id}/disable`, { method: 'PATCH' });
 }
 
+export function updateEmployeeRole(id, role) {
+  return request(`/admin/employees/${id}/role`, {
+    method: 'PATCH',
+    body: JSON.stringify({ role }),
+  });
+}
+
 export function lookupAdminTicket(code) {
   return request('/admin/tickets/lookup', {
     method: 'POST',
