@@ -72,6 +72,14 @@ export class PromocodesService {
     return promoCode;
   }
 
+  async delete(id: number) {
+    const em = this.em.fork();
+    const promoCode = await em.findOne(PromoCode, { id });
+    if (!promoCode) throw new NotFoundException('Promo code not found');
+    await em.removeAndFlush(promoCode);
+    return { id: promoCode.id, code: promoCode.code };
+  }
+
   async validate(code: string, target: 'tickets' | 'vouchers') {
     const promoCode = await this.findAvailable(this.em.fork(), code, target);
     return {

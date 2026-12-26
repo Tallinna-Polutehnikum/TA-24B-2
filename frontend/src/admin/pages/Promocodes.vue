@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import {
   createPromoCode,
   deactivatePromoCode,
+  deletePromoCode,
   getAdminEmployee,
   getPromoCodes,
   hasAdminPrivileges,
@@ -14,6 +15,7 @@ const canManage = hasAdminPrivileges(currentEmployee);
 const promoCodes = ref([]);
 const loading = ref(false);
 const saving = ref(false);
+const deletingId = ref(null);
 const error = ref('');
 const notice = ref('');
 const editingId = ref(null);
@@ -112,6 +114,23 @@ async function disablePromoCode(promoCode) {
   }
 }
 
+async function removePromoCode(promoCode) {
+  if (!window.confirm(`Permanently delete promo code ${promoCode.code}? This cannot be undone.`)) return;
+  error.value = '';
+  notice.value = '';
+  deletingId.value = promoCode.id;
+  try {
+    const deleted = await deletePromoCode(promoCode.id);
+    promoCodes.value = promoCodes.value.filter(item => item.id !== deleted.id);
+    if (editingId.value === deleted.id) cancelEdit();
+    notice.value = `${deleted.code} has been permanently deleted.`;
+  } catch (requestError) {
+    error.value = requestError.message;
+  } finally {
+    deletingId.value = null;
+  }
+}
+
 function statusFor(promoCode) {
   if (!promoCode.active) return 'Inactive';
   if (promoCode.expiresAt && new Date(promoCode.expiresAt).getTime() <= Date.now()) return 'Expired';
@@ -206,15 +225,23 @@ onMounted(loadPromoCodes);
           <small>Expires: {{ formatExpiry(promoCode.expiresAt) }}</small>
         </div>
         <div v-if="canManage" class="promo-code-actions">
-          <button class="admin-primary-button" type="button" :disabled="saving" @click="editPromoCode(promoCode)">Edit</button>
+          <button class="admin-primary-button" type="button" :disabled="saving || deletingId !== null" @click="editPromoCode(promoCode)">Edit</button>
           <button
             v-if="promoCode.active"
             class="admin-delete-button"
             type="button"
-            :disabled="saving"
+            :disabled="saving || deletingId !== null"
             @click="disablePromoCode(promoCode)"
           >
             Deactivate
+          </button>
+          <button
+            class="admin-delete-button"
+            type="button"
+            :disabled="saving || deletingId !== null"
+            @click="removePromoCode(promoCode)"
+          >
+            {{ deletingId === promoCode.id ? 'Deleting...' : 'Delete permanently' }}
           </button>
         </div>
       </article>

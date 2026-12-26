@@ -107,6 +107,13 @@ export function updatePromoCode(id, changes) {
 }
 
 export function deactivatePromoCode(id) {
+  return request(`/admin/promocodes/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ active: false }),
+  });
+}
+
+export function deletePromoCode(id) {
   return request(`/admin/promocodes/${id}`, { method: 'DELETE' });
 }
 

@@ -38,8 +38,8 @@ export class PromocodesController {
 
   @Delete(':id')
   @UseGuards(AdminRoleGuard)
-  deactivate(@Param('id', ParseIntPipe) id: number) {
-    return this.promocodes.deactivate(id);
+  delete(@Param('id', ParseIntPipe) id: number) {
+    return this.promocodes.delete(id);
   }
 }
 
