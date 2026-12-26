@@ -3,6 +3,7 @@ import AdminLayout from './AdminLayout.vue';
 import AdminLogin from './AdminLogin.vue';
 import Dashboard from './pages/Dashboard.vue';
 import Tickets from './pages/Tickets.vue';
+import Vouchers from './pages/Vouchers.vue';
 import Promocodes from './pages/Promocodes.vue';
 import ClubApplications from './pages/ClubApplications.vue';
 import Employees from './pages/Employees.vue';
@@ -57,6 +58,7 @@ export default [
         children: [
           { path: '', component: Dashboard },
           { path: 'tickets', component: Tickets },
+          { path: 'vouchers', component: Vouchers },
           { path: 'club-applications', component: ClubApplications },
           { path: 'promocodes', component: Promocodes },
           { path: 'employees', component: Employees, beforeEnter: requireAdmin },

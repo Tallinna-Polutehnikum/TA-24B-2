@@ -53,7 +53,7 @@ class EmployeeInvitationCheckDto {
   token!: string;
 }
 
-class TicketLookupDto {
+class OrderCodeDto {
   @IsString()
   code!: string;
 }
@@ -127,7 +127,7 @@ export class AdminController {
 
   @Post('tickets/lookup')
   @UseGuards(AdminGuard)
-  lookupTicket(@Body() input: TicketLookupDto) {
+  lookupTicket(@Body() input: OrderCodeDto) {
     return this.admin.lookupTicket(input.code);
   }
 
@@ -137,9 +137,33 @@ export class AdminController {
     return this.admin.listTickets(search);
   }
 
+  @Post('vouchers/lookup')
+  @UseGuards(AdminGuard)
+  lookupVoucher(@Body() input: OrderCodeDto) {
+    return this.admin.lookupVoucher(input.code);
+  }
+
+  @Get('vouchers')
+  @UseGuards(AdminGuard)
+  listVouchers(@Query('search') search = '') {
+    return this.admin.listVouchers(search);
+  }
+
+  @Post('vouchers/validate')
+  @UseGuards(AdminGuard)
+  validateVoucher(@Body() input: OrderCodeDto) {
+    return this.admin.validateVoucher(input.code);
+  }
+
+  @Delete('vouchers/:code')
+  @UseGuards(AdminRoleGuard)
+  deleteVoucher(@Param('code') code: string) {
+    return this.admin.deleteVoucher(code);
+  }
+
   @Post('tickets/validate')
   @UseGuards(AdminGuard)
-  validateTicket(@Body() input: TicketLookupDto) {
+  validateTicket(@Body() input: OrderCodeDto) {
     return this.admin.validateTicket(input.code);
   }
 

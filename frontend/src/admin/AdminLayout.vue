@@ -53,6 +53,7 @@ function logout() {
       <nav class="admin-nav" aria-label="Administration">
         <RouterLink to="/admin" exact>Dashboard</RouterLink>
         <RouterLink to="/admin/tickets">Tickets</RouterLink>
+        <RouterLink to="/admin/vouchers">Vouchers</RouterLink>
         <RouterLink to="/admin/club-applications">Bradar Club</RouterLink>
         <RouterLink to="/admin/promocodes">Promocodes</RouterLink>
         <RouterLink v-if="canManageAdminTools" to="/admin/employees">Employees</RouterLink>

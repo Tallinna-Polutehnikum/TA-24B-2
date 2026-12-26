@@ -367,3 +367,18 @@
 - Impoved email message receiving for Bradar Club Card system
 - Added button Clear rejected for clearing old rejected application forms from admin's database
 - Added button Clear expired and used for clearing expired tickets and also used tickets
+
+## 26.12.2026
+- Upgraded redesign for admin panel that fixed small issues like buttons and names
+- Added access manager for Manager role to control staff role
+- Added new roles and divided by levels, such as: 
+   - Manager: Full Admin control in panel; can regular all roles, update and add new promocodes and also work with all functions.
+   - Administrator: Almost the same as Manager but with several changes; you cannot change roles for admins and managers, only for employees. 
+   - Employee: A regular panel user that controls tickets, vouchers, and all simple stuff. Cannot change any role and no access to promocode editor.
+- Added promocode system: you can now add, edit or delete promocodes. And also works with date and time and how many times customers could use promocodes
+- Change database structure and added new database files for Admin Panel, Vouchers and Promocodes
+- Added promocode deletion button
+- Updated migrations
+- Redesigned receipt and more information about the purchase
+- Added voucher system: same functions as is in ticket system, almost no changes, except vouchers instead of tickets
+- Updated admin's manual for staff

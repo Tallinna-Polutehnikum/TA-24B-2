@@ -124,6 +124,31 @@ export function lookupAdminTicket(code) {
   });
 }
 
+export function getAdminVouchers(search = '') {
+  const query = new URLSearchParams();
+  if (search.trim()) query.set('search', search.trim());
+  const suffix = query.size ? `?${query.toString()}` : '';
+  return request(`/admin/vouchers${suffix}`);
+}
+
+export function lookupAdminVoucher(code) {
+  return request('/admin/vouchers/lookup', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function validateAdminVoucher(code) {
+  return request('/admin/vouchers/validate', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function deleteAdminVoucher(code) {
+  return request(`/admin/vouchers/${encodeURIComponent(code)}`, { method: 'DELETE' });
+}
+
 export function getAdminTickets(search = '') {
   const query = new URLSearchParams();
   if (search.trim()) query.set('search', search.trim());

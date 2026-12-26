@@ -20,6 +20,11 @@ const canManageAdminTools = computed(() => hasAdminPrivileges(employee.value));
         <strong>Ticket Tool</strong>
         <span>Find a ticket in the database</span>
       </RouterLink>
+      <RouterLink to="/admin/vouchers" class="admin-dashboard-card">
+        <span class="admin-card-icon">V</span>
+        <strong>Vouchers</strong>
+        <span>Find, redeem, and manage purchased vouchers</span>
+      </RouterLink>
     </div>
     <div class="admin-dashboard-grid">
       <RouterLink to="/admin/promocodes" class="admin-dashboard-card">

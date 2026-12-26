@@ -425,6 +425,38 @@ export class AdminService implements OnModuleInit {
     });
   }
 
+  async listVouchers(search = '') {
+    const term = search.trim();
+    const orders = await this.em.fork().find(
+      TicketOrder,
+      {
+        kind: 'voucher',
+        ...(term ? {
+          $or: [
+            { code: { $like: `%${term}%` } },
+            { title: { $like: `%${term}%` } },
+          ],
+        } : {}),
+      },
+      { orderBy: { createdAt: 'DESC' }, limit: 100 },
+    );
+
+    return orders.map(order => {
+      const { status, reason } = this.getTicketStatus(order);
+      return {
+        code: order.code,
+        title: order.title,
+        details: order.details,
+        total: order.total,
+        email: order.customerEmail,
+        createdAt: order.createdAt,
+        checkedInAt: order.checkedInAt,
+        status,
+        reason,
+      };
+    });
+  }
+
   async lookupTicket(code: string) {
     const normalizedCode = code.trim().toLowerCase();
     if (!normalizedCode) throw new BadRequestException('Enter a ticket code');
@@ -439,6 +471,32 @@ export class AdminService implements OnModuleInit {
       status,
       reason,
       ticket: {
+        code: order.code,
+        kind: order.kind,
+        title: order.title,
+        details: order.details,
+        total: order.total,
+        email: order.customerEmail,
+        cardLastDigits: order.cardLastDigits,
+        createdAt: order.createdAt,
+        checkedInAt: order.checkedInAt,
+      },
+    };
+  }
+
+  async lookupVoucher(code: string) {
+    const normalizedCode = code.trim().toLowerCase();
+    if (!normalizedCode) throw new BadRequestException('Enter a voucher code');
+
+    const order = await this.em.fork().findOne(TicketOrder, { code: normalizedCode, kind: 'voucher' });
+    if (!order) return { found: false, status: 'not-found', voucher: null };
+
+    const { status, reason } = this.getTicketStatus(order);
+    return {
+      found: true,
+      status,
+      reason,
+      voucher: {
         code: order.code,
         kind: order.kind,
         title: order.title,
@@ -477,6 +535,30 @@ export class AdminService implements OnModuleInit {
     });
   }
 
+  async validateVoucher(code: string) {
+    const normalizedCode = code.trim().toLowerCase();
+    if (!normalizedCode) throw new BadRequestException('Enter a voucher code');
+
+    const em = this.em.fork();
+    return em.transactional(async tem => {
+      const order = await tem.findOne(
+        TicketOrder,
+        { code: normalizedCode, kind: 'voucher' },
+        { lockMode: LockMode.PESSIMISTIC_WRITE },
+      );
+      if (!order) throw new NotFoundException('Voucher not found');
+      if (order.checkedInAt) throw new ConflictException('Voucher is already used');
+
+      order.checkedInAt = new Date();
+      await tem.flush();
+
+      return {
+        code: order.code,
+        checkedInAt: order.checkedInAt,
+      };
+    });
+  }
+
   async deleteTicket(code: string) {
     const normalizedCode = code.trim().toLowerCase();
     if (!normalizedCode) throw new BadRequestException('Enter a ticket code');
@@ -484,6 +566,19 @@ export class AdminService implements OnModuleInit {
     const em = this.em.fork();
     const order = await em.findOne(TicketOrder, { code: normalizedCode, kind: 'ticket' });
     if (!order) throw new NotFoundException('Ticket not found');
+
+    em.remove(order);
+    await em.flush();
+    return { deleted: true, code: order.code };
+  }
+
+  async deleteVoucher(code: string) {
+    const normalizedCode = code.trim().toLowerCase();
+    if (!normalizedCode) throw new BadRequestException('Enter a voucher code');
+
+    const em = this.em.fork();
+    const order = await em.findOne(TicketOrder, { code: normalizedCode, kind: 'voucher' });
+    if (!order) throw new NotFoundException('Voucher not found');
 
     em.remove(order);
     await em.flush();
