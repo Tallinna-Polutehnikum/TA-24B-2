@@ -13,7 +13,9 @@
 - Checkout and ticket payments
 - Sending tickets by email or as QR codes
 - Bradar club benefits and application
+- Different languages
 
 ## Undone or planned
-- Different languages
-- User accounts and customization
+- User accounts system and customization
+- Admin panel
+- Movie favourites

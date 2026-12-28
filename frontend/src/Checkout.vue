@@ -390,9 +390,9 @@ function formatTime(value) {
       <div class="checkout-details">
         <div class="checkout-title-row">
           <span>{{ cartCheckout ? $t('text.your-cart') : $t('text.your-selection') }}</span>
-          <span v-if="cartCheckout">{{ cartSeatCount }} {{ cartSeatCount === 1 ? $t('text.ticket') : $t('text.tickets-7469636b') }}</span>
+          <span v-if="cartCheckout">{{ cartSeatCount }} {{ cartSeatCount === 1 ? $t('text.ticket') : $t('text.tickets-7469636b', cartSeatCount) }}</span>
           <span v-else-if="booking.type === 'voucher'">{{ $t('text.1-voucher') }}</span>
-          <span v-else>{{ bookingSeatCount }} {{ bookingSeatCount === 1 ? $t('text.ticket') : $t('text.tickets-7469636b') }}</span>
+          <span v-else>{{ bookingSeatCount }} {{ bookingSeatCount === 1 ? $t('text.ticket') : $t('text.tickets-7469636b', bookingSeatCount) }}</span>
         </div>
         <template v-if="cartCheckout">
           <article v-for="item in ticketCart" :key="item.id" class="checkout-cart-item">
@@ -471,7 +471,7 @@ function formatTime(value) {
         <p v-if="appliedPromo" class="promo-discount-line">
           {{ $t('text.promo-discount-value1', { value1: appliedPromo.discountPercent }) }}: -€{{ promoSavings.toFixed(2) }}
         </p>
-        <p v-if="cartCheckout">{{ cartSeatCount }} {{ $t('text.tickets-across') }} {{ ticketCart.length }} {{ $t('text.cart') }} {{ ticketCart.length === 1 ? $t('text.item') : $t('text.items') }}</p>
+        <p v-if="cartCheckout">{{ cartSeatCount }} {{ $t('text.tickets-across', cartSeatCount) }} {{ ticketCart.length }} {{ $t('text.cart', ticketCart.length) }} {{ ticketCart.length === 1 ? $t('text.item') : $t('text.items') }}</p>
         <p v-else-if="booking.type === 'voucher'">{{ $t('text.voucher-total') }}</p>
         <p v-else>{{ $t('text.standard-5374616e') }}{{ Number(booking.screening.ticketPrice).toFixed(2) }}{{ $t('text.vip-5-double-seats-charged-for-two') }}</p>
         <div class="pay-field promo-code-field">

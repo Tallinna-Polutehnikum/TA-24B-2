@@ -893,7 +893,7 @@ onUnmounted(() => {
               :id="activePageName === 'vouchers' ? 'header-voucher-search' : 'header-movie-search'"
               v-model="searchQuery"
               type="search"
-              :placeholder="activePageName === 'vouchers' ? 'Search vouchers…' : 'Search movies…'"
+              :placeholder="activePageName === 'vouchers' ? $t('text.search-vouchers') : $t('text.search-movies-by-title-53656172')"
               autocomplete="off"
             />
             <button v-if="searchQuery" type="button" class="header-search-clear" :aria-label="$t('text.clear-search')" @click="searchQuery = ''">
@@ -1060,7 +1060,7 @@ onUnmounted(() => {
         <div class="section-heading">
           <div><h3>{{ isMovieSearchActive ? $t('text.search-results') : $t('text.top-movies') }}</h3></div>
           <div class="movie-heading-actions">
-            <span>{{ displayedTopMovies.length }}{{ isMovieSearchActive ? '' : $t('text.of-value1', { value1: movies.length }) }} {{ $t('text.movies') }}</span>
+            <span>{{ displayedTopMovies.length }}{{ isMovieSearchActive ? '' : $t('text.of-value1', { value1: movies.length }) }} {{ $t('text.movies', isMovieSearchActive ? displayedTopMovies.length : movies.length) }}</span>
             <button v-if="canEditMovies && !isMovieSearchActive" class="edit-movie-button add-movie-button" type="button" @click="startMovieCreate">{{ $t('text.add-movie') }}</button>
             <div v-if="!isMovieSearchActive" class="genre-heading-control" @focusout="handleGenreFilterFocusout" @keydown="handleGenreFilterKeydown">
               <button
@@ -1111,7 +1111,7 @@ onUnmounted(() => {
                   </div>
                   <div v-if="movie.rating" class="movie-title-rating">
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
-                    <small>{{ movie.rating.voteCount.toLocaleString() }} {{ $t('text.votes') }}</small>
+                    <small>{{ movie.rating.voteCount.toLocaleString() }} {{ $t('text.votes', Number(movie.rating.voteCount)) }}</small>
                   </div>
                   <div v-else class="movie-title-rating movie-title-rating-empty" aria-hidden="true"></div>
                 </div>
@@ -1194,7 +1194,7 @@ onUnmounted(() => {
             <template #title>
               <button type="button" class="genre-category-title" @click.stop="selectGenre(genre.name)">
                 <strong>{{ genre.name }}</strong>
-                <span>{{ genre.count }} {{ genre.count === 1 ? $t('text.movie') : $t('text.movies') }}</span>
+                <span>{{ genre.count }} {{ genre.count === 1 ? $t('text.movie') : $t('text.movies', genre.count) }}</span>
               </button>
             </template>
           </Card>
@@ -1217,7 +1217,7 @@ onUnmounted(() => {
                   </div>
                   <div v-if="movie.rating" class="movie-title-rating">
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
-                    <small>{{ movie.rating.voteCount.toLocaleString() }} {{ $t('text.votes') }}</small>
+                    <small>{{ movie.rating.voteCount.toLocaleString() }} {{ $t('text.votes', Number(movie.rating.voteCount)) }}</small>
                   </div>
                 </div>
               </button>
@@ -1262,7 +1262,7 @@ onUnmounted(() => {
                   </div>
                   <div v-if="movie.rating" class="movie-title-rating">
                     <strong>{{ Number(movie.rating.score).toFixed(1) }}/10</strong>
-                    <small>{{ movie.rating.voteCount.toLocaleString() }} {{ $t('text.votes') }}</small>
+                    <small>{{ movie.rating.voteCount.toLocaleString() }} {{ $t('text.votes', Number(movie.rating.voteCount)) }}</small>
                   </div>
                   <div v-else class="movie-title-rating movie-title-rating-empty" aria-hidden="true"></div>
                 </div>
@@ -1467,7 +1467,7 @@ onUnmounted(() => {
                     <span>{{ $t('text.rating') }}</span>
                     <strong v-if="selectedMovie.rating">
                       {{ Number(selectedMovie.rating.score).toFixed(1) }}/10
-                      <small>{{ Number(selectedMovie.rating.voteCount).toLocaleString() }} {{ $t('text.votes') }}</small>
+                      <small>{{ Number(selectedMovie.rating.voteCount).toLocaleString() }} {{ $t('text.votes', Number(selectedMovie.rating.voteCount)) }}</small>
                     </strong>
                     <span v-else class="modal-empty">{{ $t('text.unknown') }}</span>
                   </div>

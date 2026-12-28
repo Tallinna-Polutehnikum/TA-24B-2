@@ -137,7 +137,9 @@ zsh launchers/start.command
 For example: `.\launchers\start.bat dev` - Runs a project in developer mode on Windows
 
 
-### 2. Bradar Cinema Software CLI (BCS CLI)
+### 2. Bradar Cinema Software CLI
+
+CLI stands for Command-Line Interface
 
 Run this command once to register the `bc` command:
 ```bash

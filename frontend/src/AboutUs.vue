@@ -99,7 +99,7 @@
             <ul>
               <li>{{ $t('text.city') }} {{ cinema.city }}</li>
               <li>{{ $t('text.address') }} {{ cinema.address }}</li>
-              <li>{{ $t('text.halls') }} {{ cinema.hallCount }} {{ $t('text.screening-halls') }}</li>
+              <li>{{ $t('text.halls') }} {{ cinema.hallCount }} {{ $t('text.screening-halls', Number(cinema.hallCount)) }}</li>
               <li>{{ $t('text.working-time-10-00-22-30') }}</li>
               <li v-if="cinemaCoordinates[cinema.name]">
                 <a class="cinema-map-link" :href="getMapUrl(cinemaCoordinates[cinema.name])" target="_blank" rel="noopener noreferrer">{{ $t('text.view-location-on-openstreetmap') }}</a>

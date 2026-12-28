@@ -385,3 +385,5 @@
 
 ## 28.12.2026
 - Refreshed the README.md file
+- Added fully translated Estonian and Polish languages (The translation still might not be perfect and might contains some grammar mistakes!)
+- Fixed some translation mistakes (Same with the previous point)

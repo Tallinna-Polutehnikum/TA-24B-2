@@ -69,7 +69,7 @@ function checkoutCart() {
 
       <aside class="cart-summary">
         <span class="checkout-total-label">{{ $t('text.order-summary') }}</span>
-        <p>{{ ticketCount }} {{ ticketCount === 1 ? $t('text.ticket') : $t('text.tickets-7469636b') }}</p>
+        <p>{{ ticketCount }} {{ ticketCount === 1 ? $t('text.ticket') : $t('text.tickets-7469636b', ticketCount) }}</p>
         <strong>€{{ cartTotal.toFixed(2) }}</strong>
         <button type="button" class="continue-button" @click="checkoutCart">{{ $t('text.buy-all-tickets') }}</button>
       </aside>
