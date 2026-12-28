@@ -146,16 +146,18 @@ npm link
 
 Bradar Cinema Software CLI commands:
 ```text
-bc start   Open the mode selector
+bc help    Show all available commands
 bc root    Show the project directory used by bc
 bc docker  Open Docker Desktop (for Windows and macOS)
+
+bc start   Open the mode selector
 bc dev     Start Developer Mode
 bc build   Start Build Mode
 bc admin   Open the administration panel (requires to run bc dev/build first)
+
 bc stop    Stop the project
 bc restart Stop and relaunch the project in its last mode
 bc switch  Stop and relaunch the project in the other mode (build or dev)
-bc help    Show all available commands
 ```
 
 The launcher saves the selected mode when the backend starts. Before using `bc restart` or `bc switch` for the first time, launch the project with `bc start`, `bc dev`, or `bc build` to save a mode.
