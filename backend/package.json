@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "predev": "node ../scripts/ensure-dependencies.js backend",
-    "dev": "nest start --watch",
+    "dev": "node --require ./dev-env.cjs ./node_modules/@nestjs/cli/bin/nest.js start --watch",
     "prestart": "node ../scripts/ensure-dependencies.js backend",
     "start": "node dist/main.js",
     "prebuild": "node ../scripts/ensure-dependencies.js backend",

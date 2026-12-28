@@ -2,7 +2,6 @@ import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, 
 import { FileInterceptor } from '@nestjs/platform-express';
 import { imageUploadOptions } from '../common/image-upload-options';
 import { EditingEnabledGuard } from '../common/guards/editing-enabled.guard';
-import { AdminRoleGuard } from '../admin/admin-role.guard';
 import { CreateMovieDto, MovieUpdateDto } from './dto/create-movie.dto';
 import { MoviesService } from './movies.service';
 
@@ -17,25 +16,25 @@ export class MoviesController {
   findCinemas() { return this.movies.findCinemas(); }
 
   @Post('regenerate')
-  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
+  @UseGuards(EditingEnabledGuard)
   regenerate() {
     return this.movies.seedGeneratedMovies(true);
   }
 
   @Post()
-  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
+  @UseGuards(EditingEnabledGuard)
   create(@Body() input: CreateMovieDto) {
     return this.movies.createGeneratedMovie(input);
   }
 
   @Post('manual')
-  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
+  @UseGuards(EditingEnabledGuard)
   createManual(@Body() input: MovieUpdateDto) {
     return this.movies.createManualMovie(input);
   }
 
   @Post('poster')
-  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
+  @UseGuards(EditingEnabledGuard)
   @UseInterceptors(FileInterceptor('poster', imageUploadOptions('movies')))
   uploadPoster(@UploadedFile() file: { filename: string } | undefined) {
     if (!file) throw new BadRequestException('Choose a poster image to upload.');
@@ -43,13 +42,13 @@ export class MoviesController {
   }
 
   @Patch(':id')
-  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
+  @UseGuards(EditingEnabledGuard)
   update(@Param('id', ParseIntPipe) id: number, @Body() input: MovieUpdateDto) {
     return this.movies.updateMovie(id, input);
   }
 
   @Delete(':id')
-  @UseGuards(EditingEnabledGuard, AdminRoleGuard)
+  @UseGuards(EditingEnabledGuard)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.movies.deleteMovie(id);
   }

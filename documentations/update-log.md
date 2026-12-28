@@ -382,3 +382,6 @@
 - Redesigned receipt and more information about the purchase
 - Added voucher system: same functions as is in ticket system, almost no changes, except vouchers instead of tickets
 - Updated admin's manual for staff
+
+## 28.12.2026
+- Refreshed the README.md file
